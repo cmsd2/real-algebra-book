@@ -363,17 +363,17 @@ a polynomial of order $0$ at every point has no zero on the set, and so
 one sign by @cor-proj-sign-connected, while one of positive order at
 every point is zero on the whole set.
 
-McCallum's theorem also needs two notions from analysis. Recall
-from @sec-delineability that an *analytic* function is one given near
-each point by a convergent power series. A *connected submanifold* of
-$\mathbb{R}^{n-1}$ is a connected set that looks locally like a
-coordinate space $\mathbb{R}^s$ after an analytic change of
-coordinates; McCallum's algorithm produces cells of this kind
-[@mccallum1998improved, p. 259]. A polynomial is *analytic delineable*
-on a submanifold $S$ if the part of its zero set over $S$ is the union
-of the graphs of finitely many analytic functions
+McCallum's theorem also uses the notions from analysis
+of @sec-del-delineable. Recall that a function is analytic if near each
+point it is given by a convergent power series, and that a submanifold
+of $\mathbb{R}^{n-1}$ looks locally like a coordinate space
+$\mathbb{R}^s$ after an analytic change of coordinates. McCallum's
+algorithm produces cells that are connected submanifolds
+[@mccallum1998improved, p. 259]. A polynomial is analytic delineable on
+a connected submanifold $S$ if the part of its zero set over $S$ is the
+union of the graphs of finitely many analytic functions
 $\theta_1 < \dots < \theta_k$ on $S$, each a root of constant
-multiplicity [@mccallum1998improved, p. 245].
+multiplicity.
 
 Finally the theorem works with integer coefficients. Regard a
 polynomial $f \in \mathbb{Z}[x_1, \dots, x_n]$ as a polynomial in

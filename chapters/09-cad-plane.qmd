@@ -181,7 +181,7 @@ repeated factor or a factor in common with another. After each member
 is multiplied by a rational number so that its coefficients become
 integers with no common factor, the basis is a *squarefree basis* in
 the sense of McCallum [@mccallum1998improved, p. 244], which @sec-cad-n
-recalls. Items 2 to 4 are McCallum's projection of the basis; item 1
+defines. Items 2 to 4 are McCallum's projection of the basis; item 1
 keeps the factors of the inputs that the basis leaves out.
 
 ::: {#exm-cad-plane-projection-circle}
@@ -258,7 +258,8 @@ of @sec-polynomials and @sec-resultants for polynomials over a field
 apply to it. Dividing in $\mathbb{Q}(x)[y]$ allows more than dividing
 in $\mathbb{Q}[x][y]$: $y - x$ divides $xy - x^2$ in both, while $x$
 divides $y$ in $\mathbb{Q}(x)[y]$, with quotient $y/x$, but not in
-$\mathbb{Q}[x][y]$. *Gauss's lemma* says that for an irreducible
+$\mathbb{Q}[x][y]$. A form of Gauss's lemma, a relative of the monic
+version in @lem-alg-gauss, says that for an irreducible
 divisor of positive degree in $y$ the two notions agree: if
 $h \in \mathbb{Q}[x][y]$ has positive degree in $y$, is irreducible in
 $\mathbb{Q}[x, y]$, and divides $f \in \mathbb{Q}[x][y]$ in

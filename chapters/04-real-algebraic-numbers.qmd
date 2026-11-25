@@ -503,8 +503,9 @@ check(maxima("[same_number(x^2 - 2, [1, 2], x^4 - 4, [0, 3]),\n same_number(x^3 
 
 ## The sign of a polynomial at an algebraic number {#sec-alg-sign}
 
-A cylindrical decomposition needs the sign of each input polynomial at
-each sample point. With an isolating interval this is one application
+The decompositions of the plane in @sec-cad-plane, which cut it into
+pieces on which given polynomials keep their signs, need the sign of
+each input polynomial at each sample point. With an isolating interval this is one application
 of @lem-sign-at-root.
 
 ::: {#cor-alg-sign}

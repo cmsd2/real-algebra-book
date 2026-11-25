@@ -252,7 +252,7 @@ $y^{m+n-j-1}, \dots, y^j$, listed by `makelist`. The function `sres`
 lists the first $m + n - 2j - 1$ powers, appends the power $k$ with
 `endcons`, and adds up the determinants $\det M_j^{(k)}$ times $y^k$
 of @def-subresultant. These determinants of square submatrices are
-*minors* of $M_j(f, g)$ (@sec-det-laplace).
+minors of $M_j(f, g)$ (@sec-det-laplace).
 
 ```{python}
 #| echo: false

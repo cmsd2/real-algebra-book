@@ -183,7 +183,7 @@ The entries of the matrices in @sec-resultants are numbers, or
 polynomials in some variables. Both kinds of entry can be added,
 subtracted and multiplied, and the usual rules of arithmetic hold. A
 polynomial such as $x$ has no inverse among the polynomials, though, so
-the entries do not form a field in the sense of @sec-polynomials. The
+the entries do not form a field in the sense of @def-field. The
 rules that remain have a name.
 
 ::: {#def-commutative-ring}
@@ -191,7 +191,7 @@ rules that remain have a name.
 
 A *commutative ring* is a set $R$ with an addition, a multiplication and
 two distinct elements $0$ and $1$ that satisfy every rule in the
-definition of a field (@sec-polynomials) except one: a nonzero element
+definition of a field (@def-field) except one: a nonzero element
 need not have an inverse $a^{-1}$.
 :::
 
@@ -613,9 +613,9 @@ vanishes when two columns are equal (they call such functions
 identity matrix. Their Theorem 24 is the formula of @def-determinant,
 Corollary 25 is @lem-det-transpose, Theorem 29 is @thm-laplace and
 Theorem 30 is @thm-adjugate. Their Corollary 27
-extends @thm-det-zero-dependent from fields to *integral domains*, the
-commutative rings in which a product of nonzero elements is never zero,
-such as $\mathbb{Z}$ and $K[x_1, \dots, x_k]$; the integers modulo $6$
+extends @thm-det-zero-dependent from fields to the integral domains
+of @sec-subres-chain, the commutative rings in which a product of
+nonzero elements is never zero, such as $\mathbb{Z}$ and $K[x_1, \dots, x_k]$; the integers modulo $6$
 are not one. The book by @olver2018applied [section 1.9] takes the
 opposite route, starting from the effect of row operations and
 computing determinants by Gaussian elimination (their Theorem 1.52);

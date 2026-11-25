@@ -120,10 +120,18 @@ For a positive integer $m$ and $a$ in a field $K$ we write $ma$ for
 the sum $a + \dots + a$ with $m$ terms; in particular $m \cdot 1$ is
 $1 + \dots + 1$. In $\mathbb{F}_5$, $5 \cdot 1 = 0$ while
 $m \cdot 1 = m \ne 0$ for $m = 1, 2, 3, 4$. In $\mathbb{Q}$, $\mathbb{R}$
-and $\mathbb{C}$, $m \cdot 1 = m$ is never $0$. A field has
-*characteristic zero* if $m \cdot 1 \ne 0$ for every positive integer
-$m$. Otherwise its *characteristic* is the least positive $m$ with
-$m \cdot 1 = 0$; the same computation as for $\mathbb{F}_5$ shows that
+and $\mathbb{C}$, $m \cdot 1 = m$ is never $0$.
+
+::: {#def-characteristic}
+## Characteristic
+
+A field $K$ has *characteristic zero* if $m \cdot 1 \ne 0$ for every
+positive integer $m$. Otherwise its *characteristic* is the least
+positive integer $m$ with $m \cdot 1 = 0$.
+:::
+
+So $\mathbb{Q}$, $\mathbb{R}$ and $\mathbb{C}$ have characteristic
+zero, and the same computation as for $\mathbb{F}_5$ shows that
 $\mathbb{F}_p$ has characteristic $p$. Two results of this chapter hold
 only in characteristic zero, and the examples show what goes wrong in
 $\mathbb{F}_p$. In characteristic zero $ma \ne 0$ whenever $a \ne 0$,

@@ -424,8 +424,8 @@ $s$, $c$ and $t$, so the three counts agree.
 :::
 
 The second lemma describes a root $c$ of $f$. Here the multiplicities
-of @def-multiplicity enter, and through them the characteristic zero
-results of @sec-polynomials.
+of @def-multiplicity enter, and through them the results
+of @sec-polynomials that hold in characteristic zero (@def-characteristic).
 
 ::: {#lem-sturm-jump}
 Let $f, g$ be real polynomials with $f \ne 0$ and $f'g \ne 0$, let

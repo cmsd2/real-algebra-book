@@ -117,7 +117,7 @@ and it computes the determinant in terms of the roots.
 
 The coefficients of $f$ and $g$ in the example were polynomials in $x$,
 which can be added, subtracted and multiplied but not always divided.
-Such a system is a *commutative ring* (@def-commutative-ring): a
+Such a system is a commutative ring (@def-commutative-ring): a
 set with addition and multiplication that obey every rule of a field
 except that a nonzero element need not have an inverse. We work with
 polynomials whose coefficients lie in a commutative ring $R$, usually a
@@ -781,9 +781,9 @@ $-a(b^2 - 4ac)$, as @exm-res-disc-formulas shows below. It contains the
 familiar $b^2 - 4ac$, multiplied by the leading coefficient and by a
 sign. The discriminant removes both.
 
-The derivative here is the formal derivative of @sec-polynomials, given
-by the familiar formula. In this section $K$ is a field of
-characteristic zero, as defined there, for example any field that
+The derivative here is the formal derivative of @def-poly-derivative,
+given by the familiar formula. In this section $K$ is a field of
+characteristic zero (@def-characteristic), for example any field that
 contains $\mathbb{Q}$, such as $\mathbb{Q}$, $\mathbb{R}$ or
 $\mathbb{C}$. Then the derivative of $f = a_m y^m + \dots + a_0$, with
 $m \ge 1$ and $a_m \ne 0$, is $f' = m a_m y^{m-1} + \dots + a_1$, of

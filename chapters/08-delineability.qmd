@@ -220,11 +220,8 @@ $\mathbf{a}$ in $S$, no root of $f(\mathbf{b}, x_n)$ lies outside the
 discs. The example $xy^2 + y - 1$ shows why the degree must stay fixed:
 at $a = 0$ it has one root, but nearby it has two, one of them far away.
 
-Complex roots of a real polynomial come in conjugate pairs. If $p$ has
-real coefficients and $p(w) = 0$, then $p(\bar w) = \overline{p(w)} = 0$,
-and if $(x_n - w)^\mu$ divides $p$ then, conjugating every coefficient,
-so does $(x_n - \bar w)^\mu$. So a nonreal root and its conjugate have
-the same multiplicity.
+Complex roots of a real polynomial come in conjugate pairs, and by @lem-poly-conjugate-roots a nonreal root and its conjugate have the same
+multiplicity.
 
 ## Cylinders, sections, sectors and stacks {#sec-del-stacks}
 
@@ -458,10 +455,10 @@ Both failures change a count: the number of distinct complex roots of
 one polynomial in the first example, the number of roots common to two
 polynomials in the second. A third kind of failure, the escape to
 infinity of @sec-del-continuity, changes the degree. Keeping all three
-counts fixed is the definition we want. For two polynomials $p$ and $q$
-in one variable, a common complex root $z$ of multiplicity $\mu$ in $p$
-and $\nu$ in $q$ counts $\min(\mu, \nu)$ times among the common roots
-counted with multiplicity.
+counts fixed is the definition we want. For two polynomials $h_1$ and
+$h_2$ in one variable, a common complex root $z$ of multiplicity $\mu$
+in $h_1$ and $\nu$ in $h_2$ counts $\min(\mu, \nu)$ times among the
+common roots counted with multiplicity.
 
 ::: {#def-delineable}
 ## Delineable
@@ -653,16 +650,17 @@ follows from a nonvanishing leading coefficient and a constant number of
 distinct roots [@collins1998quantifier, p. 89].
 
 McCallum's *analytic delineability* asks for more smoothness and less
-counting. It applies over a *submanifold* $S$ of $\mathbb{R}^{n-1}$,
-which is, roughly, a set that near each of its points looks like an
-open piece of some $\mathbb{R}^s$ after a smooth change of coordinates;
-nonempty open sets and the unit circle in $\mathbb{R}^2$ are examples
-[@mccallum1998improved, sec. 2]. A polynomial $f$ is analytic
-delineable on a connected submanifold $S$ when the real zeros of $f$
-above $S$ are the graphs of $k$ *analytic* functions
-$\theta_1 < \dots < \theta_k$ (functions given near each point by
-convergent power series), each a root of constant multiplicity, with no
-condition on the complex roots [@mccallum1998improved, p. 245].
+counting. A function is *analytic* if near each point it is given by a
+convergent power series. McCallum works over a *submanifold* $S$ of
+$\mathbb{R}^{n-1}$, which is, roughly, a set that near each of its
+points looks like an open piece of some $\mathbb{R}^s$ after an
+analytic change of coordinates; nonempty open sets and the unit circle
+in $\mathbb{R}^2$ are examples [@mccallum1998improved, sec. 2]. A
+polynomial $f$ is *analytic delineable* on a connected submanifold $S$
+when the real zeros of $f$ above $S$ are the graphs of $k$ analytic
+functions $\theta_1 < \dots < \theta_k$ on $S$, each a root of constant
+multiplicity, with no condition on the complex roots
+[@mccallum1998improved, p. 245].
 The book's @thm-delineable-root-count shows that delineability in the
 sense of @def-delineable gives continuous root functions with constant
 multiplicities; McCallum's improved projection, quoted in @sec-cad-n,
@@ -684,9 +682,8 @@ coefficients of $q - j$ shifted copies of $f$ and $p - j$ shifted copies
 of $g$, and the matrix keeps the first $p + q - 2j$ columns. For $j = 0$
 it is the Sylvester matrix, so $\operatorname{psc}_0(f, g)$ is the
 resultant $\operatorname{Res}(f, g)$. Exchanging $f$ and $g$ permutes
-the rows, so it changes $\operatorname{psc}_j$ at most in sign, and
-whether $\operatorname{psc}_j(f, g)$ vanishes does not depend on the
-order of $f$ and $g$. For $f$ and $g$ in
+the rows, so it changes $\operatorname{psc}_j$ at most in sign (@lem-psc-swap), and whether $\operatorname{psc}_j(f, g)$ vanishes does
+not depend on the order of $f$ and $g$. For $f$ and $g$ in
 $\mathbb{R}[x_1, \dots, x_{n-1}][x_n]$, with $p$ and $q$ their degrees
 in $x_n$, these determinants are polynomials in $x_1, \dots, x_{n-1}$.
 By @thm-gcd-degree-psc, for nonzero polynomials over a field and for
@@ -694,7 +691,13 @@ $0 \le e < \min(p, q)$, the gcd of $f$ and $g$ has degree $e$ exactly
 when $\operatorname{psc}_j(f, g) = 0$ for every $j < e$ and
 $\operatorname{psc}_e(f, g) \ne 0$. In other words, as long as some
 $\operatorname{psc}_j$ is nonzero, the degree of the gcd is the least
-$j$ with $\operatorname{psc}_j(f, g) \ne 0$.
+$j$ with $\operatorname{psc}_j(f, g) \ne 0$. Finally, by @thm-psc-specialisation, at a point $\mathbf{a}$ where neither leading
+coefficient vanishes, $\operatorname{psc}_j(f, g)(\mathbf{a})$ is
+$\operatorname{psc}_j\big(f(\mathbf{a}, x_n), g(\mathbf{a}, x_n)\big)$,
+so the degree of $\gcd\big(f(\mathbf{a}, x_n), g(\mathbf{a}, x_n)\big)$
+is the least $j < \min(p, q)$ with
+$\operatorname{psc}_j(f, g)(\mathbf{a}) \ne 0$, or $\min(p, q)$ if there
+is no such $j$.
 
 For example, take $f = y^2 - x$ and its derivative $\partial f/\partial y = 2y$,
 with $p = 2$ and $q = 1$. Only $\operatorname{psc}_0$ exists, and it is
@@ -718,25 +721,10 @@ for ch8_pp, ch8_qq in ((y**3 - 3 * y + x, 3 * y**2 - 3), (y**2 - x, y - 1), (x *
         check(sp.expand(ch8_pq - ch8_qp) == 0 or sp.expand(ch8_pq + ch8_qp) == 0, "swapping f and g changes psc_j by a sign")
 ```
 
-::: {#lem-del-psc-specialise}
-Let $f, g \in \mathbb{R}[x_1, \dots, x_{n-1}][x_n]$ have degrees $p$ and
-$q$ in $x_n$, and let $\mathbf{a} \in \mathbb{R}^{n-1}$ be a point where
-neither leading coefficient vanishes. Then
-$\operatorname{psc}_j(f, g)(\mathbf{a}) = \operatorname{psc}_j(f(\mathbf{a}, x_n), g(\mathbf{a}, x_n))$
-for every $j$ with $0 \le j < \min(p, q)$.
-:::
-
-::: {.proof}
-The specialised polynomials have the same degrees $p$ and $q$, so their
-$\operatorname{psc}_j$ is the determinant of the same pattern of
-coefficients, each evaluated at $\mathbf{a}$. A determinant is a sum of
-products of entries, and evaluating at $\mathbf{a}$ respects sums and
-products.
-:::
-
-The lemma fails where a leading coefficient vanishes, because then the
-specialised polynomial has a smaller degree and a different pattern; that
-is one reason the leading coefficients appear in every projection.
+Substitution and $\operatorname{psc}_j$ fail to commute where a leading
+coefficient vanishes, because then the specialised polynomial has a
+smaller degree and its matrix a different pattern; that is one reason
+the leading coefficients appear in every projection.
 
 ::: {#thm-degree-gcd-invariant}
 ## Invariance of the gcd degree
@@ -759,33 +747,25 @@ every $\mathbf{a} \in S$.
 :::
 
 ::: {.proof}
-(a) Let $\mathbf{a} \in S$ and let $e$ be the degree of the gcd of
-$f(\mathbf{a}, x_n)$ and $g(\mathbf{a}, x_n)$. The gcd divides both, so
-$e \le \min(p, q)$. By @lem-del-psc-specialise, the numbers
-$\operatorname{psc}_j(f, g)(\mathbf{a})$ are the principal subresultant
-coefficients of $f(\mathbf{a}, x_n)$ and $g(\mathbf{a}, x_n)$. If
-$e < \min(p, q)$, @thm-gcd-degree-psc shows that $e$ is the least
-$j < \min(p, q)$ with $\operatorname{psc}_j(f, g)(\mathbf{a}) \ne 0$.
-If no $j < \min(p, q)$ has $\operatorname{psc}_j(f, g)(\mathbf{a}) \ne 0$,
-then $e < \min(p, q)$ is impossible, since it would give
-$\operatorname{psc}_e(f, g)(\mathbf{a}) \ne 0$, so $e = \min(p, q)$.
-Either way $e$ is determined by which of
+(a) Let $\mathbf{a} \in S$. Neither leading coefficient vanishes at
+$\mathbf{a}$, so by @thm-psc-specialisation the degree of the gcd of
+$f(\mathbf{a}, x_n)$ and $g(\mathbf{a}, x_n)$ is the least
+$j < \min(p, q)$ with $\operatorname{psc}_j(f, g)(\mathbf{a}) \ne 0$,
+or $\min(p, q)$ if there is no such $j$. So the degree is determined by
+which of
 $\operatorname{psc}_0(f, g), \dots, \operatorname{psc}_{\min(p,q)-1}(f, g)$
 vanish at $\mathbf{a}$, and by hypothesis that is the same at every
 point of $S$.
 
 (b) The derivative $\partial f/\partial x_n$ has degree $p - 1 \ge 1$ and
 leading coefficient $p \operatorname{lc}(f)$, which does not vanish on
-$S$, so part (a) applies to $f$ and $\partial f/\partial x_n$. Also $(\partial f/\partial x_n)(\mathbf{a}, x_n)$ is the derivative
-of $f(\mathbf{a}, x_n)$. Write $h = f(\mathbf{a}, x_n)$ and
-$h = c \prod_z (x_n - z)^{\mu_z}$ over its distinct roots. If
-$h = (x_n - z)^{\mu} u$ with $u(z) \ne 0$, then
-$h' = (x_n - z)^{\mu - 1}\big(\mu u + (x_n - z) u'\big)$, and the second
-factor is $\mu u(z) \ne 0$ at $z$; so $z$ is a root of $h'$ of
-multiplicity exactly $\mu - 1$ (compare @thm-repeated-root-derivative).
-Hence $\gcd(h, h') = \prod_z (x_n - z)^{\mu_z - 1}$, of degree $p$ minus
-the number of distinct roots. By (a) this degree is the same at every
-point of $S$, and so is the number of distinct roots.
+$S$, so part (a) applies to $f$ and $\partial f/\partial x_n$. Also
+$(\partial f/\partial x_n)(\mathbf{a}, x_n)$ is the derivative $h'$ of
+$h = f(\mathbf{a}, x_n)$. By @cor-fta-linear, $h$ is a constant times
+$\prod_z (x_n - z)^{\mu_z}$ over its distinct complex roots $z$, and @thm-squarefree-part over $\mathbb{C}$, whose irreducible factors here
+are the $x_n - z$, gives $\gcd(h, h') = \prod_z (x_n - z)^{\mu_z - 1}$,
+of degree $p$ minus the number of distinct roots. By (a) this degree is
+the same at every point of $S$, and so is the number of distinct roots.
 :::
 
 Basu, Pollack and Roy work with signed subresultant coefficients, which

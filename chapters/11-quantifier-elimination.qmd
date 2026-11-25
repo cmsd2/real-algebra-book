@@ -3,10 +3,9 @@
 A question such as "for which $x$ is there a $y$ with $x^2 + y^2 < 1$
 and $y > x$?" contains a quantifier, "there is a $y$", and asks for the
 condition on $x$ that it hides. The answer, $-1 < x < \tfrac{1}{\sqrt2}$,
-is a formula without quantifiers. *Quantifier elimination* turns every
-formula about real numbers into an equivalent one without quantifiers,
-and a *sentence*, a formula with no free variables at all, into "true"
-or "false".
+is a formula without quantifiers. Quantifier elimination (@sec-proj-formulas) turns every formula about real numbers into an
+equivalent one without quantifiers, and a sentence, a formula with no
+free variables at all, into "true" or "false".
 
 Cylindrical algebraic decomposition does this. A sign-invariant CAD
 makes every formula built from its polynomials true on a whole cell or
@@ -39,7 +38,7 @@ f_line = y - x
 
 Recall from @def-formula that a formula is built from sign conditions on
 polynomials with "and", "or", "not" and the quantifiers $\exists$ and
-$\forall$, and that its *free variables* are those not bound by a
+$\forall$, and that its free variables are those not bound by a
 quantifier. A formula is in *prenex form* if all its quantifiers come
 first:
 $$
