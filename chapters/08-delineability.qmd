@@ -1,6 +1,7 @@
 # Continuity of roots and delineability {#sec-delineability}
 
-Chapter 1 cut the line at the roots of some polynomials. In the plane,
+The decision procedure of @sec-signs cut the line at the roots of some
+polynomials. In the plane,
 a polynomial $f(x, y)$ has, above each value of $x$, finitely many roots
 in $y$ (unless $f$ vanishes on the whole vertical line). The plan of
 *cylindrical algebraic decomposition*, which @sec-cad-plane carries

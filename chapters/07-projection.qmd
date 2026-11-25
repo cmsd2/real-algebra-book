@@ -5,7 +5,7 @@ which $x$ is there a $y$ with $x^2 + y^2 = 1$? For which $b$ and $c$
 is $y^2 + by + c$ positive for every $y$? To ask which values of some
 variables admit a solution in the others is to *project* the set of
 solutions onto fewer coordinates, the way a lamp overhead casts the
-shadow of an object onto the floor. Chapter 1 decided questions in one
+shadow of an object onto the floor. @sec-signs decided questions in one
 variable by cutting the line into cells. The algorithms of the second
 half of the book eliminate one variable at a time by projecting, until
 one variable remains.
@@ -327,7 +327,7 @@ for ch7_u in ch7_grid:
         check(ch7_phi == (ch7_u < 0 and ch7_v < 0), f"log-rule set at ({ch7_u}, {ch7_v})")
 ```
 
-In one variable, chapter 1 has already found every semi-algebraic set.
+In one variable, @sec-signs has already found every semi-algebraic set.
 
 ::: {#thm-proj-semialgebraic-line}
 A subset of $\mathbb{R}$ is semi-algebraic if and only if it is a

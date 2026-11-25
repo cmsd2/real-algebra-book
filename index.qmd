@@ -49,20 +49,27 @@ trapped.
 
 Part II eliminates a variable. Resultants and subresultants turn
 questions about common roots of polynomials with parameters into
-questions about the parameters alone, and the part ends by showing why
-over the real numbers this needs inequalities as well as equations.
+questions about the parameters alone. The part ends by showing why over
+the real numbers this needs inequalities as well as equations, which
+leads to semi-algebraic sets and to formulas with quantifiers, and it
+defines the connected sets that control how roots move.
 
-Part III builds cylindrical algebraic decompositions, first in the
-plane and then in any number of variables, and uses them to eliminate
-quantifiers.
+Part III shows that the roots of polynomials with parameters move
+continuously, builds cylindrical algebraic decompositions from that
+fact, first in the plane and then in any number of variables, and uses
+them to eliminate quantifiers and to prove the Tarski–Seidenberg
+theorem.
 
 Part IV turns to complex functions: it describes branch cuts as sets
 that the decompositions can handle, and uses them to decide where
 identities between logarithms, powers and roots hold.
 
-Each chapter ends with exercises. Solutions are in the appendix.
-Computations are shown in the computer algebra system Maxima, and the
-companion notebooks in `cad-journey` let the reader run the same ideas
+Two appendices develop determinants of any size, which Part II needs,
+and compare exact with approximate computation. Each chapter ends with
+exercises, and a third appendix holds their solutions.
+
+The book shows its computations in the computer algebra system Maxima,
+and the companion notebooks in `cad-journey` let the reader run the same ideas
 interactively.
 
 ## How the claims are checked

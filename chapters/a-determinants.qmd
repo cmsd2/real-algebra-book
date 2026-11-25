@@ -600,9 +600,9 @@ field. Over a commutative ring in which a product of nonzero elements
 can be zero, the theorem can fail. With arithmetic modulo $6$, the
 $1 \times 1$ matrix $A = (2)$ has $\det A = 2 \ne 0$, yet
 $3 \cdot 2 \equiv 0$, so $x = (3)$ is a nonzero solution of $Ax = 0$.
-The chapter on resultants, @sec-resultants, applies the theorem over a
-field: to polynomials with numerical coefficients, or after
-substituting numbers for the variables.
+The resultants of @sec-resultants use the theorem only over a field: for
+polynomials with numerical coefficients, or after substituting numbers
+for the variables.
 
 ## Notes and further reading {#sec-det-notes}
 

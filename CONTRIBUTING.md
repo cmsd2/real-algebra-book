@@ -97,22 +97,24 @@ chapter 1 ("When does a logarithm rule hold?") is the model.
 
 | Object | Notation |
 |---|---|
-| number systems | $\mathbb{Q}$, $\mathbb{R}$, $\mathbb{C}$; a general field $K$ |
-| polynomials in one variable | $f, g, p, q \in K[x]$; $\deg f$, leading coefficient $\operatorname{lc}(f)$, $f'$ for the derivative |
-| polynomials in several variables | $K[x_1, \dots, x_n]$, and $K[x_1,\dots,x_{n-1}][x_n]$ when $x_n$ is the main variable; in two variables $x$ and $y$, with $y$ the main variable |
-| greatest common divisor | $\gcd(f, g)$, monic; remainder $\operatorname{rem}(f, g)$, quotient $\operatorname{quo}(f, g)$ |
+| number systems | $\mathbb{Q}$, $\mathbb{R}$, $\mathbb{C}$; a general field $K$ (`def-field`), of characteristic zero where derivatives matter (`def-characteristic`); $\mathbb{F}_p$ the integers modulo a prime $p$; a commutative ring $R$ (`def-commutative-ring`) |
+| polynomials in one variable | $f, g, p, q \in K[x]$; $\deg f$, leading coefficient $\operatorname{lc}(f)$, $f'$ for the formal derivative (`def-poly-derivative`), $f^{(i)}$ for the $i$th derivative |
+| degrees of a pair $f, g$ | $m$ and $n$ in chapters 5 and 6; $p$ and $q$ in chapters 7 and 8, where $n$ counts the variables (so $p$ and $q$ never name polynomials there) |
+| polynomials in several variables | $K[x_1, \dots, x_n]$, and $K[x_1,\dots,x_{n-1}][x_n]$ when $x_n$ is the main variable; chapters 5 and 6 write $K[x_1, \dots, x_k][y]$, with parameters $x_1, \dots, x_k$ and main variable $y$; in two variables $x$ and $y$, with $y$ the main variable; $\operatorname{lc}_y(f)$, $\deg_y f$, $\partial f/\partial x_n$ |
+| specialisation | $f_{\mathbf a} = f(\mathbf a, y)$ (chapters 5 and 6), $f(\mathbf{a}, x_n)$ (chapters 7 to 10) |
+| greatest common divisor | $\gcd(f, g)$, monic; remainder $\operatorname{rem}(f, g)$, quotient $\operatorname{quo}(f, g)$, pseudo-remainder $\operatorname{prem}(A, B)$ |
 | sign | $\operatorname{sgn} a \in \{-1, 0, 1\}$ |
-| sign variations | $\operatorname{Var}(a_0, \dots, a_k)$; $V(a)$ for the variations of a Sturm sequence at $a$ |
+| sign variations | $\operatorname{Var}(a_0, \dots, a_k)$; $V(a)$ for the variations of a Sturm sequence at $a$; $\operatorname{pos}(f)$ for the number of positive roots |
 | Sturm sequence of $f$ and $g$ | $\operatorname{Sturm}(f, g) = (h_0, h_1, \dots, h_k)$ with $h_0 = f$, $h_1 = g$ |
 | Tarski query | $\operatorname{TaQ}(g, f; a, b)$ |
-| resultant, discriminant | $\operatorname{Res}_y(f, g)$, $\operatorname{disc}_y(f)$; drop the subscript in one variable |
-| subresultants | $S_j(f, g)$, principal subresultant coefficients $\operatorname{psc}_j(f, g)$ |
-| sets of polynomials | calligraphic: $\mathcal{F}$, its projection $\operatorname{Proj}(\mathcal{F})$ |
-| cells, sample points | $C$, $C_1, \dots$; sample point $\mathbf{s}_C$; points of $\mathbb{R}^n$ bold, $\mathbf{a} = (a_1, \dots, a_n)$ |
+| resultant, discriminant | $\operatorname{Syl}(f, g)$, $\operatorname{Res}_y(f, g)$, $\operatorname{disc}_y(f)$; drop the subscript in one variable |
+| subresultants | $M_j(f, g)$, $S_j(f, g)$, principal subresultant coefficients $\operatorname{psc}_j(f, g)$; chain $S_m, \dots, S_0$ with principal coefficients $R_j$ |
+| sets of polynomials | calligraphic: $\mathcal{F}$, basis $\mathcal{B}$; plane projection $\operatorname{Proj}(\mathcal{F})$ (`def-projection-plane`), Collins's projection $\operatorname{PROJ}(\mathcal{F})$ (`def-collins-projection`), McCallum's improved projection $P(\mathcal{A})$ of a squarefree basis $\mathcal{A}$; reductum $\operatorname{red}(f)$ |
+| cells, sample points | $C$, $C_1, \dots$; sample point $\mathbf{s}_C$ ($s_C$ on the line); points of $\mathbb{R}^n$ bold, $\mathbf{a} = (a_1, \dots, a_n)$; a cylindrical decomposition $\mathcal{D}$ inducing $\mathcal{D}'$; projection map $\pi$ |
 | sections and sectors | graphs of $\xi_1 < \dots < \xi_k$ over a cell $C$; sectors $(\xi_i, \xi_{i+1})$ with $\xi_0 = -\infty$, $\xi_{k+1} = +\infty$ |
 | real logarithm | $\ln$ |
-| complex functions | principal argument $\operatorname{Arg} z \in (-\pi, \pi]$, principal logarithm $\operatorname{Log} z$, principal power $z^w = \exp(w \operatorname{Log} z)$, principal square root $\sqrt{z}$, unwinding number $\mathcal{K}(z)$ |
-| formulas | $\Phi$, $\Psi$; quantifiers $\exists$, $\forall$ |
+| complex functions | principal argument $\operatorname{Arg} z \in (-\pi, \pi]$, principal logarithm $\operatorname{Log} z$, principal power $z^w = \exp(w \operatorname{Log} z)$, principal square root $\sqrt{z}$, unwinding number $\mathcal{K}(z)$, branch cut of an occurrence $B(w)$ |
+| formulas | $\Phi$, $\Psi$; quantifiers $\exists$, $\forall$, $Q_i$ in prenex form |
 
 Maxima writes the principal logarithm as `log` and the principal
 argument as `carg`. Say so where a chapter first shows Maxima code
@@ -148,9 +150,15 @@ check(...)
 ````
 
 The helpers in `checks/__init__.py` are `check`, `sym_equal`, `close`,
-`maxima`, `maxima_zero` and `num_grad`. Each chapter starts with one
+`maxima`, `maxima_zero`, `known_wrong_value` and `num_grad`;
+`checks/show.py` has `maxima_show` and `maxima_show_after` (a listing
+that builds on definitions shown earlier). Each chapter starts with one
 hidden cell importing what it needs; chapter-specific helpers go in
-a new module such as `checks/ch03.py`. Check the specific numbers and formulas the text
+a new module such as `checks/ch03.py`. Maxima code that a chapter shows
+and another chapter or the solutions reuse lives in these modules
+(`CH1_CODE`, `STURM_CODE`, `CH5_CODE`, `CH6_CODE`) or in the `.mac`
+files, never as a second copy; where two chapters show their own
+versions of one function, a hidden check compares them. Check the specific numbers and formulas the text
 states, not just related facts. Use a second system (Maxima, or an
 independent library) for identities the text relies on. A failing check
 must stop the render: never wrap checks in `try`. All solutions share
@@ -186,23 +194,28 @@ Labels are global across the book. Give section and equation labels a
 prefix naming the chapter's topic (`sec-chain-...`, `eq-gd-...`), and
 before adding a generic label check that no other chapter defines it.
 
+The table lists the labels that other chapters cite, and
+`def-subres-chain`. Keep each of them, or update every reference.
+Section labels are not listed; cite the section that holds a result
+when no label fits.
+
 | Chapter | Labels |
 |---|---|
-| 1 | `def-polynomial-function`, `thm-ivt` (quoted), `thm-sign-between-roots`, `def-sign-invariant`, `def-cell-line` (cells of a decomposition of the line), `thm-decide-one-variable`, `exm-signs-log-proviso` (the opening example) |
-| 2 | `thm-division`, `def-gcd-poly`, `thm-euclid-poly`, `thm-bezout-poly`, `def-multiplicity`, `thm-repeated-root-derivative`, `thm-unique-factorisation`, `def-squarefree`, `thm-squarefree-part`, `thm-fta` (quoted), `thm-real-factorisation`, `thm-cauchy-bound` |
-| 3 | `def-sign-variations`, `thm-descartes`, `def-sturm-sequence` (of a pair $f, g$), `thm-sturm`, `def-tarski-query`, `thm-sturm-tarski`, `lem-sign-at-root`, `thm-root-isolation` |
-| 4 | `def-algebraic-number`, `def-minimal-polynomial`, `def-isolating-interval`, `thm-compare-algebraic`, `thm-thom-lemma`, `def-thom-encoding`, `thm-root-separation` |
-| 5 | `def-sylvester`, `def-resultant`, `thm-common-factor`, `thm-resultant-combination` ($\operatorname{Res}(f, g) = uf + vg$), `thm-resultant-roots`, `thm-resultant-specialisation`, `def-discriminant`, `thm-discriminant-repeated` |
-| 6 | `def-subresultant`, `def-psc`, `thm-gcd-degree-psc`, `thm-subresultant-chain` |
-| 7 | `thm-projection-complex` (quoted), `def-semialgebraic`, `def-formula`, `thm-tarski-seidenberg` (stated; proved in chapter 11), `def-connected`, `def-semialgebraically-connected` |
-| 8 | `thm-continuity-roots`, `def-section-sector`, `def-cylinder`, `def-stack`, `def-delineable`, `thm-delineable-root-count`, `thm-degree-gcd-invariant` |
-| 9 | `def-projection-plane`, `thm-projection-plane`, `def-cad`, `thm-cad-plane`, `exm-circle-line`, `exm-cusp-circle` |
-| 10 | `def-cylindrical-decomposition`, `def-collins-projection`, `thm-collins-projection`, `thm-mccallum` (quoted), `thm-cad-exists`, `thm-cad-cost` (quoted) |
-| 11 | `def-truth-invariant`, `thm-decide-sentence`, `thm-qe-cad`, `exm-ellipse-in-circle` |
-| 12 | `def-principal-arg`, `def-principal-log`, `def-principal-power`, `def-branch-cut`, `def-unwinding-number`, `thm-log-product-unwinding`, `thm-power-unwinding` |
-| 13 | `def-proviso`, `thm-proviso-real`, `thm-identity-by-cells`, `exm-log-square` |
-| A | `def-determinant`, `thm-laplace`, `thm-adjugate`, `thm-det-zero-dependent` |
-| B | `thm-numerical-cluster` |
+| 1 | `def-polynomial-function`, `lem-signs-root-count`, `thm-ivt` (quoted), `thm-sign-between-roots`, `lem-sign-at-infinity`, `cor-signs-root-bound`, `def-cell-line` (cells of a decomposition of the line), `def-sign-invariant`, `thm-cells-sign-invariant`, `thm-signs-sets-cells`, `thm-decide-one-variable`, `exm-signs-cubic`, `exm-signs-log-proviso` (the opening example) |
+| 2 | `def-field`, `def-characteristic`, `thm-division`, `cor-poly-factor`, `lem-poly-degree-product`, `def-gcd-poly`, `thm-euclid-poly`, `thm-bezout-poly`, `lem-poly-coprime-divides`, `lem-poly-common-roots`, `def-multiplicity`, `def-poly-derivative`, `thm-repeated-root-derivative`, `lem-poly-multiplicity-derivative`, `thm-unique-factorisation`, `thm-squarefree-part`, `thm-fta` (quoted), `cor-fta-linear`, `lem-poly-conjugate-roots`, `thm-cauchy-bound` |
+| 3 | `thm-count-rolle` and `thm-count-mvt` (quoted), `lem-count-increasing`, `def-sturm-sequence` (of a pair $f, g$), `thm-sturm`, `lem-sign-at-root`, `thm-root-isolation`, `lem-count-simple-sign-change` |
+| 4 | `def-minimal-polynomial`, `lem-alg-gauss`, `def-isolating-interval`, `thm-thom-lemma`, `thm-root-separation` (quoted) |
+| 5 | `def-sylvester`, `def-resultant`, `lem-res-swap`, `lem-res-linear`, `thm-common-factor`, `thm-resultant-combination` ($\operatorname{Res}(f, g) = uf + vg$), `thm-resultant-specialisation` (four parts; part 4 is the case where the resultant vanishes), `def-discriminant`, `thm-discriminant-repeated` |
+| 6 | `def-psc`, `lem-psc-swap`, `thm-gcd-degree-psc`, `def-subres-chain`, `thm-psc-specialisation` |
+| 7 | `thm-projection-complex`, `def-semialgebraic`, `thm-proj-semialgebraic-line`, `def-formula`, `thm-tarski-seidenberg` (stated; proved as `cor-qe-tarski-seidenberg`), `def-connected`, `lem-proj-ivt-connected`, `cor-proj-sign-connected`, `thm-proj-intervals-connected`, `lem-proj-locally-constant` |
+| 8 | `thm-continuity-roots` (quoted), `def-section-sector`, `def-stack`, `lem-del-stack-connected`, `def-delineable`, `thm-delineable-root-count`, `cor-del-sign-invariant`, `thm-degree-gcd-invariant`, `cor-del-psc-delineable` |
+| 9 | `def-projection-plane`, `lem-cad-plane-no-vanishing`, `thm-projection-plane`, `def-cad`, `thm-cad-plane`, `exm-circle-line`, `exm-cusp-circle` |
+| 10 | `def-cylindrical-decomposition`, `thm-collins-projection`, `thm-cad-exists`, `thm-cad-cost` (quoted) |
+| 11 | `lem-qe-truth-invariant`, `thm-decide-sentence`, `thm-qe-cad`, `cor-qe-tarski-seidenberg` |
+| 12 | `lem-cuts-exp-one`, `thm-cuts-continuous`, `thm-cuts-composite`, `exm-cuts-square`, `thm-log-product-unwinding`, `cor-cuts-log-combination`, `exm-cuts-chapter-one`, `thm-power-unwinding` |
+| 13 | none |
+| A | `def-commutative-ring`, `lem-det-transpose`, `lem-det-rows`, `thm-laplace`, `def-adjugate`, `thm-adjugate`, `thm-det-zero-dependent` |
+| B | none |
 
 ## Conventions settled while writing
 
@@ -218,14 +231,44 @@ before adding a generic label check that no other chapter defines it.
   coefficients that vanish nowhere on the set, not merely
   sign-invariant ones.
 - Bibliography entries cited by several chapters live in
-  `bib/main.bib`: `abbott2015understanding`, `basu2006algorithms`,
-  `beaumont2007testing`, `collins1975quantifier` (the original),
-  `collins1998quantifier` (its reprint in Caviness and Johnson),
+  `bib/main.bib`: `abbott2015understanding`, `abramowitz1972handbook`,
+  `basu2006algorithms`, `beaumont2007testing`, `caviness1998quantifier`,
+  `collins1975quantifier` (the original), `collins1998quantifier` (its
+  reprint in Caviness and Johnson), `dlmf`, `england2024recent`,
   `harris1992algebraic`, `jirstrand1995cylindrical`, `maxima2026`,
   `mccallum1998improved`, `mishra1993algorithmic`, `tao2016analysis2`.
   Cite these keys rather than adding new entries for the same sources.
 - Lines that start with a cross-reference are not caught by
-  `scan.py`; check with `grep -n '^@' chapters/*.qmd chapters/solutions/*.qmd`.
+  `scan.py`; check with `grep -n '^ *@' chapters/*.qmd chapters/solutions/*.qmd`
+  and fix with the skill's `join_refs.py`. A list item must not start
+  with one either.
+- Resultants: Maxima 5.50's `resultant` and SymPy 1.14's `resultant`
+  return the wrong sign for some inputs (`sec-res-notes`). Wherever a
+  resultant's value appears, compute it with the book's Sylvester
+  determinant: `res` in `checks/ch05.py` in Python, and the Maxima
+  function `res` of `CH5_CODE` (shown in chapter 5) in Maxima. The
+  built-ins appear only in chapter 5, where the text discusses them, and
+  in the `projection` of `checks/cad_plane.mac`, which keeps irreducible
+  factors up to sign; a hidden check in chapter 9 compares those
+  factors with the ones from `res`.
+- A hidden check that records a wrong value of a pinned version of
+  Maxima or SymPy, because the text describes it, uses
+  `known_wrong_value`, so that an upgrade that fixes the bug fails with
+  a message saying so.
+- The Tarski–Seidenberg theorem is proved in four steps, set out in
+  `sec-cad-plane-cad` and repeated in chapters 10 and 11:
+  sign-invariant cylindrical decompositions (chapter 8 and the first
+  part of the proof of `thm-cad-exists`), then `thm-qe-cad` through
+  Thom's lemma, then `cor-qe-tarski-seidenberg`, and only then the
+  semi-algebraic cells of `thm-cad-plane` and `thm-cad-exists`.
+- The cells of a cylindrical decomposition are connected by induction
+  on the dimension with `lem-del-stack-connected`; chapter 10 says so in
+  `sec-cad-n-decompositions` rather than in a lemma of its own.
+  `thm-collins-projection` does not ask for a connected set.
+- Analytic functions, submanifolds and analytic delineability are
+  defined in `sec-del-delineable`; chapter 10 recalls them. Content and
+  primitive part are defined in chapter 10, and McCallum's squarefree
+  basis there too (chapter 9 points forward to it).
 
 ## Building
 

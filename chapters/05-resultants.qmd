@@ -1038,9 +1038,8 @@ page that with parameters the resultant vanishes where the polynomials
 have a common root or both leading coefficients vanish, which
 is @cor-res-vanishing. He uses it to prove that a projection of a
 projective variety, the set of common zeros of homogeneous polynomials,
-is again such a set (Theorem 3.5, p. 35, and Theorem 3.12, p. 38). The
-chapter on projection, @sec-projection, explains why over the real
-numbers projections need inequalities as well.
+is again such a set (Theorem 3.5, p. 35, and Theorem 3.12, p. 38). Over
+the real numbers projections need inequalities as well, as @sec-projection explains.
 
 Maxima has a built-in command `resultant`, and SymPy a function of the
 same name. They agree with @def-resultant on the worked examples of

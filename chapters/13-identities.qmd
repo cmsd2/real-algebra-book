@@ -106,9 +106,10 @@ holds is semi-algebraic and the algorithms of the earlier chapters
 decide it. The rewrite in the other direction, from $E'$ back to $E$,
 has its own proviso; the definition looks only at points where the
 input $E$ is defined, because a rewrite that extends the domain of an
-expression loses nothing. For example, chapter 1's rewrite of
-$\ln\big((x-1)(x-3)\big)$ to $\ln(x-1) + \ln(x-3)$ with real logarithms
-has the exact proviso $x - 3 > 0$ (@exm-signs-log-proviso), and with
+expression loses nothing. For example, the rewrite
+of @sec-signs-question, from $\ln\big((x-1)(x-3)\big)$ to
+$\ln(x-1) + \ln(x-3)$ with real logarithms, has the exact proviso
+$x - 3 > 0$ (@exm-signs-log-proviso), and with
 principal logarithms the exact proviso
 $x - 1 > 0$ (@exm-cuts-chapter-one).
 
@@ -340,8 +341,7 @@ square root meets the argument $0$. Write $\bar q$ for the function
 $z \mapsto \overline{q(z)}$. Where $q(z) \ne 0$,
 $w = p\bar q/|q|^2$ with $|q|^2 > 0$, so $w$ lies on the closed
 negative real axis exactly when $p\bar q$ does. The real and imaginary
-parts of $p$ and of $q$ are real polynomials in $x$ and $y$
-(@thm-cuts-composite), and so are those of
+parts of $p$ and of $q$ are real polynomials in $x$ and $y$ (@thm-cuts-composite), and so are those of
 $p\bar q = (\operatorname{Re} p + i \operatorname{Im} p)(\operatorname{Re} q - i \operatorname{Im} q)$.
 
 ::: {#thm-identity-by-cells}

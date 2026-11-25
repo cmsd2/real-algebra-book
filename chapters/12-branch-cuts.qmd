@@ -1,8 +1,8 @@
 # Complex functions and their branch cuts {#sec-branch-cuts}
 
-Chapter 1 opened with a rule that Maxima applies without conditions,
-$\ln\big((x-1)(x-3)\big) = \ln(x-1) + \ln(x-3)$, and found where it is
-correct by asking where each side is defined. Computer algebra systems
+The book opened in @sec-signs with a rule that Maxima applies without
+conditions, $\ln\big((x-1)(x-3)\big) = \ln(x-1) + \ln(x-3)$, and found
+where it is correct by asking where each side is defined. Computer algebra systems
 work with complex logarithms, and the principal complex logarithm is
 defined at every nonzero number. Both sides then have values for every
 real $x$ other than $1$ and $3$, and the question changes: where do the
@@ -69,8 +69,8 @@ at three real values of $x$.
   $\ln 3 + \ln 1 = \ln 3$.
 - At $x = 2$ the left side is $\operatorname{Log}(-1) = i\pi$, and the
   right side is $\operatorname{Log} 1 + \operatorname{Log}(-1) = i\pi$.
-  The two sides agree, although in chapter 1 neither side had a real
-  value here.
+  The two sides agree, although in @sec-signs-question neither side had
+  a real value here.
 - At $x = 0$ the left side is $\operatorname{Log} 3 = \ln 3$. The right
   side is $\operatorname{Log}(-1) + \operatorname{Log}(-3) = i\pi + (\ln 3 + i\pi) = \ln 3 + 2\pi i$.
   The two sides differ by $2\pi i$.
@@ -599,8 +599,7 @@ check(abs((5 - 2 * math.pi) - (-1.283)) < 5e-4, "5 - 2 pi to three places")
 ```
 
 The correction is always an integer multiple of $2\pi i$, because $z$
-and $\operatorname{Log}(\exp z)$ have the same exponential
-(@thm-cuts-log-inverse), and the integer gets a name. Each rule of the
+and $\operatorname{Log}(\exp z)$ have the same exponential (@thm-cuts-log-inverse), and the integer gets a name. Each rule of the
 next section compares two numbers with the same exponential, one of
 which is $\operatorname{Log}$ of that exponential. So a single function
 of one complex number, applied to the other side of the rule, measures
@@ -904,8 +903,7 @@ Mathlib's `Complex.arg (-1)`. A condition derived from @def-principal-arg then
 describes what those systems compute. The other side is a different
 function, with different conditions: under
 $-\pi \le \operatorname{Arg} z < \pi$ the product rule needs
-$-\pi \le \operatorname{Arg} z_1 + \operatorname{Arg} z_2 < \pi$
-(@exr-ch12-other-convention), and at $z_1 = z_2 = i$ one convention
+$-\pi \le \operatorname{Arg} z_1 + \operatorname{Arg} z_2 < \pi$ (@exr-ch12-other-convention), and at $z_1 = z_2 = i$ one convention
 satisfies the rule and the other does not.
 
 ```{python}
