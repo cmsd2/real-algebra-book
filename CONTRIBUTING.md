@@ -204,6 +204,29 @@ before adding a generic label check that no other chapter defines it.
 | A | `def-determinant`, `thm-laplace`, `thm-adjugate`, `thm-det-zero-dependent` |
 | B | `thm-numerical-cluster` |
 
+## Conventions settled while writing
+
+- Principal subresultant coefficients: $\operatorname{psc}_j(f, g)$ is
+  defined for $0 \le j < \min(\deg f, \deg g)$, in either order of
+  degrees; $\operatorname{psc}_0(f, g) = \operatorname{Res}(f, g)$
+  exactly; swapping $f$ and $g$ changes $\operatorname{psc}_j$ at most
+  in sign. `thm-gcd-degree-psc` reads: for $0 \le e < \min(\deg f, \deg g)$,
+  $\deg \gcd(f, g) = e$ if and only if $\operatorname{psc}_j = 0$ for
+  all $j < e$ and $\operatorname{psc}_e \ne 0$.
+- `def-delineable` requires $f(\mathbf{a}, x_n)$ never to be the zero
+  polynomial on the set; `cor-del-psc-delineable` needs leading
+  coefficients that vanish nowhere on the set, not merely
+  sign-invariant ones.
+- Bibliography entries cited by several chapters live in
+  `bib/main.bib`: `abbott2015understanding`, `basu2006algorithms`,
+  `beaumont2007testing`, `collins1975quantifier` (the original),
+  `collins1998quantifier` (its reprint in Caviness and Johnson),
+  `harris1992algebraic`, `jirstrand1995cylindrical`, `maxima2026`,
+  `mccallum1998improved`, `mishra1993algorithmic`, `tao2016analysis2`.
+  Cite these keys rather than adding new entries for the same sources.
+- Lines that start with a cross-reference are not caught by
+  `scan.py`; check with `grep -n '^@' chapters/*.qmd chapters/solutions/*.qmd`.
+
 ## Building
 
 ```bash
