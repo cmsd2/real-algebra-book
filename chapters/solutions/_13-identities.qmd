@@ -96,10 +96,11 @@ check(all(abs(cmath.exp(cmath.log(t**2) / 3) - cmath.exp(2 / 3 * cmath.log(t))) 
 **@exr-ch13-cube.** The parts of $z^3$ are $x^3 - 3xy^2 = x(x^2 - 3y^2)$
 and $3x^2y - y^3 = y(3x^2 - y^2)$, so with the parts $x$ and $y$ of $z$,
 $\mathcal{F}$ has the irreducible factors $x$, $y$, $x^2 - 3y^2$ and
-$3x^2 - y^2$. In the projection, the leading coefficients in $y$ are
-constants, the discriminants of the two quadratics are $12x^2$, and the
-resultants in pairs are $x^2$, $3x^2$ and $64x^4$, up to sign; with $x$
-itself, the only root on the line is $0$. Over $x = \pm1$ the roots in
+$3x^2 - y^2$. In the projection (@def-projection-plane), the nonzero
+coefficients in $y$ of $y$, $x^2 - 3y^2$ and $3x^2 - y^2$ are
+constants, $x^2$ and $3x^2$, the discriminants of the two quadratics
+are $12x^2$, and the resultants in pairs are $x^2$, $3x^2$ and $64x^4$,
+up to sign; with $x$ itself, the only root on the line is $0$. Over $x = \pm1$ the roots in
 $y$ are $0$, $\pm 1/\sqrt3$ and $\pm\sqrt3$, giving stacks of $11$ cells;
 over $x = 0$ only $y = 0$, giving $3$. The decomposition has $25$ cells.
 
@@ -122,6 +123,12 @@ wrong.
 ch13_G = [ch13_x, ch13_y, ch13_x**3 - 3 * ch13_x * ch13_y**2, 3 * ch13_x**2 * ch13_y - ch13_y**3]
 check(projection(ch13_G, ch13_x, ch13_y) == [ch13_x], "projection {x}")
 check(sp.discriminant(ch13_x**2 - 3 * ch13_y**2, ch13_y) == 12 * ch13_x**2, "discriminant 12x^2")
+check(sp.discriminant(3 * ch13_x**2 - ch13_y**2, ch13_y) == 12 * ch13_x**2, "the other discriminant 12x^2")
+check([sp.Poly(f, ch13_y).all_coeffs() for f in (ch13_x**2 - 3 * ch13_y**2, 3 * ch13_x**2 - ch13_y**2)]
+      == [[-3, 0, ch13_x**2], [-1, 0, 3 * ch13_x**2]], "coefficients in y")
+check([abs(sp.resultant(f, g, ch13_y)) for f, g in ((ch13_y, ch13_x**2 - 3 * ch13_y**2),
+                                                    (ch13_y, 3 * ch13_x**2 - ch13_y**2))]
+      == [ch13_x**2, 3 * ch13_x**2], "resultants x^2 and 3x^2 up to sign")
 check(sp.resultant(ch13_x**2 - 3 * ch13_y**2, 3 * ch13_x**2 - ch13_y**2, ch13_y) == 64 * ch13_x**4, "resultant 64x^4")
 ch13_c3 = cad_plane(ch13_G, ch13_x, ch13_y)
 check(len(ch13_c3) == 25 and stack_sizes(ch13_c3) == [11, 3, 11], "25 cells in stacks 11, 3, 11")

@@ -52,7 +52,9 @@ to $2$, and
 $E_2 = \operatorname{Log}(x^3 - 3x - 2) - 2\operatorname{Log}(x + 1)$ to
 $\operatorname{Log}(x - 2)$. Compare each result with the expression it
 came from at a few real values of $x$, taking principal logarithms
-(Maxima's `log`):
+(Maxima's `log`). In the listing, `err(e, r, t)` substitutes $x = t$ in
+the difference $e - r$ of an expression and its simplified form, and
+simplifies the number that results:
 
 ```{python}
 #| echo: false
@@ -76,8 +78,10 @@ check([exact_multiple(ch13_e2(sp.Integer(t)) - sp.log(t - 2)) for t in (-2, 0, 3
       "E2 - Log(x - 2) at -2, 0, 3")
 ```
 
-The first result is wrong at $x = -2$, where $E_1 = 0$, and the second
-is wrong by $-2\pi i$ there. At $x = -\tfrac12, 1, 0, 3$ both are right.
+The first result is wrong at $x = -2$, where $E_1 = 0$, and at the
+same point $E_2 - \operatorname{Log}(x - 2) = -2\pi i$, so the second
+result is too large by $2\pi i$. The first result is right at
+$x = -\tfrac12$ and $1$, and the second at $x = 0$ and $3$.
 Each rewrite holds on part of the line, and a simplifier that reports
 the part along with the result gives a correct answer.
 
@@ -282,17 +286,20 @@ $\exp E = z^2/z^2 = 1$, $E$ takes only the values $2\pi i k$ with $k$ an
 integer (@lem-cuts-exp-one). Off the branch cuts $E$ is continuous, and a
 continuous function whose values are spaced $2\pi$ apart cannot move
 from one value to another without jumping. So $E$ can only change on the
-cuts. Two lemmas make this precise.
+cuts. A lemma about such functions and a fact about cells make this
+precise.
 
-A set $C \subseteq \mathbb{R}^2$ is *path-connected* if for any two
-points $\mathbf p, \mathbf q \in C$ there is a continuous map
-$\gamma : [0, 1] \to C$ with $\gamma(0) = \mathbf p$ and
-$\gamma(1) = \mathbf q$, a path in $C$ from $\mathbf p$ to $\mathbf q$.
+Recall from @def-connected that a set $C \subseteq \mathbb{R}^n$ is
+connected if any two of its points are joined by a path in $C$, a
+continuous map $\gamma : [0, 1] \to \mathbb{R}^n$ with values in $C$.
+Identifying $\mathbb{C}$ with $\mathbb{R}^2$, a function
+$g : C \to \mathbb{C}$ is continuous exactly when its real and imaginary
+parts are (@sec-cuts-cuts).
 
 ::: {#lem-identities-constant}
 ## Continuous functions with spaced values
 
-Let $C \subseteq \mathbb{R}^2$ be path-connected, let $S \subseteq \mathbb{C}$
+Let $C \subseteq \mathbb{R}^2$ be connected, let $S \subseteq \mathbb{C}$
 be a set whose distinct points are at distance at least $\delta > 0$
 from each other, and let $g : C \to \mathbb{C}$ be continuous with
 $g(\mathbf p) \in S$ for every $\mathbf p \in C$. Then $g$ is constant
@@ -300,74 +307,51 @@ on $C$.
 :::
 
 ::: {.proof}
-Let $\mathbf p, \mathbf q \in C$ and let $\gamma$ be a path in $C$ from
-$\mathbf p$ to $\mathbf q$. The function
-$\varphi(t) = |g(\gamma(t)) - g(\mathbf p)|$ is continuous on $[0, 1]$,
-and its values are distances between points of $S$, so each is $0$ or
-at least $\delta$. If $g(\mathbf q) \ne g(\mathbf p)$, then
-$\varphi(0) = 0$ and $\varphi(1) \ge \delta$, and @thm-ivt gives a
-$t \in (0, 1)$ with $\varphi(t) = \delta/2$, which is impossible. So
-$g(\mathbf q) = g(\mathbf p)$.
+Fix $\mathbf p \in C$. The real function
+$\varphi(\mathbf r) = |g(\mathbf r) - g(\mathbf p)|$ is continuous on
+$C$, and its values are distances between points of $S$, so each is
+$0$ or at least $\delta$. If $g(\mathbf q) \ne g(\mathbf p)$ for some
+$\mathbf q \in C$, then $\varphi(\mathbf p) = 0$ and
+$\varphi(\mathbf q) \ge \delta$, and @lem-proj-ivt-connected gives a
+point of $C$ where $\varphi$ takes the value $\delta/2$, which is
+impossible. So $g(\mathbf q) = g(\mathbf p)$ for every $\mathbf q \in C$.
 :::
 
-::: {#lem-identities-cells-paths}
-## Cells are path-connected
+The cells of a cylindrical algebraic decomposition of the plane are
+connected. Each is a section or a sector of a stack over a cell of the
+line (@def-cad). A cell of the line is a point or an open interval,
+which is connected by @thm-proj-intervals-connected, and
+by @lem-del-stack-connected every section and every sector of a stack
+over a connected set is connected.
 
-Every cell of a cylindrical algebraic decomposition of the plane is
-path-connected.
-:::
-
-::: {.proof}
-Recall from @def-section-sector and @def-cad that each cell $C$ lies
-over a cell $I$ of the line, a point or an open interval, and is either
-a section $\{(s, \xi(s)) : s \in I\}$ or a sector
-$\{(s, t) : s \in I,\ \xi(s) < t < \eta(s)\}$, where $\xi$ and $\eta$ are
-continuous functions on $I$, and a sector may be unbounded below
-($\xi = -\infty$), above ($\eta = +\infty$) or both. Let
-$\mathbf p = (a, c)$ and $\mathbf q = (b, d)$ be points of $C$, and put
-$s(\tau) = (1 - \tau)a + \tau b$, which stays in $I$ for
-$\tau \in [0, 1]$ because $I$ is a point or an interval. For a section,
-$\gamma(\tau) = (s(\tau), \xi(s(\tau)))$ is a path in $C$. For a bounded
-sector, write $c = (1-\lambda)\xi(a) + \lambda\eta(a)$ and
-$d = (1-\mu)\xi(b) + \mu\eta(b)$ with $\lambda, \mu \in (0, 1)$, and
-put $\nu(\tau) = (1 - \tau)\lambda + \tau\mu$; then
-$\gamma(\tau) = \big(s(\tau),\ (1 - \nu(\tau))\,\xi(s(\tau)) + \nu(\tau)\,\eta(s(\tau))\big)$
-lies strictly between the two sections, so it is a path in $C$. For a
-sector bounded below only,
-$\gamma(\tau) = \big(s(\tau),\ \xi(s(\tau)) + (1 - \tau)(c - \xi(a)) + \tau(d - \xi(b))\big)$
-works, because $c - \xi(a)$ and $d - \xi(b)$ are positive; a sector
-bounded above only is similar, and for a sector with no bound the
-straight segment from $\mathbf p$ to $\mathbf q$ works.
-:::
-
-```{python}
-#| include: false
-# The bounded-sector path stays strictly between two continuous sections.
-ch13_xi = lambda s: s**2 - 1
-ch13_eta = lambda s: s**2 + 1 + math.sin(s)
-ch13_a, ch13_b, ch13_lam, ch13_mu = -0.7, 1.3, 0.2, 0.9
-for ch13_tau in np.linspace(0, 1, 101):
-    s_ = (1 - ch13_tau) * ch13_a + ch13_tau * ch13_b
-    nu = (1 - ch13_tau) * ch13_lam + ch13_tau * ch13_mu
-    t_ = (1 - nu) * ch13_xi(s_) + nu * ch13_eta(s_)
-    check(ch13_xi(s_) < t_ < ch13_eta(s_), "the path stays in the sector")
-```
-
-Now the theorem. It covers expressions built by the arithmetic
-operations from $z$, complex constants and values $f(w)$ of a principal
-function $f$, one of $\operatorname{Arg}$, $\operatorname{Log}$,
-$\sqrt{\phantom{z}}$ or $w \mapsto w^{a}$ for a fixed complex $a$, at a
-quotient $w = p/q$ of polynomials in $z$; the only divisions allowed are
-by polynomials in $z$. No principal function sits inside another. For such a
-quotient, $w = p\bar q/|q|^2$ where $q \ne 0$, so $w$ lies on the closed
-negative real axis exactly when $p\bar q$ does,
-and @thm-cuts-composite applies to the polynomial $p \bar q$ in $x$ and $y$.
+The theorem covers expressions built with the arithmetic operations
+from $z$, complex constants and values $f(w)$ of a
+principal function $f$, one of $\operatorname{Arg}$,
+$\operatorname{Log}$, $\sqrt{\phantom{z}}$ or $w \mapsto w^{a}$ for a
+fixed complex $a$, at a quotient $w = p/q$ of polynomials $p$ and $q$
+in $z$ with complex coefficients, $q$ not the zero polynomial, where
+the only divisors allowed are polynomials in $z$. No principal function sits inside
+another; @sec-identities-limits explains why. Such an expression is
+*defined* at $z$ when every part of it is, that is, when no polynomial
+it divides by vanishes at $z$ and no principal function other than the
+square root meets the argument $0$. Write $\bar q$ for the function
+$z \mapsto \overline{q(z)}$. Where $q(z) \ne 0$,
+$w = p\bar q/|q|^2$ with $|q|^2 > 0$, so $w$ lies on the closed
+negative real axis exactly when $p\bar q$ does. The real and imaginary
+parts of $p$ and of $q$ are real polynomials in $x$ and $y$
+(@thm-cuts-composite), and so are those of
+$p\bar q = (\operatorname{Re} p + i \operatorname{Im} p)(\operatorname{Re} q - i \operatorname{Im} q)$.
 
 ::: {#thm-identity-by-cells}
 ## Deciding an identity cell by cell
 
-Let $E$ be an expression in $z = x + iy$ of the kind just described.
-Let $\mathcal{F} \subset \mathbb{R}[x, y]$ contain, for every
+Let $E$ be an expression in $z = x + iy$ built with $+$, $-$,
+$\times$ and division by polynomials in $z$ from $z$, complex
+constants and values $f(p/q)$, where $f$ is one of
+$\operatorname{Arg}$, $\operatorname{Log}$, $\sqrt{\phantom{z}}$ or
+$w \mapsto w^a$ for a fixed complex $a$, and $p$ and $q \ne 0$ are
+polynomials in $z$ with complex coefficients.
+Let $\mathcal{F} \subseteq \mathbb{R}[x, y]$ contain, for every
 principal function applied to a quotient $p/q$ in $E$, the real and
 imaginary parts of $p\bar q$ and of $q$, and the real and imaginary
 parts of every polynomial denominator of $E$. Suppose that there is a
@@ -405,23 +389,25 @@ $|w|^{a}e^{i\pi a}$, continuous functions of $w$. On $\{0\}$ the only defined ca
 $\sqrt 0 = 0$, a constant. So $z \mapsto f(w(z))$, restricted to $C$, is
 a composition of continuous functions. Arithmetic keeps continuity as
 long as no denominator vanishes on $C$, so $E$ restricted to $C$ is
-continuous. Its values lie in $S$, and $C$ is path-connected
-by @lem-identities-cells-paths, so @lem-identities-constant shows that $E$
-is constant on $C$. The last sentence of the theorem follows, because
-every point of the plane lies in exactly one cell.
+continuous. Its values lie in $S$, and $C$ is connected, as every cell
+of a cylindrical algebraic decomposition of the plane is, so $E$ is
+constant on $C$ by @lem-identities-constant. The last sentence of the
+theorem follows, because every point of the plane lies in exactly one
+cell.
 :::
 
-The hypothesis on $S$ is what "the identity is true for some choice of
-branches" means in practice. For a logarithm identity $E_1 = E_2$, take
+The hypothesis on $S$ says in practice that the identity would hold
+for some choice among the values of each logarithm and power. For a
+logarithm identity $E_1 = E_2$, take
 $E = E_1 - E_2$: if $\exp E_1 = \exp E_2$ wherever both are defined,
 then $E$ takes values in $S = 2\pi i\mathbb{Z}$, with $\delta = 2\pi$.
 For a root identity, take a quotient: $\sqrt{z^2}/z$ squares to $1$, so
 it takes values in $\{1, -1\}$. An equation that is false for every
-choice of branches, such as $\operatorname{Log} z = z - 1$, has a
+such choice, such as $\operatorname{Log} z = z - 1$, has a
 difference that varies continuously, and the theorem says nothing about
-it. @beaumont2007testing [pp. 514–515] likewise test identities whose
-multivalued forms hold, and restrict the nesting of functions in a
-similar way.
+it. @beaumont2007testing [pp. 514–515] likewise test identities that
+hold for some choice among the values of each logarithm and power,
+and restrict the nesting of functions in a similar way.
 
 **What the cells on the cuts need.** The proof treats every cell alike,
 including the sections and points that lie on a cut, so the identity is
@@ -444,19 +430,21 @@ cut (@sec-cuts-conventions).
 ## Where $\operatorname{Log}(z^2) = 2\operatorname{Log} z$
 
 Take $E = \operatorname{Log}(z^2) - 2\operatorname{Log} z$, with values
-in $2\pi i\mathbb{Z}$. The principal functions act on $z^2$, with
-real and imaginary parts $x^2 - y^2$ and
-$2xy$ (@exm-cuts-square), and on $z$, with parts $x$ and $y$. So
+in $2\pi i\mathbb{Z}$. The principal functions act on $z^2 = z^2/1$,
+with real and imaginary parts $x^2 - y^2$ and
+$2xy$ (@exm-cuts-square), and on $z = z/1$, with parts $x$ and $y$; the
+denominators $q = 1$ have constant parts. So
 $$
 \mathcal{F} = \{x,\ y,\ x^2 - y^2,\ xy\},
 $$
-after dropping the constant factor $2$. The irreducible factors are
-$x$, $y$, $y - x$ and $y + x$. In the projection
-of @def-projection-plane the leading coefficients of $y$, $y - x$ and
-$y + x$ in $y$ are $1$, the discriminants of these linear polynomials
-are constants, and their resultants in pairs are $\pm x$ and $\pm 2x$.
-Together with the factor $x$ itself, every nonconstant member of the
-projection is a constant multiple of $x$, with the single root $0$. The
+after dropping the constant factor $2$, which changes no sign. The
+irreducible factors are $x$, $y$, $y - x$ and $y + x$. In the projection
+of @def-projection-plane, the factor $x$ does not involve $y$ and enters
+as it is. The other three have degree $1$ in $y$, so no discriminants
+enter; their nonzero coefficients in $y$ are $1$ and $\pm x$, and their
+resultants in pairs are $\pm x$, $\pm x$ and $\pm 2x$. So every
+nonconstant member of the projection is a constant multiple of $x$,
+with the single root $0$. The
 line splits into $(-\infty, 0)$, $\{0\}$ and $(0, \infty)$, with sample
 points $-1$, $0$ and $1$. Over $x = -1$ the factors $y$, $y + 1$ and
 $y - 1$ have roots $-1, 0, 1$, which make a stack of $7$ cells with
@@ -467,10 +455,13 @@ a cylindrical algebraic decomposition on which $\mathcal{F}$ is
 sign-invariant, with $17$ cells in stacks of $7$, $3$ and $7$.
 
 $E$ is undefined only at the origin. At the other sixteen sample points
-Maxima computes $k = E/(2\pi i)$, squaring each sample point exactly
-before taking the logarithm (@sec-cuts-maxima). Each sample point has
-rational coordinates, so the signs of $x^2 - y^2$ and $xy$ there are
-exact.
+the listing computes $k = E/(2\pi i)$. The function `k` squares the
+sample point with `rectform` before taking the logarithm, so that
+`logexpand` cannot rewrite $\log(z^2)$ as $2\log z$ (@sec-cuts-maxima).
+Each sample point has rational coordinates, so Maxima takes both
+logarithms of exact numbers and puts every cut value on the correct
+side; only the final division by $2\pi$ happens in floating point,
+and `round` removes its rounding error.
 
 ```{python}
 #| echo: false
@@ -505,6 +496,11 @@ check(maxima("[map(lambda([y], k(-1 + %i*y)), ys), map(lambda([y], k(%i*y)), [-1
       == "[[1,1,1,-1,-1,-1,-1],[1,0],[0,0,0,0,0,0,0]]", "Maxima's unwinding values on the 16 cells")
 ch13_F = [x, y, x**2 - y**2, x * y]
 check(projection(ch13_F, x, y) == [x], "the projection is {x}")
+ch13_basis = [y, y - x, y + x]
+check([sp.Poly(f, y).all_coeffs() for f in ch13_basis] == [[1, 0], [1, -x], [1, x]],
+      "coefficients in y are 1 and 0, -x, x")
+check([sp.resultant(f, g, y) for f, g in ((y, y - x), (y, y + x), (y - x, y + x))] == [-x, x, 2 * x],
+      "pairwise resultants -x, x, 2x")
 ch13_cells = cad_plane(ch13_F, x, y)
 check(len(ch13_cells) == 17 and stack_sizes(ch13_cells) == [7, 3, 7], "17 cells in stacks 7, 3, 7")
 check([c[3] for c in ch13_cells[:7]] == [-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2]
@@ -662,8 +658,8 @@ check((x**3 - 3 * x * y**2).subs({x: 1, y: -sp.sqrt(3)}) == -8, "U = -8 < 0 ther
 
 ## Case studies from a simplifier {#sec-identities-simplifiers}
 
-Maxima applies several of the rewrites studied here on input, without
-provisos. With `z` declared complex:
+Maxima 5.50 applies several of the rewrites studied here on input,
+without provisos. With `z` declared complex:
 
 ```{python}
 #| echo: false
@@ -709,10 +705,11 @@ $a^z b^z = (ab)^z$. With $a = a_1 + i a_2$ and $b = b_1 + i b_2$, the
 cut polynomials are $a_1$, $a_2$, $b_1$, $b_2$ and the real and
 imaginary parts $a_1 b_1 - a_2 b_2$ and $a_1 b_2 + a_2 b_1$ of $ab$.
 The argument of @thm-identity-by-cells carries over to a cylindrical
-algebraic decomposition of $\mathbb{R}^4$ (@thm-cad-exists): its cells
-are path-connected by induction on the dimension, with the proof
-of @lem-identities-cells-paths and a path in the cell below in place of the
-segment $s(\tau)$. The number of cells grows quickly with the
+algebraic decomposition of $\mathbb{R}^4$ (@thm-cad-exists). Its cells
+are connected, by induction on the dimension: each is a section or
+sector of a stack over a cell of $\mathbb{R}^3$, so once that cell is
+connected, @lem-del-stack-connected applies. The number of cells
+grows quickly with the
 dimension (@thm-cad-cost). @beaumont2007testing [Table 4, p. 531]
 report a test identity whose decomposition had $16{,}373$ cells where
 $43$ regions would have sufficed.
@@ -773,7 +770,7 @@ hold? Draw the region in the plane.
 
 ::: {#exr-ch13-power-real}
 Use @thm-power-unwinding to find the real $x \ne 0$ for which
-$(x^2)^{1/3} = x^{2/3}$ with principal powers. Maxima simplifies
+$(x^2)^{1/3} = x^{2/3}$ with principal powers. Maxima 5.50 simplifies
 `(x^2)^(1/3)` to `x^(2/3)` on input and evaluates `(-2)^(2/3)` to
 $2^{2/3}$. Explain why Maxima never shows the failure.
 :::

@@ -162,4 +162,10 @@ theorem chapter_one_rule_holds_between {x : ℝ} (h1 : 1 < x) (h3 : x < 3) :
   rw [arg_ofReal_of_nonneg (by linarith), arg_ofReal_of_neg (by linarith)]
   constructor <;> linarith [Real.pi_pos]
 
+/-- `sec-cuts-conventions`: Mathlib's argument takes the cut's values from
+above, `arg (-1) = π`, and lies in `(-π, π]`. -/
+theorem arg_neg_one_eq_pi_and_mem (z : ℂ) :
+    arg (-1) = π ∧ -π < arg z ∧ arg z ≤ π :=
+  ⟨arg_neg_one, neg_pi_lt_arg z, arg_le_pi z⟩
+
 end RealAlgebraBook.Ch12

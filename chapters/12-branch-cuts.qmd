@@ -77,8 +77,10 @@ at three real values of $x$.
 
 Maxima's `log` is the principal logarithm, and its `carg` is the
 principal argument $\theta$ above. The function `rectform` writes a
-complex number as $a + bi$. Here is the difference of the two sides at
-$x = 0, 2, 4$:
+complex number as $a + bi$. The listings in this chapter and the next
+come from Maxima 5.50 [@maxima2026]. The function `d` below is the
+left side of @eq-cuts-log-rule minus the right side, and the listing
+evaluates it at $x = 0, 2, 4$:
 
 ```{python}
 #| echo: false
@@ -90,6 +92,7 @@ maxima_show(
 
 ```{python}
 #| include: false
+check(maxima("build_info()@version") == "5.50.0", "the book's listings come from Maxima 5.50")
 check(maxima("makelist(rectform(d(t)), t, [0, 2, 4])",
              setup="d(t) := log((t - 1)*(t - 3)) - log(t - 1) - log(t - 3)$")
       == "[-(2*%i*%pi),0,0]", "Maxima's differences at 0, 2, 4")
@@ -297,9 +300,9 @@ check(abs(cmath.exp(cmath.log(-8) / 3) - complex(1, math.sqrt(3))) < 1e-12, "(-8
 check(sp.expand((1 + I * sp.sqrt(3))**3) == -8, "1 + i sqrt 3 is a cube root of -8")
 ```
 
-The listing avoids a trap, which @sec-cuts-maxima returns to: Maxima
-simplifies `(-8)^(1/3)` itself to $-2$, the real cube root, and not to
-the principal power.
+The listing avoids a trap, which @sec-cuts-maxima returns to: with its
+default settings Maxima simplifies `(-8)^(1/3)` itself to $-2$, the
+real cube root, and not to the principal power.
 
 ## Branch cuts {#sec-cuts-cuts}
 
@@ -327,7 +330,12 @@ $g : A \to \mathbb{C}$. Then $g$ is *continuous at* $a \in A$ if for
 every $\varepsilon > 0$ there is a $\delta > 0$ such that
 $|g(z) - g(a)| < \varepsilon$ for every $z \in A$ with
 $|z - a| < \delta$, and *continuous on* $A$ if it is continuous at every
-point of $A$. Sums, products, quotients (where the denominator is not
+point of $A$. Identifying $x + iy$ with the point $(x, y)$ of the plane,
+this is the continuity of @sec-proj-connected with the modulus as
+the distance. Since $|\operatorname{Re} v|$ and $|\operatorname{Im} v|$
+are at most $|v|$, and $|v| \le |\operatorname{Re} v| + |\operatorname{Im} v|$,
+$g$ is continuous exactly when the real functions $\operatorname{Re} g$
+and $\operatorname{Im} g$ are. Sums, products, quotients (where the denominator is not
 zero) and compositions of continuous functions are continuous:
 the proofs for real functions [@abbott2015understanding, Theorems 4.3.4
 and 4.3.9] go through word for word with $|\cdot|$ the modulus. The
@@ -396,7 +404,21 @@ check(abs(cmath.exp(0.5 * cmath.log(complex(-2.0, -1e-9))) + cmath.exp(0.5 * cma
       "the square root changes sign across the cut")
 ```
 
-The set where a principal function jumps has a name.
+```{python}
+#| include: false
+check(all(max(abs(z.real), abs(z.imag)) <= abs(z) <= abs(z.real) + abs(z.imag) + 1e-12 for z in ch12_zs),
+      "|Re v|, |Im v| <= |v| <= |Re v| + |Im v|")
+```
+
+The set where a principal function jumps has a name. An algorithm needs
+a second set as well. Finding exactly where an expression such as
+$\operatorname{Log}(z^2)$ jumps means analysing the whole function, but
+the points where its argument $z^2$ lands on the negative real axis are
+described by polynomial equations and inequalities in $x$ and $y$,
+and @thm-cuts-composite below shows that every jump lies among them.
+The definition names both sets. An *occurrence* of a function in an
+expression is one place where the expression applies it to an
+argument.
 
 ::: {#def-branch-cut}
 ## Branch cut
@@ -420,18 +442,24 @@ sense of part 1, is the open negative real axis
 $\{x + iy : y = 0,\ x < 0\}$, and the same holds for
 $\operatorname{Arg}$ and for $z \mapsto z^a$ with $a$ not an integer,
 which includes the square root. The origin is not in the cut, because
-$\operatorname{Log}$ is not defined there; it is the *branch point*,
-where the cut ends. Part 2 uses the closed half-line on purpose: $B(z)$
-is $\{y = 0,\ x \le 0\}$, which contains the origin, and in general
-$B(w)$ contains the zeros of $w$, where $\operatorname{Log} w$ is
-undefined. @abramowitz1972handbook [Figure 4.1, p. 67] also draws the
-cut of $\ln z$ as a half-line ending at the origin. Beaumont et al.
-use the closed condition for logarithms and the
-strict one, $u < 0$, for square roots
-[@beaumont2007testing, pp. 516 and 519]. This book uses
-the closed condition for every principal function: it puts the zeros of
-$w$ into $B(w)$, so that a decomposition built from $u$ and $v$ treats
-them as separate cells.
+$\operatorname{Log}$ is not defined there; it is the *branch point* of
+$\operatorname{Log}$, the end point of the cut. The tables
+of @abramowitz1972handbook [Figure 4.1, p. 67] also draw the cut of
+$\ln z$ as a half-line ending at the origin.
+
+The set $B(w)$ depends only on the argument $w$, so one set serves for
+every principal function applied to $w$. Part 2 uses the closed
+half-line on purpose. With the strict condition $u < 0$ in place of
+$u \le 0$, the set for $w = z$ would be the open negative real axis,
+and its complement would contain the origin, where
+$\operatorname{Log} z$ is undefined. The closed condition puts every
+zero of $w$ into $B(w)$, so that off $B(w)$ the function $f(w(z))$ is
+both defined and continuous (@thm-cuts-composite); for example $B(z)$
+is $\{y = 0,\ x \le 0\}$, which contains the origin. Beaumont et al.
+use the closed condition for logarithms and the strict one for square
+roots [@beaumont2007testing, pp. 516 and 519], since the square root is
+defined and continuous at $0$. This book uses the closed condition for
+every principal function, so that one rule covers them all.
 
 ::: {#thm-cuts-composite}
 ## Branch cuts of composite functions
@@ -569,8 +597,15 @@ check(abs(cmath.log(cmath.exp(2 + 5j)) - (2 + 5j - 2j * math.pi)) < 1e-12, "cmat
 check(abs((5 - 2 * math.pi) - (-1.283)) < 5e-4, "5 - 2 pi to three places")
 ```
 
-The correction is always an integer multiple of $2\pi i$, and the
-integer gets a name.
+The correction is always an integer multiple of $2\pi i$, because $z$
+and $\operatorname{Log}(\exp z)$ have the same exponential
+(@thm-cuts-log-inverse), and the integer gets a name. Each rule of the
+next section compares two numbers with the same exponential, one of
+which is $\operatorname{Log}$ of that exponential. So a single function
+of one complex number, applied to the other side of the rule, measures
+the failure of every rule at once. We choose the sign so that the
+integer is positive when $\operatorname{Im} z$ is too large, as for
+$z = 2 + 5i$.
 
 ::: {#def-unwinding-number}
 ## Unwinding number
@@ -588,7 +623,9 @@ For every complex number $z$:
 
 1. $\mathcal{K}(z)$ is the unique integer $k$ with
    $-\pi < \operatorname{Im} z - 2\pi k \le \pi$; explicitly,
-   $\mathcal{K}(z) = \big\lceil (\operatorname{Im} z - \pi)/(2\pi) \big\rceil$.
+   $\mathcal{K}(z) = \big\lceil (\operatorname{Im} z - \pi)/(2\pi) \big\rceil$,
+   where the *ceiling* $\lceil a \rceil$ of a real number $a$ is the
+   least integer that is at least $a$.
 2. $\operatorname{Log}(\exp z) = z - 2\pi i\,\mathcal{K}(z)$.
 3. $\mathcal{K}(z) = 0$ if and only if $-\pi < \operatorname{Im} z \le \pi$.
 :::
@@ -608,7 +645,8 @@ part 1 with $k = 0$.
 The unwinding number depends only on $\operatorname{Im} z$. As
 $\operatorname{Im} z$ increases, $\exp z$ turns anticlockwise around the
 origin, and $\mathcal{K}(z)$ counts how many times it has passed the
-branch cut of $\operatorname{Log}$: it is $0$ on the strip
+branch cut of $\operatorname{Log}$, which gives the number its name: it
+counts the turns that $\operatorname{Log}$ must unwind. It is $0$ on the strip
 $-\pi < \operatorname{Im} z \le \pi$, $1$ on the next strip up,
 $-1$ on the next strip down, and so on.
 
@@ -859,6 +897,23 @@ approached by going anticlockwise around its finite endpoint
 [@c99n1256, 7.3.3, p. 171]. The tables of @abramowitz1972handbook
 [4.1.2, p. 67] also take $-\pi < \theta \le \pi$.
 
+The book keeps this side because the systems it computes with keep it:
+Maxima's `carg(-1)` and SymPy's `arg(-1)` are both $\pi$, and so is
+Mathlib's `Complex.arg (-1)`. A condition derived from @def-principal-arg then
+describes what those systems compute. The other side is a different
+function, with different conditions: under
+$-\pi \le \operatorname{Arg} z < \pi$ the product rule needs
+$-\pi \le \operatorname{Arg} z_1 + \operatorname{Arg} z_2 < \pi$
+(@exr-ch12-other-convention), and at $z_1 = z_2 = i$ one convention
+satisfies the rule and the other does not.
+
+```{python}
+#| include: false
+check(maxima("carg(-1)") == "%pi" and sp.arg(-1) == pi, "Maxima and SymPy give Arg(-1) = pi")
+check(abs(cmath.log(-1) - 2 * cmath.log(1j)) < 1e-15, "Log(i i) = Log i + Log i")
+check(abs(complex(0, -math.pi) - 2 * complex(0, math.pi / 2)) > 6, "Log'(-1) = -i pi differs from 2 Log' i = i pi")
+```
+
 The NIST Digital Library of Mathematical Functions, the successor of
 those tables, takes a third view [@dlmf, §4.2(i)]. It regards the cut
 as two sets of points, an upper side $x + i0$ and a lower side
@@ -874,13 +929,24 @@ $|\operatorname{ph} z| < \pi$ [@dlmf, §4.2(i) and 4.8.7]. Conditions
 copied from a table therefore depend on that table's convention for
 the cut.
 
-**Signed zeros.** Floating-point arithmetic of the IEEE kind (the
-standard IEC 60559) has two zeros, $+0$ and $-0$, and C99 uses the sign
+**Signed zeros.** Computers do arithmetic on non-integers in
+*floating point*: a number is stored as a sign and a binary fraction
+of fixed length scaled by a power of $2$, and each operation rounds its
+result to the nearest such number. The standard that fixes the details is IEEE 754,
+which C99 cites under its international name IEC 60559. Because the
+sign is stored apart from the digits, the standard has two zeros, $+0$
+and $-0$. They compare equal, but the sign survives arithmetic: a
+product follows the rule of signs, so $0 \times (-1) = -0$, and a
+negative number too small to store rounds to $-0$. C99 uses the sign
 of zero to tell the two sides of a cut apart, so that a function is
-continuous up to the cut from either side [@c99n1256, 7.3.3]. Its Annex G gives examples: the square root of
+continuous up to the cut from either side [@c99n1256, 7.3.3]. Its
+Annex G gives examples: the square root of
 $-2 \pm i0$ is $\pm i\sqrt 2$ [@c99n1256, G.6, p. 473], and the
 logarithm of $-0 + i0$ is $-\infty + i\pi$ [@c99n1256, G.6.3.2,
-p. 478]. Python's `cmath` module follows these rules:
+p. 478]. Python's `cmath` module follows these rules. The listing
+takes the logarithm of $-1$ with each sign of zero as imaginary part,
+the square root of $-2 - 0i$, and then two computations whose zeros
+carry signs that the code does not show:
 
 ```{python}
 #| echo: true
@@ -895,6 +961,8 @@ print((0 - 1j)**2, cmath.sqrt((0 - 1j)**2))
 
 ```{python}
 #| include: false
+check(0.0 * -1.0 == 0.0 and math.copysign(1.0, 0.0 * -1.0) == -1.0, "0 x (-1) = -0, equal to +0")
+check(math.copysign(1.0, -1e-200 * 1e-200) == -1.0 and -1e-200 * 1e-200 == 0.0, "a tiny negative rounds to -0")
 check(cmath.log(complex(-1.0, 0.0)) == complex(0, math.pi), "log(-1 + 0i)")
 check(cmath.log(complex(-1.0, -0.0)) == complex(0, -math.pi), "log(-1 - 0i)")
 check(abs(cmath.sqrt(complex(-2.0, -0.0)) - complex(0, -math.sqrt(2))) < 1e-15, "sqrt(-2 - 0i)")
@@ -945,8 +1013,11 @@ for ch12_t in (0.5, 1, 3):
 
 ## Principal values in Maxima {#sec-cuts-maxima}
 
-Maxima computes principal values, but its simplifier applies some rules
-on input, before it takes any principal value:
+Maxima computes principal values, but its simplifier also rewrites
+expressions on input, before it takes any principal value. Simplifiers
+change from one version to the next, so a later version may print
+different results for some of the inputs below. The listings show what
+Maxima 5.50, the version this book uses, does with four inputs:
 
 ```{python}
 #| echo: false
@@ -966,7 +1037,7 @@ check(abs(2 * cmath.phase(-1 + 1j) - 3 * math.pi / 2) < 1e-12, "2 Arg(-1 + i) = 
 
 Each entry applies a rule that has a condition, without checking it.
 
-- The flag `logexpand`, which is `true` by default, rewrites
+- The flag `logexpand`, which is `true` by default in Maxima 5.50, rewrites
   $\log(a^n)$ as $n\log a$. By @thm-log-product-unwinding this needs
   $-\pi < n\operatorname{Arg} a \le \pi$. The rewrite applies even to
   numbers: $\log\big((-1 + i)^2\big)$ becomes $2\log(-1 + i)$, whose
@@ -981,10 +1052,12 @@ Each entry applies a rule that has a condition, without checking it.
   $-\pi < \operatorname{Im} w \le \pi$; for $w = 2 + 5i$ the principal
   value is $2 + (5 - 2\pi)i$, as computed in @sec-cuts-unwinding.
 
-The argument of an expression with a symbol in it is a further source of
-error. In Maxima 5.50, `carg(%i*y)` returns
-$\operatorname{atan2}(0, y) + \pi/2$, which at $y = -1$ is $3\pi/2$
-rather than $\operatorname{Arg}(-i) = -\pi/2$:
+A symbolic argument is a further source of error: the formula a
+system returns for the argument of an expression with a symbol in it
+can leave the principal range $(-\pi, \pi]$ when a number is
+substituted. In Maxima 5.50, `carg(%i*y)` for a symbol `y` returns
+$\operatorname{atan2}(0, y) + \pi/2$, which at $y = -1$ is
+$\pi + \pi/2 = 3\pi/2$ rather than $\operatorname{Arg}(-i) = -\pi/2$:
 
 ```{python}
 #| echo: false
@@ -997,7 +1070,16 @@ check(maxima("[carg(%i*y), subst(y = -1, carg(%i*y)), carg(-%i)]")
       == "[atan2(0,y)+%pi/2,(3*%pi)/2,-(%pi/2)]", "carg of i*y in Maxima 5.50")
 check(maxima("[subst(y = -1, carg(%i*y)), carg(-%i)]") == "[(3*%pi)/2,-(%pi/2)]", "the listing")
 check(sp.arg(-I) == -pi / 2, "Arg(-i) = -pi/2")
+check(math.atan2(0, -1) + math.pi / 2 == 3 * math.pi / 2, "atan2(0, -1) + pi/2 = 3 pi/2")
+check([math.pi / 2 - math.atan2(0, t) for t in (1, -1)] == [math.pi / 2, -math.pi / 2],
+      "pi/2 - atan2(0, y) is the principal argument of iy at y = 1, -1")
 ```
+
+The Maxima developers have since corrected this case: the development
+version after 5.50 returns $\pi/2 - \operatorname{atan2}(0, y)$, which is
+$\pi/2$ for $y > 0$ and $-\pi/2$ for $y < 0$. The caution holds for
+any system and any version: compare a symbolic argument with the
+definition @def-principal-arg before relying on it.
 
 Numerical tests in the next chapter therefore substitute numbers before
 simplifying, compute powers with `rectform` before taking logarithms,
@@ -1006,18 +1088,19 @@ arguments.
 
 ## Notes and further reading {#sec-cuts-notes}
 
-Chapter 4 of @abramowitz1972handbook lists the principal branches and
+Chapter 4 of @abramowitz1972handbook lists the principal functions and
 their identities with conditions, and its successor @dlmf [ch. 4]
 discusses the conventions on the cut in §4.2(i). The C99 standard
 [@c99n1256, 7.3 and Annex G] specifies the complex functions of the C
 language, including their cuts and the role of signed
 zeros. @beaumont2007testing [§4.1] trace signed zeros to a paper of Kahan on
 branch cuts for complex elementary functions and compare them with
-adherence.
+adherence. This book does not rely on Kahan's paper.
 
 Corless and Jeffrey introduced the unwinding number in a 1996 paper,
-listed in the references of @beaumont2007testing; this chapter
-develops the properties it needs from @def-unwinding-number.
+listed in the references of @beaumont2007testing. This book does not
+rely on that paper: the chapter proves every property of the unwinding
+number it uses from @def-unwinding-number.
 Beaumont et al. describe the branch cuts of an identity by
 polynomial conditions in the real and imaginary parts, as
 in @thm-cuts-composite, and test identities with cylindrical algebraic
@@ -1028,8 +1111,9 @@ Mathlib, the rules @thm-log-product-unwinding and @thm-power-unwinding,
 the unwinding identity of @lem-cuts-unwinding, the condition
 $-\pi/2 < \operatorname{Arg} z \le \pi/2$ for $\sqrt{z^2} = z$, and the
 two cases $x < 1$ and $1 < x < 3$ of @exm-cuts-chapter-one. Mathlib's
-`Complex.log` and `Complex.arg` are the principal branches of this
-chapter.
+`Complex.log` and `Complex.arg` are the principal functions of this
+chapter, and the file checks that `Complex.arg` lies in $(-\pi, \pi]$
+and takes the value $\pi$ at $-1$, as @sec-cuts-conventions states.
 
 ## Exercises {#sec-cuts-exercises}
 
