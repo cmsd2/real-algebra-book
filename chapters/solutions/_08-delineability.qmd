@@ -1,0 +1,181 @@
+## Chapter 8 {#sec-solutions-8}
+
+```{python}
+#| include: false
+from checks.ch08 import distinct_complex_count as ch8_ndist
+from checks.ch08 import distinct_real_roots as ch8_real
+from checks.ch08 import gcd_degree as ch8_gcddeg
+from checks.ch08 import psc as ch8_psc
+
+ch8_x, ch8_y = sp.symbols("x y")
+```
+
+**@exr-ch8-two-roots.** As a polynomial in $y$, $f$ has leading
+coefficient $1$, $b = -2x$ and $c = 1$, so its discriminant is
+$b^2 - 4c = 4x^2 - 4$, which vanishes at $x = \pm 1$. The resultant
+$\operatorname{Res}_y(f, \partial f/\partial y)$ is $4 - 4x^2$, so
+by @cor-del-psc-delineable $\{f\}$ is delineable on each of the cells
+$(-\infty, -1)$, $\{-1\}$, $(-1, 1)$, $\{1\}$ and $(1, \infty)$. The
+roots are $x \pm \sqrt{x^2 - 1}$. Over $(-\infty, -1)$ and over
+$(1, \infty)$ the stack has the two sections
+$\xi_1 = x - \sqrt{x^2 - 1} < \xi_2 = x + \sqrt{x^2 - 1}$ and three
+sectors. Over $\{-1\}$ and $\{1\}$ there is one section, the double
+root $-1$ or $1$. Over $(-1, 1)$ the roots are not real, and the stack
+is the single sector $(-1, 1) \times \mathbb{R}$.
+
+```{python}
+#| include: false
+ch8_f1 = ch8_y**2 - 2 * ch8_x * ch8_y + 1
+check(sp.discriminant(ch8_f1, ch8_y) == 4 * ch8_x**2 - 4, "discriminant 4x^2 - 4")
+check(sp.expand(sp.resultant(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y)) == 4 - 4 * ch8_x**2, "resultant 4 - 4x^2")
+check(ch8_psc(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y, 0) == 4 - 4 * ch8_x**2, "psc_0 from the determinant")
+ch8_r = sp.solve(ch8_f1, ch8_y)
+check(set(ch8_r) == {ch8_x - sp.sqrt(ch8_x**2 - 1), ch8_x + sp.sqrt(ch8_x**2 - 1)}, "roots x +- sqrt(x^2 - 1)")
+check(ch8_real(ch8_f1.subs(ch8_x, -2), ch8_y) == [-2 - sp.sqrt(3), -2 + sp.sqrt(3)], "two sections at x = -2")
+check(ch8_real(ch8_f1.subs(ch8_x, 2), ch8_y) == [2 - sp.sqrt(3), 2 + sp.sqrt(3)], "two sections at x = 2")
+check(sp.roots(ch8_f1.subs(ch8_x, -1), ch8_y) == {-1: 2} and sp.roots(ch8_f1.subs(ch8_x, 1), ch8_y) == {1: 2},
+      "double roots at x = -1 and x = 1")
+check(ch8_real(ch8_f1.subs(ch8_x, 0), ch8_y) == [] and ch8_real(ch8_f1.subs(ch8_x, sp.Rational(1, 2)), ch8_y) == [],
+      "no real roots inside (-1, 1)")
+```
+
+**@exr-ch8-escape.** The leading coefficient $x$ vanishes only at $0$,
+and $\operatorname{Res}_y(f, \partial f/\partial y) = -x(4x + 1)$, which
+off $x = 0$ vanishes only at $x = -\tfrac14$.
+By @cor-del-psc-delineable, $\{f\}$ is delineable on $(-\infty, -\tfrac14)$,
+$(-\tfrac14, 0)$ and $(0, \infty)$; on each single point the counts
+cannot vary, and $f(\mathbf{a}, y)$ is not zero ($f(0, y) = y - 1$), so
+$\{f\}$ is delineable on $\{-\tfrac14\}$ and $\{0\}$ too. For $x \ne 0$
+the polynomial is a quadratic with discriminant $1 + 4x$, so the numbers
+of real roots on the five cells are $0$, $1$ (the double root
+$y = -1/(2x) = 2$ at $x = -\tfrac14$), $2$ (at $x = -\tfrac18$ the roots
+are $4 \pm 2\sqrt2$), $1$ (the root $1$ of $y - 1$) and $2$. At $x = 0$
+the hypothesis that fails is that the degree of $f(\mathbf{b}, y)$ is
+the same for all $\mathbf{b}$ in $S$: it is $2$ for $b \ne 0$ and $1$
+for $b = 0$, so no set $S$ containing $0$ and points near it qualifies.
+That is why a root escapes to infinity there.
+
+```{python}
+#| include: false
+ch8_f2 = ch8_x * ch8_y**2 + ch8_y - 1
+sym_equal(sp.resultant(ch8_f2, sp.diff(ch8_f2, ch8_y), ch8_y), -ch8_x * (4 * ch8_x + 1), "resultant -x(4x+1)")
+check(sp.discriminant(ch8_f2, ch8_y) == 4 * ch8_x + 1, "discriminant 1 + 4x")
+for ch8_c, ch8_k in ((-1, 0), (sp.Rational(-1, 4), 1), (sp.Rational(-1, 8), 2), (0, 1), (1, 2)):
+    check(len(ch8_real(ch8_f2.subs(ch8_x, ch8_c), ch8_y)) == ch8_k, f"{ch8_k} real roots at x = {ch8_c}")
+check(sp.roots(ch8_f2.subs(ch8_x, sp.Rational(-1, 4)), ch8_y) == {2: 2}, "double root 2 at x = -1/4")
+check(ch8_real(ch8_f2.subs(ch8_x, sp.Rational(-1, 8)), ch8_y) == [4 - 2 * sp.sqrt(2), 4 + 2 * sp.sqrt(2)],
+      "roots 4 +- 2 sqrt 2 at x = -1/8")
+check(ch8_f2.subs(ch8_x, 0) == ch8_y - 1, "f(0, y) = y - 1")
+```
+
+**@exr-ch8-cubic.** Here $\partial f/\partial y = 3y^2 + 1$, and
+$\operatorname{Res}_y(f, \partial f/\partial y) = 27x^2 + 4$, which is
+positive for every real $x$. The leading coefficients $1$ and $3$ are
+constants, so this value at $a$ is the resultant of $f(a, y)$ and its
+derivative, and by @thm-common-factor their gcd has degree $0$. So
+$f(a, y)$ has
+$3$ distinct complex roots. The degree is $3$ everywhere and there is
+only one polynomial, so $\{f\}$ is delineable on $\mathbb{R}$, which is
+connected. By @thm-delineable-root-count the number of real roots is
+the same for every $a$, and at $a = 0$ it is $1$, since
+$y^3 + y = y(y^2 + 1)$. So there is one continuous function $\xi_1$ on
+$\mathbb{R}$ with $f(a, y) = 0$ exactly when $y = \xi_1(a)$: the curve
+is a single section over $\mathbb{R}$.
+
+```{python}
+#| include: false
+ch8_f3 = ch8_y**3 + ch8_y - ch8_x
+check(sp.expand(sp.resultant(ch8_f3, sp.diff(ch8_f3, ch8_y), ch8_y)) == 27 * ch8_x**2 + 4, "resultant 27x^2 + 4")
+check(maxima("resultant(y^3 + y - x, diff(y^3 + y - x, y), y)") == "27*x^2+4", "Maxima resultant")
+check(ch8_real(ch8_f3.subs(ch8_x, 0), ch8_y) == [0], "one real root at x = 0")
+for ch8_c in (-5, -1, sp.Rational(1, 3), 2, 7):
+    check(len(ch8_real(ch8_f3.subs(ch8_x, ch8_c), ch8_y)) == 1, f"one real root at x = {ch8_c}")
+    check(ch8_ndist(ch8_f3.subs(ch8_x, ch8_c), ch8_y) == 3, f"three distinct roots at x = {ch8_c}")
+```
+
+**@exr-ch8-cusp.** Here $\partial f/\partial y = 3y^2 - 3$ and
+$\operatorname{Res}_y(f, \partial f/\partial y) = 27x^2 - 108 = 27(x - 2)(x + 2)$.
+With the matrix of @def-psc for $j = 1$, whose rows hold the
+coefficients $(1, 0, -3, x)$ of $f$ and $(3, 0, -3)$ of
+$\partial f / \partial y$ in two shifted positions, the first three
+columns form
+$$
+\begin{pmatrix} 1 & 0 & -3 \\ 3 & 0 & -3 \\ 0 & 3 & 0 \end{pmatrix},
+$$
+with determinant $-18$; so $\operatorname{psc}_1(f, \partial f/\partial y)$
+is a nonzero constant. (Its exact value depends on the normalisation
+in @def-psc, but not whether it vanishes; it also follows directly, since a
+gcd of degree $2$ would make $y^2 - 1$ divide $f(a, y)$, and
+$f(a, 1) = a - 2$ and $f(a, -1) = a + 2$ cannot both vanish.)
+By @cor-del-psc-delineable, $\{f\}$ is delineable on $(-\infty, -2)$,
+$\{-2\}$, $(-2, 2)$, $\{2\}$ and $(2, \infty)$. Sample points give the
+numbers of real roots: at $x = -3$ one root (about $2.104$); at $x = -2$,
+$f = (y + 1)^2(y - 2)$ has the two roots $-1$ (double) and $2$; at
+$x = 0$, $y^3 - 3y = y(y^2 - 3)$ has three, $-\sqrt3, 0, \sqrt3$; at
+$x = 2$, $f = (y - 1)^2(y + 2)$ has two; at $x = 3$ one (about
+$-2.104$). By @thm-delineable-root-count these counts, $1, 2, 3, 2, 1$,
+hold on the whole of each cell.
+
+```{python}
+#| include: false
+ch8_f4 = ch8_y**3 - 3 * ch8_y + ch8_x
+ch8_d4 = sp.diff(ch8_f4, ch8_y)
+check(sp.expand(sp.resultant(ch8_f4, ch8_d4, ch8_y)) == 27 * ch8_x**2 - 108, "resultant 27x^2 - 108")
+sym_equal(27 * ch8_x**2 - 108, 27 * (ch8_x - 2) * (ch8_x + 2), "factorisation")
+check(ch8_psc(ch8_f4, ch8_d4, ch8_y, 1) == -18, "psc_1 = -18 from the determinant")
+check(sp.Matrix([[1, 0, -3], [3, 0, -3], [0, 3, 0]]).det() == -18, "the 3x3 determinant")
+check((ch8_f4.subs(ch8_y, 1), ch8_f4.subs(ch8_y, -1)) == (ch8_x - 2, ch8_x + 2), "f(a, 1) and f(a, -1)")
+sym_equal(ch8_f4.subs(ch8_x, -2), (ch8_y - 2) * (ch8_y + 1)**2, "factorisation at x = -2")
+sym_equal(ch8_f4.subs(ch8_x, 2), (ch8_y - 1)**2 * (ch8_y + 2), "factorisation at x = 2")
+check(ch8_real(ch8_f4.subs(ch8_x, 0), ch8_y) == [-sp.sqrt(3), 0, sp.sqrt(3)], "three roots at x = 0")
+for ch8_c, ch8_k in ((-3, 1), (-2, 2), (0, 3), (2, 2), (3, 1)):
+    check(len(ch8_real(ch8_f4.subs(ch8_x, ch8_c), ch8_y)) == ch8_k, f"{ch8_k} real roots at x = {ch8_c}")
+check(abs(float(ch8_real(ch8_f4.subs(ch8_x, -3), ch8_y)[0]) - 2.104) < 5e-4, "root near 2.104 at x = -3")
+check(abs(float(ch8_real(ch8_f4.subs(ch8_x, 3), ch8_y)[0]) + 2.104) < 5e-4, "root near -2.104 at x = 3")
+```
+
+**@exr-ch8-order.** The function $h = \eta - \xi$ is continuous on $S$
+and never zero. If $h(\mathbf{a}) > 0$ and $h(\mathbf{b}) < 0$ for some
+$\mathbf{a}, \mathbf{b} \in S$, then @lem-proj-ivt-connected with $L = 0$
+gives a zero of $h$ in $S$, which is impossible. So $h > 0$ everywhere
+on $S$ as soon as it is positive at one point.
+
+```{python}
+#| include: false
+ch8_ts = np.linspace(-0.99, 0.99, 199)
+check(np.all(np.sqrt(1 - ch8_ts**2) - (-np.sqrt(1 - ch8_ts**2)) > 0), "the circle's sections keep their order")
+```
+
+**@exr-ch8-sector.** Suppose $C$ is connected, and let $(\mathbf{a}, s)$
+and $(\mathbf{b}, t)$ be points of the cylinder. With a path $\gamma$ in
+$C$ from $\mathbf{a}$ to $\mathbf{b}$, the map
+$u \mapsto \big(\gamma(u), (1 - u)s + ut\big)$ is a path in
+$C \times \mathbb{R}$ between them, so the cylinder is connected.
+Conversely, if the cylinder is connected, then $C$ is its image under
+the continuous map $(\mathbf{a}, t) \mapsto \mathbf{a}$, so $C$ is
+connected by @exr-ch7-image. (The empty set is connected, so the case
+$C = \emptyset$ needs nothing.)
+
+```{python}
+#| include: false
+ch8_u = np.linspace(0, 1, 11)
+ch8_path = np.stack([(1 - ch8_u) * (-0.5) + ch8_u * 0.5, (1 - ch8_u) * 3 + ch8_u * (-2)])
+close(ch8_path[:, 0], [-0.5, 3], "path starts at (a, s)")
+close(ch8_path[:, -1], [0.5, -2], "path ends at (b, t)")
+```
+
+**@exr-ch8-disconnected.** Above $x = -1$ the polynomial is $y^2 + 1$,
+of degree $2$ with the two distinct roots $\pm i$; above $x = 1$ it is
+$y^2 - 1$, of degree $2$ with the two distinct roots $\pm 1$. There is
+one polynomial, so condition (iii) is empty, and $\{y^2 - x\}$ is
+delineable on $C$. The numbers of real roots are $0$ and $2$. The
+hypothesis that fails is connectedness: $C$ is not an interval, so it
+is not connected by @thm-proj-intervals-connected.
+
+```{python}
+#| include: false
+ch8_f7 = ch8_y**2 - ch8_x
+check([sp.degree(ch8_f7.subs(ch8_x, c), ch8_y) for c in (-1, 1)] == [2, 2], "degree 2 at both points")
+check([ch8_ndist(ch8_f7.subs(ch8_x, c), ch8_y) for c in (-1, 1)] == [2, 2], "two distinct roots at both points")
+check([len(ch8_real(ch8_f7.subs(ch8_x, c), ch8_y)) for c in (-1, 1)] == [0, 2], "0 and 2 real roots")
+```

@@ -1,12 +1,873 @@
 # Continuity of roots and delineability {#sec-delineability}
 
-::: {.callout-note}
-## Not yet written
+Chapter 1 cut the line at the roots of some polynomials. In the plane,
+a polynomial $f(x, y)$ has, above each value of $x$, finitely many roots
+in $y$ (unless $f$ vanishes on the whole vertical line), and the plan of cylindrical algebraic decomposition is to cut
+each vertical line at those roots. For the pieces of the plane to fit
+together, the roots must behave well as $x$ varies: they must move
+continuously, and they must neither cross one another nor appear and
+disappear. Then the region above an interval of the $x$-axis splits into
+curves and the strips between them, and on each of these pieces every
+polynomial keeps one sign.
 
-This chapter will cover:
+Roots do behave this way above any connected set on which a few counts
+stay fixed: the degree and the number of distinct complex roots of each
+polynomial, and the number of roots that each pair has in common.
+Polynomials with this property are called delineable, and the main
+theorem of this chapter builds the curves and strips from them. The
+proof rests on the fact that roots depend continuously on the
+coefficients. At the end, the principal subresultant coefficients
+of @sec-subresultants turn delineability into finitely many sign
+conditions on polynomials in one variable fewer, which is
+what @sec-cad-plane and @sec-cad-n compute.
 
-- roots depend continuously on coefficients
-- sections, sectors, cylinders and stacks
-- delineability and invariant root counts on connected sets
-- invariance of degree and of gcd degree
+```{python}
+#| include: false
+import numpy as np
+import sympy as sp
+import matplotlib.pyplot as plt
+from checks import check, close, maxima, sym_equal
+from checks.show import maxima_show
+from checks.ch08 import distinct_complex_count, distinct_real_roots, gcd_degree, psc
+
+x, y = sp.symbols("x y")
+```
+
+## Roots move continuously {#sec-del-continuity}
+
+Regard $f = x^2 + y^2 - 1$ as a polynomial in $y$ whose coefficients
+depend on $x$. Above $x = a$ its roots are the roots of
+$y^2 + (a^2 - 1)$. Maxima solves this at three values of $a$:
+
+```{python}
+#| echo: false
+maxima_show("f : x^2 + y^2 - 1$",
+            "makelist([c, solve(subst(x = c, f), y)], c,\n    [1/2, 1, 2])")
+```
+
+```{python}
+#| include: false
+check(maxima("makelist([c, solve(subst(x = c, f), y)], c, [1/2, 1, 2])", setup="f : x^2 + y^2 - 1$")
+      == "[[1/2,[y = -(sqrt(3)/2),y = sqrt(3)/2]],[1,[y = 0]],[2,[y = -(sqrt(3)*%i),y = sqrt(3)*%i]]]",
+      "roots of the circle above x = 1/2, 1, 2")
+check(sp.solve(sp.Rational(1, 4) + y**2 - 1, y) == [-sp.sqrt(3) / 2, sp.sqrt(3) / 2], "x = 1/2")
+check(sp.roots(1 + y**2 - 1, y) == {0: 2}, "x = 1: double root 0")
+check(set(sp.solve(4 + y**2 - 1, y)) == {-sp.sqrt(3) * sp.I, sp.sqrt(3) * sp.I}, "x = 2")
+```
+
+At $a = \tfrac12$ there are two real roots $\pm\sqrt3/2$. As $a$ grows
+to $1$ they move together and meet in the double root $0$. Beyond
+$x = 1$ they leave the real line as the complex pair
+$\pm i\sqrt{a^2 - 1}$. For $-1 \le a \le 1$ the real roots are
+$\pm\sqrt{1 - a^2}$, continuous functions of $a$.
+
+Roots can also escape to infinity. Take $f = xy^2 + y - 1$. Above
+$x = 0$ the polynomial is $y - 1$, of degree $1$, with the single root
+$1$. For $0 < a$ the quadratic formula gives the two roots
+$$
+\frac{-1 + \sqrt{1 + 4a}}{2a} = \frac{2}{1 + \sqrt{1 + 4a}}
+\qquad\text{and}\qquad
+\frac{-1 - \sqrt{1 + 4a}}{2a}
+$$
+(the first form becomes the second after multiplying top and bottom by
+$1 + \sqrt{1 + 4a}$). As $a$ decreases to $0$ the first root tends to
+$2/2 = 1$, but the second is less than $-1/a$ and runs off to
+$-\infty$:
+
+| $a$ | $0.1$ | $0.01$ | $0.001$ |
+|---|---|---|---|
+| first root | $0.9161$ | $0.9902$ | $0.9990$ |
+| second root | $-10.916$ | $-100.990$ | $-1000.999$ |
+
+The root disappears because the leading coefficient $x$ vanishes at
+$0$, and the degree drops from $2$ to $1$.
+
+```{python}
+#| include: false
+ch8_a = sp.symbols("a", positive=True)
+sym_equal((-1 + sp.sqrt(1 + 4 * ch8_a)) / (2 * ch8_a), 2 / (1 + sp.sqrt(1 + 4 * ch8_a)), "rationalised root")
+check(sp.limit(2 / (1 + sp.sqrt(1 + 4 * ch8_a)), ch8_a, 0) == 1, "first root tends to 1")
+check(sp.limit((-1 - sp.sqrt(1 + 4 * ch8_a)) / (2 * ch8_a), ch8_a, 0) == -sp.oo, "second root tends to -oo")
+for ch8_av, ch8_r1, ch8_r2 in ((0.1, 0.9161, -10.916), (0.01, 0.9902, -100.990), (0.001, 0.9990, -1000.999)):
+    ch8_rts = sorted(complex(r).real for r in sp.Poly(sp.Float(ch8_av, 30) * y**2 + y - 1, y).nroots(n=30))
+    check(abs(ch8_rts[1] - ch8_r1) < 5e-5, f"first root at a = {ch8_av}")
+    check(abs(ch8_rts[0] - ch8_r2) < 5e-4, f"second root at a = {ch8_av}")
+    check(ch8_rts[0] < -1 / ch8_av, f"second root below -1/a at a = {ch8_av}")
+check(sp.solve(y - 1, y) == [1], "above x = 0 the root is 1")
+```
+
+To state results for any number of variables, write a polynomial
+$f \in \mathbb{R}[x_1, \dots, x_n]$ as a polynomial in the main variable
+$x_n$ whose coefficients are polynomials in $x_1, \dots, x_{n-1}$, as
+in @sec-resultants. For $\mathbf{a} \in \mathbb{R}^{n-1}$ write
+$f(\mathbf{a}, x_n)$ for the polynomial in $x_n$ obtained by putting
+$x_i = a_i$ for $i < n$, and $\partial f/\partial x_n$ for the
+derivative of $f$ with respect to $x_n$, taken as for a polynomial in
+one variable. In the plane, $n = 2$, $x_1 = x$ and $x_2 = y$.
+
+We first treat a root that is real and *simple* (of multiplicity
+one, @def-multiplicity). By @thm-repeated-root-derivative, $r$ is a simple
+root of $f(\mathbf{a}, x_n)$ exactly when $f(\mathbf{a}, r) = 0$ and
+$\frac{\partial f}{\partial x_n}(\mathbf{a}, r) \ne 0$.
+
+::: {#thm-del-simple-root}
+## A simple real root persists
+
+Let $f \in \mathbb{R}[x_1, \dots, x_n]$, $\mathbf{a} \in \mathbb{R}^{n-1}$
+and $r \in \mathbb{R}$, with $f(\mathbf{a}, r) = 0$ and
+$\frac{\partial f}{\partial x_n}(\mathbf{a}, r) \ne 0$. Then there is
+$\varepsilon_0 > 0$ with the following property. For every $\varepsilon$
+with $0 < \varepsilon \le \varepsilon_0$ there is $\delta > 0$ such
+that, for every $\mathbf{b} \in \mathbb{R}^{n-1}$ with
+$\|\mathbf{b} - \mathbf{a}\| < \delta$, the polynomial
+$f(\mathbf{b}, x_n)$ has exactly one root in the interval
+$(r - \varepsilon, r + \varepsilon)$, and this root is simple.
+:::
+
+::: {.proof}
+Write $f = \sum_{k=0}^{d} c_k x_n^k$ with $c_k$ polynomials in
+$x_1, \dots, x_{n-1}$. For real numbers $s$ and $t$, the identity
+$s^k - t^k = (s - t)(s^{k-1} + s^{k-2}t + \dots + t^{k-1})$ gives
+$$
+f(\mathbf{b}, s) - f(\mathbf{b}, t) = (s - t)\, h(\mathbf{b}, s, t),
+\qquad
+h(\mathbf{b}, s, t) = \sum_{k=1}^{d} c_k(\mathbf{b}) \big(s^{k-1} + s^{k-2}t + \dots + t^{k-1}\big).
+$$ {#eq-del-divided-difference}
+Here $h$ is a polynomial in the $n + 1$ variables $(\mathbf{b}, s, t)$,
+and $h(\mathbf{b}, t, t) = \sum_k k\, c_k(\mathbf{b})\, t^{k-1} =
+\frac{\partial f}{\partial x_n}(\mathbf{b}, t)$. In particular
+$D = h(\mathbf{a}, r, r) \ne 0$. Polynomials are continuous, so there is
+$\eta > 0$ with $|h(\mathbf{b}, s, t) - D| < |D|$, and hence
+$h(\mathbf{b}, s, t) \ne 0$ with the sign of $D$, whenever
+$\|(\mathbf{b}, s, t) - (\mathbf{a}, r, r)\| < \eta$. This holds in
+particular when $\|\mathbf{b} - \mathbf{a}\|$, $|s - r|$ and $|t - r|$
+are all less than $\eta/2$, since then the distance is less than
+$\sqrt 3\,\eta/2 < \eta$. Put $\varepsilon_0 = \eta/2$ and let
+$0 < \varepsilon \le \varepsilon_0$.
+
+*Sign change.* For $t = r \pm
+\varepsilon$, @eq-del-divided-difference with $\mathbf{b} = \mathbf{a}$ and $s = r$
+gives $f(\mathbf{a}, t) = (t - r)\, h(\mathbf{a}, t, r)$, since
+$f(\mathbf{a}, r) = 0$. The factor $h(\mathbf{a}, t, r)$ has the sign of
+$D$, so $f(\mathbf{a}, r - \varepsilon)$ and
+$f(\mathbf{a}, r + \varepsilon)$ are nonzero with opposite signs.
+
+*Existence.* The functions $\mathbf{b} \mapsto f(\mathbf{b}, r \pm \varepsilon)$
+are polynomials in $\mathbf{b}$, hence continuous and nonzero at
+$\mathbf{a}$, so there is $\delta$ with $0 < \delta \le \eta/2$ such
+that both keep their signs for $\|\mathbf{b} - \mathbf{a}\| < \delta$.
+For such $\mathbf{b}$, @thm-ivt applied to $t \mapsto f(\mathbf{b}, t)$
+on $[r - \varepsilon, r + \varepsilon]$ gives a root in
+$(r - \varepsilon, r + \varepsilon)$.
+
+*Uniqueness and simplicity.* If $s \ne t$ were two roots of
+$f(\mathbf{b}, x_n)$ in that interval, @eq-del-divided-difference would
+give $0 = (s - t)\, h(\mathbf{b}, s, t)$ with both factors nonzero. And
+a root $s$ there is simple, because
+$\frac{\partial f}{\partial x_n}(\mathbf{b}, s) = h(\mathbf{b}, s, s) \ne 0$.
+:::
+
+The root of the theorem is a function $\xi(\mathbf{b})$ on the set of
+$\mathbf{b}$ with $\|\mathbf{b} - \mathbf{a}\| < \delta_0$, where
+$\delta_0$ is the $\delta$ for $\varepsilon = \varepsilon_0$, with
+$\xi(\mathbf{a}) = r$. It is continuous at $\mathbf{a}$: given
+$\varepsilon \le \varepsilon_0$, take the corresponding $\delta$, and
+make it at most $\delta_0$; then $\xi(\mathbf{b})$ is the only root in
+$(r - \varepsilon_0, r + \varepsilon_0)$, and the root in
+$(r - \varepsilon, r + \varepsilon)$ is one, so
+$|\xi(\mathbf{b}) - r| < \varepsilon$.
+
+Roots of higher multiplicity, and complex roots, also move
+continuously, as long as the degree does not drop. The statement uses
+open discs in the complex plane,
+$D(z, \rho) = \{ w \in \mathbb{C} : |w - z| < \rho \}$.
+
+::: {#thm-continuity-roots}
+## Continuity of roots
+
+Let $f \in \mathbb{R}[x_1, \dots, x_n]$ and $S \subseteq \mathbb{R}^{n-1}$,
+and suppose that the degree of $f(\mathbf{b}, x_n)$ is the same for
+every $\mathbf{b} \in S$. Let $\mathbf{a} \in S$, let
+$z_1, \dots, z_j$ be the distinct complex roots of $f(\mathbf{a}, x_n)$,
+with multiplicities $\mu_1, \dots, \mu_j$, and let $\rho > 0$ be such
+that the discs $D(z_1, \rho), \dots, D(z_j, \rho)$ are disjoint. Then
+there is $\delta > 0$ such that for every $\mathbf{b} \in S$ with
+$\|\mathbf{b} - \mathbf{a}\| < \delta$ and every $i$, the polynomial
+$f(\mathbf{b}, x_n)$ has exactly $\mu_i$ roots in $D(z_i, \rho)$,
+counted with multiplicity.
+:::
+
+The book does not prove this theorem. Basu, Pollack and Roy prove it
+[@basu2006algorithms, Theorem 5.12] for semi-algebraic $S$, using the
+implicit function theorem to factor a polynomial near
+$(x_n - z_1)^{\mu_1} \cdots (x_n - z_j)^{\mu_j}$ into factors near each
+$(x_n - z_i)^{\mu_i}$; their argument uses only that the coefficients
+of $f(\mathbf{b}, x_n)$ are continuous in $\mathbf{b}$, and applies to
+any $S$. @thm-del-simple-root is the case $\mu_i = 1$ with $z_i$ real,
+and its proof needs no hypothesis on the degree.
+
+By @thm-fta, $f(\mathbf{b}, x_n)$ has as many complex roots, counted
+with multiplicity, as its degree. Since $\mu_1 + \dots + \mu_j$ is that
+degree, the theorem accounts for every root: for $\mathbf{b}$ near
+$\mathbf{a}$ in $S$, no root of $f(\mathbf{b}, x_n)$ lies outside the
+discs. The example $xy^2 + y - 1$ shows why the degree must stay fixed:
+at $a = 0$ it has one root, but nearby it has two, one of them far away.
+
+Complex roots of a real polynomial come in conjugate pairs. If $p$ has
+real coefficients and $p(w) = 0$, then $p(\bar w) = \overline{p(w)} = 0$,
+and if $(x_n - w)^\mu$ divides $p$ then, conjugating every coefficient,
+so does $(x_n - \bar w)^\mu$. So a nonreal root and its conjugate have
+the same multiplicity.
+
+## Cylinders, sections, sectors and stacks {#sec-del-stacks}
+
+The roots of the circle above $(-1, 1)$ cut the strip
+$(-1, 1) \times \mathbb{R}$ into five pieces: the lower semicircle, the
+upper semicircle, the open disc between them, and the two regions
+outside. The following definitions name such pieces in any dimension.
+
+::: {#def-cylinder}
+## Cylinder
+
+The *cylinder* over a set $C \subseteq \mathbb{R}^{n-1}$ is
+$C \times \mathbb{R} = \{(\mathbf{a}, t) : \mathbf{a} \in C,\ t \in \mathbb{R}\} \subseteq \mathbb{R}^n$.
+:::
+
+::: {#def-section-sector}
+## Sections and sectors
+
+Let $C \subseteq \mathbb{R}^{n-1}$ and let
+$\xi_1, \dots, \xi_k : C \to \mathbb{R}$, with $k \ge 0$, be continuous
+functions such that $\xi_1(\mathbf{a}) < \xi_2(\mathbf{a}) < \dots < \xi_k(\mathbf{a})$
+for every $\mathbf{a} \in C$; we write $\xi_1 < \dots < \xi_k$. Put
+$\xi_0 = -\infty$ and $\xi_{k+1} = +\infty$. For $1 \le i \le k$ the
+*$i$th section* is the graph
+$$
+\{(\mathbf{a}, \xi_i(\mathbf{a})) : \mathbf{a} \in C\},
+$$
+and for $0 \le i \le k$ the *$i$th sector* is
+$$
+\{(\mathbf{a}, t) : \mathbf{a} \in C,\ \xi_i(\mathbf{a}) < t < \xi_{i+1}(\mathbf{a})\}.
+$$
+:::
+
+::: {#def-stack}
+## Stack
+
+The *stack* over $C$ determined by continuous functions
+$\xi_1 < \dots < \xi_k$ on $C$ is the collection of its $k$ sections
+and $k + 1$ sectors.
+:::
+
+Above each $\mathbf{a} \in C$, the $k$ numbers $\xi_i(\mathbf{a})$ cut
+the vertical line into $2k + 1$ pieces, the cells of the decomposition
+of the line by those numbers (@def-cell-line), and the section or sector
+containing $(\mathbf{a}, t)$ is determined by the cell containing $t$.
+So the sets of a stack do not overlap and their union is the cylinder
+$C \times \mathbb{R}$. Jirstrand defines a stack over a connected set
+only [@jirstrand1995cylindrical, Definition 3.4]; the definition makes
+sense for any $C$, but connectedness is what gives the next lemma.
+
+::: {#lem-del-stack-connected}
+Let $C \subseteq \mathbb{R}^{n-1}$ be connected. Then every section and
+every sector of a stack over $C$ is connected.
+:::
+
+::: {.proof}
+A section is the image of $C$ under the continuous map
+$\mathbf{a} \mapsto (\mathbf{a}, \xi_i(\mathbf{a}))$, so it is connected
+by @exr-ch7-image. For a sector with $1 \le i < k$, take two of its
+points $(\mathbf{a}, s)$ and $(\mathbf{b}, t)$. Since
+$\xi_i(\mathbf{a}) < s < \xi_{i+1}(\mathbf{a})$, we can write
+$s = (1 - \lambda)\xi_i(\mathbf{a}) + \lambda\, \xi_{i+1}(\mathbf{a})$ with
+$0 < \lambda < 1$, and similarly
+$t = (1 - \lambda')\xi_i(\mathbf{b}) + \lambda'\, \xi_{i+1}(\mathbf{b})$
+with $0 < \lambda' < 1$. Take a path $\gamma$ in $C$ from $\mathbf{a}$
+to $\mathbf{b}$, put $\nu(u) = (1 - u)\lambda + u\lambda'$, and let
+$$
+\Gamma(u) = \Big(\gamma(u),\ (1 - \nu(u))\, \xi_i(\gamma(u)) + \nu(u)\, \xi_{i+1}(\gamma(u))\Big),
+\qquad 0 \le u \le 1.
+$$
+Its coordinates are built from continuous functions by sums, products
+and composition, so $\Gamma$ is continuous. Since $0 < \nu(u) < 1$, the
+last coordinate lies strictly between $\xi_i(\gamma(u))$ and
+$\xi_{i+1}(\gamma(u))$, so $\Gamma(u)$ lies in the sector, and
+$\Gamma(0) = (\mathbf{a}, s)$, $\Gamma(1) = (\mathbf{b}, t)$.
+
+The sector above $\xi_k$, when $k \ge 1$, is handled the same way with
+$s = \xi_k(\mathbf{a}) + \lambda$ and $t = \xi_k(\mathbf{b}) + \lambda'$
+for positive $\lambda$ and $\lambda'$, and the path
+$\Gamma(u) = \big(\gamma(u),\ \xi_k(\gamma(u)) + (1 - u)\lambda + u\lambda'\big)$;
+the sector below $\xi_1$ is the mirror image. When $k = 0$ the only
+sector is $C \times \mathbb{R}$, and
+$\Gamma(u) = \big(\gamma(u), (1 - u)s + ut\big)$ joins the two points.
+:::
+
+Combined with @cor-proj-sign-connected, the lemma says that a polynomial with no
+zero on a section or sector of a stack over a connected set has one
+sign there.
+
+::: {#exm-del-circle-stack}
+## The stack of the circle
+
+Let $f = x^2 + y^2 - 1$. Over $C = (-1, 1)$ the functions
+$\xi_1(x) = -\sqrt{1 - x^2}$ and $\xi_2(x) = \sqrt{1 - x^2}$ are
+continuous, and $\xi_1 < \xi_2$ because $1 - x^2 > 0$. Their stack has
+five sets (@fig-del-circle-stack): the sector below the lower
+semicircle, the lower semicircle, the open disc, the upper semicircle,
+and the sector above. At the sample points $(0, -2)$, $(0, -1)$,
+$(0, 0)$, $(0, 1)$ and $(0, 2)$, $f$ takes the values $3, 0, -1, 0, 3$,
+and since $f$ vanishes exactly on the two sections, it has the signs
+$+, 0, -, 0, +$ on the five sets. Over $\{1\}$ there is one function,
+$\xi_1 = 0$, and three sets; over $(1, \infty)$ there are no functions
+and the single sector $(1, \infty) \times \mathbb{R}$, where $f > 0$.
+:::
+
+```{python}
+#| label: fig-del-circle-stack
+#| fig-cap: "The stack of the circle over $C = (-1, 1)$: two sections (the semicircles, solid) and three sectors (the open disc, shaded, and the regions above and below); the thick segment marks $C$. Over $x = 1$ the two roots meet."
+ch8_xs = np.linspace(-1, 1, 400)
+fig, ax = plt.subplots(figsize=(4.2, 3.2))
+ax.fill_between(ch8_xs, -np.sqrt(1 - ch8_xs**2), np.sqrt(1 - ch8_xs**2), color="tab:blue", alpha=0.2, lw=0)
+ax.plot(ch8_xs, np.sqrt(1 - ch8_xs**2), color="black", lw=1.5)
+ax.plot(ch8_xs, -np.sqrt(1 - ch8_xs**2), color="black", lw=1.5)
+for ch8_s in (-1, 1):
+    ax.axvline(ch8_s, color="gray", lw=0.6, ls="--")
+ax.plot([-1, 1], [-1.45, -1.45], color="tab:blue", lw=4, solid_capstyle="butt")
+ax.text(0.05, 1.15, r"$\xi_2$", fontsize=10)
+ax.text(0.05, -1.3, r"$\xi_1$", fontsize=10)
+ax.set_xlim(-1.6, 1.6)
+ax.set_ylim(-1.6, 1.6)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+```{python}
+#| include: false
+ch8_fc = x**2 + y**2 - 1
+check([ch8_fc.subs({x: 0, y: t}) for t in (-2, -1, 0, 1, 2)] == [3, 0, -1, 0, 3], "values of f at the sample points")
+for ch8_c in (sp.Rational(-9, 10), sp.Rational(-1, 3), 0, sp.Rational(1, 2), sp.Rational(9, 10)):
+    check(distinct_real_roots(ch8_fc.subs(x, ch8_c), y) == [-sp.sqrt(1 - ch8_c**2), sp.sqrt(1 - ch8_c**2)],
+          f"circle roots above x = {ch8_c}")
+check(distinct_real_roots(ch8_fc.subs(x, 1), y) == [0], "one root above x = 1")
+for ch8_c in (sp.Rational(3, 2), 2, 5):
+    check(distinct_real_roots(ch8_fc.subs(x, ch8_c), y) == [], f"no real root above x = {ch8_c}")
+```
+
+## Delineability {#sec-del-delineable}
+
+Which conditions on the polynomials make their real roots above a set
+$C$ into continuous functions $\xi_1 < \dots < \xi_k$? Two examples show
+what can go wrong.
+
+::: {#exm-del-parabola}
+## A pair of roots becoming real
+
+Let $f = y^2 - x$. Maxima finds its roots above $x = -1, 0, 1$:
+
+```{python}
+#| echo: false
+maxima_show("f : y^2 - x$",
+            "makelist([c, solve(subst(x = c, f), y)], c,\n    [-1, 0, 1])")
+```
+
+For $a < 0$ the roots are the nonreal pair $\pm i\sqrt{-a}$; at $a = 0$
+they meet in the double root $0$; for $a > 0$ they are the real roots
+$\pm\sqrt a$. The number of real roots is $0$, $1$ and $2$ on the three
+pieces $(-\infty, 0)$, $\{0\}$ and $(0, \infty)$, so no stack over the
+whole line describes them. On each piece separately all is well: over
+$(0, \infty)$ the functions $-\sqrt x < \sqrt x$ determine a stack with
+two sections. The pair of complex roots becomes real only by passing
+through a double root, where the number of distinct roots drops from
+$2$ to $1$. This is the only way a pair of roots can leave the real line
+or arrive on it: a real root and a nonreal root cannot be close
+together without its conjugate being equally close.
+:::
+
+```{python}
+#| include: false
+check(maxima("makelist([c, solve(subst(x = c, f), y)], c, [-1, 0, 1])", setup="f : y^2 - x$")
+      == "[[-1,[y = -%i,y = %i]],[0,[y = 0]],[1,[y = -1,y = 1]]]", "parabola roots above -1, 0, 1")
+ch8_f = y**2 - x
+for ch8_c, ch8_nreal, ch8_ndist in ((-2, 0, 2), (-1, 0, 2), (0, 1, 1), (1, 2, 2), (4, 2, 2)):
+    check(len(distinct_real_roots(ch8_f.subs(x, ch8_c), y)) == ch8_nreal, f"real roots above {ch8_c}")
+    check(distinct_complex_count(ch8_f.subs(x, ch8_c), y) == ch8_ndist, f"distinct roots above {ch8_c}")
+check(distinct_real_roots(ch8_f.subs(x, 4), y) == [-2, 2], "roots -2, 2 above x = 4")
+```
+
+::: {#exm-del-crossing}
+## Two curves that cross
+
+Let $\mathcal{F} = \{y^2 - x,\ y - 1\}$ and $C = (0, \infty)$. Each
+polynomial alone behaves well over $C$: $y^2 - x$ has the roots
+$\pm\sqrt x$ and $y - 1$ has the root $1$. But $\sqrt x$ and $1$ meet at
+$x = 1$ and change order there (@fig-del-crossing). The product
+$(y^2 - x)(y - 1)$ has three distinct real roots above each $x \ne 1$ in
+$C$ and only two above $x = 1$, so no continuous functions
+$\xi_1 < \dots < \xi_k$ on $C$ give its real roots. Over each of
+$(0, 1)$, $\{1\}$ and $(1, \infty)$ they exist:
+$-\sqrt x < \sqrt x < 1$ over $(0, 1)$, then $-1 < 1$ over $\{1\}$, then
+$-\sqrt x < 1 < \sqrt x$ over $(1, \infty)$.
+:::
+
+```{python}
+#| label: fig-del-crossing
+#| fig-cap: "The parabola $y^2 = x$ (solid) and the line $y = 1$ (dash-dot) cross above $x = 1$, where $\\sqrt x$ and $1$ change order. The dashed lines mark $x = 0$ and $x = 1$."
+ch8_px = np.linspace(0, 2.5, 300)
+fig, ax = plt.subplots(figsize=(4.2, 3.0))
+ax.plot(ch8_px, np.sqrt(ch8_px), color="black", lw=1.5)
+ax.plot(ch8_px, -np.sqrt(ch8_px), color="black", lw=1.5)
+ax.plot([-0.5, 2.5], [1, 1], color="black", lw=1.2, ls="-.")
+for ch8_s in (0, 1):
+    ax.axvline(ch8_s, color="gray", lw=0.6, ls="--")
+ax.set_xlim(-0.5, 2.5)
+ax.set_ylim(-1.8, 1.8)
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+```{python}
+#| include: false
+ch8_g = y - 1
+ch8_prod = sp.expand(ch8_f * ch8_g)
+for ch8_c, ch8_n in ((sp.Rational(1, 4), 3), (sp.Rational(1, 2), 3), (1, 2), (2, 3), (4, 3)):
+    check(len(distinct_real_roots(ch8_prod.subs(x, ch8_c), y)) == ch8_n, f"real roots of the product above {ch8_c}")
+check(distinct_real_roots(ch8_prod.subs(x, sp.Rational(1, 4)), y) == [-sp.Rational(1, 2), sp.Rational(1, 2), 1],
+      "order -sqrt x < sqrt x < 1 at x = 1/4")
+check(distinct_real_roots(ch8_prod.subs(x, 1), y) == [-1, 1], "roots -1, 1 above x = 1")
+check(distinct_real_roots(ch8_prod.subs(x, 4), y) == [-2, 1, 2], "order -sqrt x < 1 < sqrt x at x = 4")
+```
+
+Both failures change a count: the number of distinct complex roots of
+one polynomial in the first example, the number of roots common to two
+polynomials in the second. A third kind of failure, the escape to
+infinity of @sec-del-continuity, changes the degree. Keeping all three
+counts fixed is the definition we want. For two polynomials $p$ and $q$
+in one variable, a common complex root $z$ of multiplicity $\mu$ in $p$
+and $\nu$ in $q$ counts $\min(\mu, \nu)$ times among the common roots
+counted with multiplicity.
+
+::: {#def-delineable}
+## Delineable
+
+Let $\mathcal{F}$ be a finite set of polynomials in
+$\mathbb{R}[x_1, \dots, x_{n-1}][x_n]$ and let
+$C \subseteq \mathbb{R}^{n-1}$. Then $\mathcal{F}$ is *delineable on
+$C$* if $f(\mathbf{a}, x_n)$ is not the zero polynomial for any
+$f \in \mathcal{F}$ and $\mathbf{a} \in C$, and the following numbers
+are the same for every $\mathbf{a} \in C$:
+
+(i) for each $f \in \mathcal{F}$, the number of complex roots of
+$f(\mathbf{a}, x_n)$, counted with multiplicity;
+
+(ii) for each $f \in \mathcal{F}$, the number of distinct complex roots
+of $f(\mathbf{a}, x_n)$;
+
+(iii) for each pair $f \ne g$ in $\mathcal{F}$, the number of common
+complex roots of $f(\mathbf{a}, x_n)$ and $g(\mathbf{a}, x_n)$, counted
+with multiplicity.
+:::
+
+The definition is Jirstrand's [@jirstrand1995cylindrical, Definition 4.7]
+and Mishra's [@mishra1993algorithmic, Definition 8.6.4], with the
+requirement that no $f(\mathbf{a}, x_n)$ is zero made explicit: a zero
+polynomial has every number as a root, so the counts would be
+meaningless. A polynomial that vanishes identically above $C$ vanishes
+on the whole cylinder over $C$ and can be set aside; @sec-cad-n deals
+with such polynomials.
+
+By @thm-fta and unique factorisation (@thm-unique-factorisation), a
+nonzero polynomial over $\mathbb{C}$ is its leading coefficient times
+$\prod_z (x_n - z)^{\mu_z}$ over its distinct roots $z$, and the monic
+greatest common divisor of two of them is $\prod_z (x_n - z)^{\min(\mu_z, \nu_z)}$
+over their common roots. So the number in (i) is
+$\deg f(\mathbf{a}, x_n)$, and the number in (iii) is the degree of
+$\gcd(f(\mathbf{a}, x_n), g(\mathbf{a}, x_n))$ (@def-gcd-poly). In the
+plane, (i) asks that the degree in $y$ stay fixed, which rules out
+escapes to infinity.
+
+The examples fit the definition. In @exm-del-parabola, $\{y^2 - x\}$
+has degree $2$ everywhere and $2$, $1$, $2$ distinct roots over the
+three pieces, so it is delineable on each piece and not on any set that
+contains $0$ and another point. (It is delineable on
+$(-\infty, 0) \cup (0, \infty)$, which is not connected;
+@exr-ch8-disconnected shows what goes wrong there.) In @exm-del-crossing, the two polynomials have no
+common root above $x \ne 1$ and one above $x = 1$, so $\mathcal{F}$ is
+not delineable on $(0, \infty)$ but is delineable on $(0, 1)$, $\{1\}$
+and $(1, \infty)$.
+
+::: {#thm-delineable-root-count}
+## Delineable polynomials give a stack
+
+Let $\mathcal{F}$ be a finite set of polynomials in
+$\mathbb{R}[x_1, \dots, x_{n-1}][x_n]$ that is delineable on a connected
+set $C \subseteq \mathbb{R}^{n-1}$. Then there are an integer $k \ge 0$
+and continuous functions $\xi_1 < \dots < \xi_k$ on $C$ such that, for
+every $\mathbf{a} \in C$, the real roots of the polynomials
+$f(\mathbf{a}, x_n)$ with $f \in \mathcal{F}$ are exactly
+$\xi_1(\mathbf{a}), \dots, \xi_k(\mathbf{a})$. Moreover, for each
+$f \in \mathcal{F}$ and each $i$, the multiplicity of $\xi_i(\mathbf{a})$
+as a root of $f(\mathbf{a}, x_n)$ (zero if it is not a root) is the same
+for every $\mathbf{a} \in C$.
+:::
+
+::: {.proof}
+Let $g = \prod_{f \in \mathcal{F}} f$, so that the real roots in the
+statement are the real roots of $g(\mathbf{a}, x_n)$.
+
+*Step 1: the picture near one point.* Fix $\mathbf{a} \in C$. Let
+$z_1, \dots, z_s$ be the distinct complex roots of $g(\mathbf{a}, x_n)$,
+and for $f \in \mathcal{F}$ let $\mu_{f,j}$ be the multiplicity of $z_j$
+as a root of $f(\mathbf{a}, x_n)$, zero if it is not a root. Let
+$\rho > 0$ be less than half the distance between any two of the $z_j$,
+so that the discs $D(z_j, \rho)$ are disjoint. We claim that there is
+$\delta > 0$ such that, for every $\mathbf{b} \in C$ with
+$\|\mathbf{b} - \mathbf{a}\| < \delta$:
+
+- $g(\mathbf{b}, x_n)$ has exactly one distinct root $w_j$ in each disc
+  $D(z_j, \rho)$ and no roots outside the discs;
+- $w_j$ has multiplicity $\mu_{f,j}$ as a root of $f(\mathbf{b}, x_n)$,
+  for each $f \in \mathcal{F}$;
+- $w_j$ is real if and only if $z_j$ is real.
+
+By (i), the degree $d_f$ of $f(\mathbf{b}, x_n)$ is the same for all
+$\mathbf{b} \in C$. Apply @thm-continuity-roots to each $f \in \mathcal{F}$,
+with $S = C$ and the discs $D(z_j, \rho)$ around the roots of
+$f(\mathbf{a}, x_n)$, and let $\delta$ be the least of the resulting
+numbers. Take $\mathbf{b} \in C$ with $\|\mathbf{b} - \mathbf{a}\| < \delta$.
+Then $f(\mathbf{b}, x_n)$ has exactly $\mu_{f,j}$ roots, counted with
+multiplicity, in each disc with $\mu_{f,j} > 0$. These numbers add up to
+$d_f$, which by @thm-fta is the number of all its roots counted with
+multiplicity, so $f(\mathbf{b}, x_n)$ has no roots in the other discs or
+outside the discs.
+
+By (ii), $f(\mathbf{b}, x_n)$ has as many distinct roots as
+$f(\mathbf{a}, x_n)$, namely the number of $j$ with $\mu_{f,j} > 0$. Each
+of these discs contains at least one of its roots, and the discs are
+disjoint, so each contains exactly one, $w_{f,j}$, of multiplicity
+$\mu_{f,j}$.
+
+Let $f \ne h$ be in $\mathcal{F}$. A common root of $f(\mathbf{b}, x_n)$
+and $h(\mathbf{b}, x_n)$ lies in a disc where both $\mu_{f,j}$ and
+$\mu_{h,j}$ are positive, and there it must be $w_{f,j} = w_{h,j}$. So
+their common roots, counted with multiplicity, number
+$\sum \min(\mu_{f,j}, \mu_{h,j})$ over those $j$ with
+$w_{f,j} = w_{h,j}$. By (iii) this equals the number at $\mathbf{a}$,
+which is $\sum_j \min(\mu_{f,j}, \mu_{h,j})$ over all $j$. Hence
+$w_{f,j} = w_{h,j}$ whenever both multiplicities are positive. All
+members of $\mathcal{F}$ with a root in $D(z_j, \rho)$ therefore share
+one root there, which we call $w_j$; it is the only root of
+$g(\mathbf{b}, x_n)$ in the disc, with multiplicity $\mu_{f,j}$ in each
+$f$. This proves the first two parts of the claim.
+
+For the third, recall that $\overline{w_j}$ is also a root of
+$g(\mathbf{b}, x_n)$, whose coefficients are real. If $z_j$ is real, the
+disc $D(z_j, \rho)$ is symmetric under conjugation, because
+$|\overline{w} - z_j| = |\overline{w - z_j}| = |w - z_j|$, so
+$\overline{w_j}$ lies in the same disc, and uniqueness gives
+$\overline{w_j} = w_j$: the root is real. If $z_j$ is not real, then
+$\overline{z_j}$ is another of the roots, say $z_{j'}$, and
+$D(z_j, \rho)$ contains no real number $u$, since otherwise
+$|u - z_{j'}| = |\overline{u - z_j}| < \rho$ would put $u$ in the
+disjoint disc $D(z_{j'}, \rho)$ as well. So $w_j$ is not real.
+
+*Step 2: the number of real roots is constant.* By the claim, the number
+of distinct real roots of $g(\mathbf{b}, x_n)$ equals the number of real
+$z_j$ for every $\mathbf{b} \in C$ close to $\mathbf{a}$. So this number
+is a locally constant function on $C$, and
+by @lem-proj-locally-constant it is a constant $k$. For $\mathbf{b} \in C$
+let $\xi_1(\mathbf{b}) < \dots < \xi_k(\mathbf{b})$ be these real roots.
+
+*Step 3: continuity.* Fix $\mathbf{a} \in C$ and $\varepsilon > 0$, and
+in Step 1 choose $\rho$ less than $\varepsilon$ as well. The real $z_j$
+are $\xi_1(\mathbf{a}) < \dots < \xi_k(\mathbf{a})$, and the intervals
+$(\xi_i(\mathbf{a}) - \rho, \xi_i(\mathbf{a}) + \rho)$ are disjoint and
+lie in this order. For $\mathbf{b}$ within $\delta$ of $\mathbf{a}$, the
+real roots of $g(\mathbf{b}, x_n)$ are the $w_j$ with $z_j$ real, one in
+each interval. So the $i$th smallest, $\xi_i(\mathbf{b})$, lies in the
+$i$th interval, and $|\xi_i(\mathbf{b}) - \xi_i(\mathbf{a})| < \rho < \varepsilon$.
+
+*Step 4: multiplicities.* For $\mathbf{b}$ near $\mathbf{a}$ in $C$,
+Step 3 shows that $\xi_i(\mathbf{b})$ is the $w_j$ with
+$z_j = \xi_i(\mathbf{a})$, whose multiplicity in $f(\mathbf{b}, x_n)$ is
+$\mu_{f,j}$, the multiplicity of $\xi_i(\mathbf{a})$ in
+$f(\mathbf{a}, x_n)$. So for each $f$ and $i$ the multiplicity is a
+locally constant function on $C$, and @lem-proj-locally-constant makes
+it constant.
+:::
+
+Step 1 is where a pair of complex roots is prevented from becoming
+real. A nonreal root sits in a disc that misses the real line, and its
+conjugate sits in the mirror-image disc; to reach the line the two would
+have to meet, and their meeting would lower the number of distinct
+roots, which (ii) forbids.
+
+::: {#cor-del-sign-invariant}
+Let $\mathcal{F}$ be delineable on a connected set $C$, and let
+$\xi_1 < \dots < \xi_k$ be the functions of @thm-delineable-root-count.
+Then every $f \in \mathcal{F}$ has one sign on each section and on each
+sector of the stack they determine: $\mathcal{F}$ is
+sign-invariant (@def-sign-invariant, with points of $\mathbb{R}^n$ in place of numbers)
+on each of them.
+:::
+
+::: {.proof}
+On the $i$th section, the multiplicity of $\xi_i(\mathbf{a})$ as a root
+of $f(\mathbf{a}, x_n)$ does not depend on $\mathbf{a}$. If it is
+positive, $f$ is zero on the whole section. If it is zero, $f$ has no
+zero on the section, which is connected by @lem-del-stack-connected, so
+$f$ has one sign there by @cor-proj-sign-connected. On a sector, $f$ has
+no zero, because every real root of $f(\mathbf{a}, x_n)$ is one of the
+$\xi_i(\mathbf{a})$; the sector is connected by @lem-del-stack-connected,
+and @cor-proj-sign-connected applies again.
+:::
+
+Collins phrases delineability through root functions instead of counts.
+He says the roots of a polynomial $A$ are delineable on $S$ when
+continuous functions $f_1 < \dots < f_k$ on $S$ give all the real roots
+of $A$ above $S$, with constant multiplicities, and $A$ has the same
+number of distinct complex roots, with the same multiplicities,
+everywhere on $S$; his Theorem 1 shows that on a connected $S$ this
+follows from a nonvanishing leading coefficient and a constant number of
+distinct roots [@collins1998quantifier, p. 89]. McCallum's *analytic
+delineability* asks for more smoothness and less counting
+[@mccallum1998improved, p. 245]: the real zeros of $f$ above a connected
+submanifold $S$ must be the graphs of $k$ analytic functions
+$\theta_1 < \dots < \theta_k$ (functions given locally by convergent
+power series), each a root of constant multiplicity, with no condition
+on the complex roots. @thm-delineable-root-count shows that
+delineability in the sense of @def-delineable gives continuous root
+functions with constant multiplicities; McCallum's improved projection,
+quoted in @sec-cad-n, rests on his analytic version.
+
+## Degrees and gcd degrees that stay fixed {#sec-del-gcd}
+
+Delineability is a statement about roots, which an algorithm cannot
+list exactly. The principal subresultant coefficients
+of @sec-subresultants turn it into sign conditions on polynomials in
+$x_1, \dots, x_{n-1}$. Recall from @def-psc that, for polynomials $f$
+and $g$ of degrees $p$ and $q$, each $\operatorname{psc}_j(f, g)$ is the
+determinant of a matrix whose entries are coefficients of $f$ and $g$,
+arranged in a pattern that depends only on $p$, $q$ and $j$, and that
+$\operatorname{psc}_0(f, g)$ is the resultant $\operatorname{Res}(f, g)$,
+up to sign. For $f$ and $g$
+in $\mathbb{R}[x_1, \dots, x_{n-1}][x_n]$, with $p$ and $q$ their
+degrees in $x_n$, these determinants are polynomials in
+$x_1, \dots, x_{n-1}$. @thm-gcd-degree-psc says that for polynomials
+over a field the degree $e$ of $\gcd(f, g)$ is characterised by
+$\operatorname{psc}_j(f, g) = 0$ for $j < e$ and
+$\operatorname{psc}_e(f, g) \ne 0$.
+
+::: {#lem-del-psc-specialise}
+Let $f, g \in \mathbb{R}[x_1, \dots, x_{n-1}][x_n]$ have degrees $p$ and
+$q$ in $x_n$, and let $\mathbf{a} \in \mathbb{R}^{n-1}$ be a point where
+neither leading coefficient vanishes. Then
+$\operatorname{psc}_j(f, g)(\mathbf{a}) = \operatorname{psc}_j(f(\mathbf{a}, x_n), g(\mathbf{a}, x_n))$
+for every $j$.
+:::
+
+::: {.proof}
+The specialised polynomials have the same degrees $p$ and $q$, so their
+$\operatorname{psc}_j$ is the determinant of the same pattern of
+coefficients, each evaluated at $\mathbf{a}$. A determinant is a sum of
+products of entries, and evaluating at $\mathbf{a}$ respects sums and
+products.
+:::
+
+The lemma fails where a leading coefficient vanishes, because then the
+specialised polynomial has a smaller degree and a different pattern; that
+is one reason the leading coefficients appear in every projection.
+
+::: {#thm-degree-gcd-invariant}
+## Invariance of the gcd degree
+
+Let $f, g \in \mathbb{R}[x_1, \dots, x_{n-1}][x_n]$ have degrees
+$p \ge 1$ and $q \ge 1$ in $x_n$, and let $S \subseteq \mathbb{R}^{n-1}$
+be a set on which neither leading coefficient vanishes. Suppose that for
+each $j$ with $0 \le j < \min(p, q)$, the polynomial
+$\operatorname{psc}_j(f, g)$ either vanishes at every point of $S$ or
+vanishes at no point of $S$. Then:
+
+(a) the degree of $\gcd(f(\mathbf{a}, x_n), g(\mathbf{a}, x_n))$ is the
+same for every $\mathbf{a} \in S$;
+
+(b) if $p \ge 2$ and the same hypothesis holds for $f$ and
+$g = \partial f/\partial x_n$, the number of distinct complex roots of
+$f(\mathbf{a}, x_n)$ is the same for every $\mathbf{a} \in S$.
+:::
+
+::: {.proof}
+(a) Let $\mathbf{a} \in S$ and let $e$ be the degree of the gcd of
+$f(\mathbf{a}, x_n)$ and $g(\mathbf{a}, x_n)$. The gcd divides both, so
+$e \le \min(p, q)$. If $e < \min(p, q)$, @thm-gcd-degree-psc
+and @lem-del-psc-specialise show that $e$ is the least $j < \min(p, q)$ with
+$\operatorname{psc}_j(f, g)(\mathbf{a}) \ne 0$. If there is no such $j$,
+then $e = \min(p, q)$. Either way $e$ is determined by which of
+$\operatorname{psc}_0(f, g), \dots, \operatorname{psc}_{\min(p,q)-1}(f, g)$
+vanish at $\mathbf{a}$, and by hypothesis that is the same at every
+point of $S$.
+
+(b) The derivative $\partial f/\partial x_n$ has degree $p - 1 \ge 1$ and
+leading coefficient $p \operatorname{lc}(f)$, which does not vanish on
+$S$, and $(\partial f/\partial x_n)(\mathbf{a}, x_n)$ is the derivative
+of $f(\mathbf{a}, x_n)$. Write $h = f(\mathbf{a}, x_n)$ and
+$h = c \prod_z (x_n - z)^{\mu_z}$ over its distinct roots. If
+$h = (x_n - z)^{\mu} u$ with $u(z) \ne 0$, then
+$h' = (x_n - z)^{\mu - 1}\big(\mu u + (x_n - z) u'\big)$, and the second
+factor is $\mu u(z) \ne 0$ at $z$; so $z$ is a root of $h'$ of
+multiplicity exactly $\mu - 1$ (compare @thm-repeated-root-derivative).
+Hence $\gcd(h, h') = \prod_z (x_n - z)^{\mu_z - 1}$, of degree $p$ minus
+the number of distinct roots. By (a) this degree is the same at every
+point of $S$, and so is the number of distinct roots.
+:::
+
+Basu, Pollack and Roy prove the same invariance, combined
+with @thm-delineable-root-count, as their Proposition 5.13, and remark after
+their Proposition 5.14 that the vanishing of subresultant coefficients
+decides the hypotheses [@basu2006algorithms, sec. 5.1]. Connectedness
+plays no part in @thm-degree-gcd-invariant; it enters only when the
+fixed counts are turned into continuous root functions.
+
+::: {#cor-del-psc-delineable}
+## Delineability from sign conditions
+
+Let $\mathcal{F}$ be a finite set of polynomials in
+$\mathbb{R}[x_1, \dots, x_{n-1}][x_n]$ of positive degree in $x_n$, and
+let $C \subseteq \mathbb{R}^{n-1}$. Suppose that the leading coefficient
+of every $f \in \mathcal{F}$ has no zero on $C$, and that each of the
+following polynomials either vanishes at every point of $C$ or at no
+point of $C$: the $\operatorname{psc}_j(f, \partial f/\partial x_n)$ for
+$f \in \mathcal{F}$ of degree at least $2$, and the
+$\operatorname{psc}_j(f, g)$ for pairs $f \ne g$ in $\mathcal{F}$, with
+$j$ below the smaller degree in each case. Then $\mathcal{F}$ is
+delineable on $C$. This holds in particular if all these polynomials and
+the leading coefficients are sign-invariant on $C$.
+:::
+
+::: {.proof}
+No $f(\mathbf{a}, x_n)$ is zero, since its leading coefficient is not.
+Its degree is $\deg_{x_n} f$ for every $\mathbf{a} \in C$, which gives
+(i). @thm-degree-gcd-invariant (b) gives (ii) for polynomials of degree
+at least $2$, and a polynomial of degree $1$ always has one root. Part
+(a) gives (iii), since the number of common roots counted with
+multiplicity is the degree of the gcd. A polynomial that is
+sign-invariant on $C$ vanishes everywhere on $C$ or nowhere.
+:::
+
+::: {#exm-del-psc}
+## Detecting the crossing
+
+Return to $\mathcal{F} = \{y^2 - x,\ y - 1\}$ of @exm-del-crossing. Both
+leading coefficients are $1$. Since $\min(2, 1) = 1$ in both cases, only
+$\operatorname{psc}_0$ appears, and it is the resultant:
+
+```{python}
+#| echo: false
+maxima_show("f : y^2 - x$\ng : y - 1$",
+            "[resultant(f, diff(f, y), y), resultant(f, g, y)]")
+```
+
+So, up to sign, $\operatorname{psc}_0(f, \partial f/\partial y) = -4x$
+and $\operatorname{psc}_0(f, g) = 1 - x$; only their zeros matter. These
+zeros $0$ and $1$ cut the
+$x$-axis into five cells, and on each cell both polynomials vanish
+everywhere or nowhere. By @cor-del-psc-delineable, $\mathcal{F}$ is
+delineable on each of $(-\infty, 0)$, $\{0\}$, $(0, 1)$, $\{1\}$ and
+$(1, \infty)$, and @thm-delineable-root-count gives a stack over each.
+The stacks have $1$, $2$, $3$, $2$ and $3$ sections: over $(-\infty, 0)$
+only the line $y = 1$; over $\{0\}$ the double root $0$ and the root
+$1$; over $(0, 1)$ the three functions $-\sqrt x < \sqrt x < 1$; over
+$\{1\}$ the roots $-1 < 1$, the second shared by both polynomials; over
+$(1, \infty)$ the functions $-\sqrt x < 1 < \sqrt x$.
+:::
+
+```{python}
+#| include: false
+check(maxima("[resultant(f, diff(f, y), y), resultant(f, g, y)]", setup="f : y^2 - x$ g : y - 1$")
+      == "[-(4*x),1-x]", "Maxima: the two resultants")
+check(psc(ch8_f, sp.diff(ch8_f, y), y, 0) == -4 * x, "psc_0(f, f') = -4x from the determinant")
+check(psc(ch8_f, ch8_g, y, 0) == 1 - x, "psc_0(f, g) = 1 - x from the determinant")
+check(sp.resultant(ch8_f, sp.diff(ch8_f, y), y) == -4 * x and sp.resultant(ch8_f, ch8_g, y) == 1 - x,
+      "SymPy resultants agree")
+ch8_cells = [(-1, 1), (0, 2), (sp.Rational(1, 4), 3), (1, 2), (4, 3)]
+for ch8_c, ch8_k in ch8_cells:
+    check(len(distinct_real_roots(ch8_prod.subs(x, ch8_c), y)) == ch8_k, f"{ch8_k} sections above {ch8_c}")
+check(distinct_real_roots(ch8_prod.subs(x, 0), y) == [0, 1], "roots 0 and 1 above x = 0")
+check(sp.roots(ch8_f.subs(x, 0), y) == {0: 2}, "0 is a double root above x = 0")
+check(gcd_degree(ch8_f.subs(x, 1), ch8_g, y) == 1, "common root above x = 1")
+for ch8_c in (-1, 0, sp.Rational(1, 4), 4):
+    check(gcd_degree(ch8_f.subs(x, ch8_c), ch8_g, y) == 0, f"no common root above {ch8_c}")
+```
+
+## Notes and further reading {#sec-del-notes}
+
+Basu, Pollack and Roy prove the continuity of roots and the existence of
+stacks over semi-algebraically connected sets in section 5.1
+of @basu2006algorithms (Theorem 5.12 and Propositions 5.13 and 5.14), and
+build cylindrical decompositions from them in Theorem 5.16. Jirstrand
+[@jirstrand1995cylindrical, secs. 3 and 4.3] defines regions, cylinders,
+sections, sectors and stacks (Definitions 3.2 to 3.4) and delineability
+(Definition 4.7), and states that the number of real roots is invariant
+on a connected delineable set (his Lemma 4.5, citing Mishra). Mishra
+[@mishra1993algorithmic, sec. 8.6.2] proves that lemma (Lemmas 8.6.3
+and 8.6.4) and works through the parabola of @exm-del-parabola as his
+Example 8.6.6. Collins's original treatment is reprinted
+as @collins1998quantifier, and McCallum's analytic delineability and
+improved projection are in @mccallum1998improved.
+
+The parabola's root $\sqrt x$ and its continuity (@exm-del-parabola),
+the existence part of @thm-del-simple-root, and the fact that two
+continuous functions on a connected set that never meet keep their
+order (@exr-ch8-order) are also proved in Lean against Mathlib, in the file
+`lean/RealAlgebraBook/Ch08.lean`.
+
+## Exercises {#sec-del-exercises}
+
+::: {#exr-ch8-two-roots}
+Let $f = y^2 - 2xy + 1$. Compute its discriminant in $y$, find the
+cells of the $x$-axis on which $\{f\}$ is delineable, and describe the
+stack over each.
+:::
+
+::: {#exr-ch8-escape}
+Let $f = xy^2 + y - 1$. Find the cells of the $x$-axis on which
+$\{f\}$ is delineable, using its leading coefficient and its
+discriminant $1 + 4x$, and give the number of real roots above each.
+Which hypothesis of @thm-continuity-roots fails at $x = 0$?
+:::
+
+::: {#exr-ch8-cubic}
+Let $f = y^3 + y - x$. Show that $\operatorname{Res}_y(f, \partial f/\partial y) = 27x^2 + 4$,
+deduce that $\{f\}$ is delineable on $\mathbb{R}$, and show that the
+curve $f = 0$ is a single section over $\mathbb{R}$.
+:::
+
+::: {#exr-ch8-cusp}
+Let $f = y^3 - 3y + x$. Show that
+$\operatorname{Res}_y(f, \partial f/\partial y) = 27x^2 - 108$, and that
+$\operatorname{psc}_1(f, \partial f/\partial y)$ is a nonzero constant.
+Find the cells of the $x$-axis on which $\{f\}$ is delineable and the
+number of real roots above each.
+:::
+
+::: {#exr-ch8-order}
+Let $S \subseteq \mathbb{R}^m$ be connected and let
+$\xi, \eta : S \to \mathbb{R}$ be continuous with
+$\xi(\mathbf{a}) \ne \eta(\mathbf{a})$ for every $\mathbf{a} \in S$.
+Prove that if $\xi(\mathbf{a}) < \eta(\mathbf{a})$ at one point of $S$,
+then $\xi < \eta$ everywhere on $S$.
+:::
+
+::: {#exr-ch8-sector}
+Let $C \subseteq \mathbb{R}^{n-1}$. Prove that the cylinder
+$C \times \mathbb{R}$ is connected if and only if $C$ is connected.
+:::
+
+::: {#exr-ch8-disconnected}
+Show that $\{y^2 - x\}$ is delineable on the set $C = \{-1, 1\}$, but
+that the number of real roots above the two points differs. Which
+hypothesis of @thm-delineable-root-count fails?
 :::
