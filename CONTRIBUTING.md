@@ -158,8 +158,8 @@ a new module such as `checks/ch03.py`. Maxima code that a chapter shows
 and another chapter or the solutions reuse lives in these modules
 (`CH1_CODE`, `STURM_CODE`, `CH5_CODE`, `CH6_CODE`) or in the `.mac`
 files, never as a second copy; where two chapters show their own
-versions of one function, a hidden check compares them. Check the specific numbers and formulas the text
-states, not just related facts. Use a second system (Maxima, or an
+versions of one function, a hidden check compares them. Check the
+specific numbers and formulas the text states, not just related facts. Use a second system (Maxima, or an
 independent library) for identities the text relies on. A failing check
 must stop the render: never wrap checks in `try`. All solutions share
 one Python session, so prefix their variable names by chapter.

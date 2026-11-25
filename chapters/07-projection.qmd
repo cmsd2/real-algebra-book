@@ -69,9 +69,11 @@ the Sylvester matrix, whose entries are the coefficients of $f$ and $g$
 as polynomials in $y$; so $\operatorname{Res}_y(f, g)$ is a polynomial
 in $x$. By @thm-common-factor, two polynomials in one variable over a
 field have resultant zero exactly when they have a common factor of
-positive degree. Over $\mathbb{C}$ such a factor has a root, by the
-fundamental theorem of algebra (@thm-fta), so there a common factor
-means a common root.
+positive degree, and over $\mathbb{C}$, where such a factor has a root (@thm-fta), exactly when they have a common root (@cor-res-common-root).
+With parameters, @cor-res-vanishing says that $\operatorname{Res}_y(f, g)$
+vanishes at $a$ exactly when both leading coefficients vanish there or
+$f(a, y)$ and $g(a, y)$ have a common complex root, a zero polynomial
+sharing every root of the other.
 
 The *projection* of a set $V \subseteq \mathbb{C}^2$ onto the
 $x$-axis is
@@ -99,30 +101,15 @@ $$
 :::
 
 ::: {.proof}
-Fix $a \in \mathbb{C}$. Since $\operatorname{lc}_y(f)$ is a nonzero
-constant, $f(a, y)$ has degree $p$. Putting $x = a$ into every entry of
-the Sylvester matrix gives a matrix whose determinant is
-$\operatorname{Res}_y(f, g)(a)$, because a determinant is a sum of
-products of entries.
-
-Suppose first that $g(a, y)$ is the zero polynomial. Then the $p \ge 1$
-rows of the Sylvester matrix that hold the coefficients of $g$ vanish at
-$x = a$, so $\operatorname{Res}_y(f, g)(a) = 0$. On the other side,
-$f(a, y)$ has degree $p \ge 1$, so @thm-fta gives a root $b$, and
-$(a, b) \in V$ because $g(a, b) = 0$. So $a$ lies in both sets.
-
-Suppose now that $g(a, y)$ is not the zero polynomial. Since the leading
-coefficient of $f$ does not vanish at $a$, @thm-resultant-specialisation
-says that $\operatorname{Res}_y(f, g)(a)$ is a nonzero constant multiple
-of the resultant of $f(a, y)$ and $g(a, y)$. If $g(a, y)$ is a nonzero
-constant $k$, that resultant is $k^p \ne 0$ and there is no common
-root, so $a$ lies in neither set. Otherwise $g(a, y)$ has positive
-degree, and by @thm-common-factor the resultant is zero exactly when
-$f(a, y)$ and $g(a, y)$ have a common factor of positive degree. Such a factor has a root $b$
-by @thm-fta, and $b$ is a common root; conversely a common root $b$ gives
-the common factor $y - b$. So $\operatorname{Res}_y(f, g)(a) = 0$
-exactly when $f(a, b) = g(a, b) = 0$ for some $b$, that is, when
-$a \in \pi(V)$.
+Fix $a \in \mathbb{C}$. The leading coefficient $\operatorname{lc}_y(f)$
+is a nonzero constant, so it does not vanish at $a$, and
+by @cor-res-vanishing $\operatorname{Res}_y(f, g)(a) = 0$ exactly when
+$f(a, y)$ and $g(a, y)$ have a common complex root, where the zero
+polynomial shares every root of the other. If $g(a, y)$ is not zero,
+a common root $b$ is exactly a point $(a, b)$ of $V$. If $g(a, y)$ is
+the zero polynomial, $f(a, y)$ has degree $p \ge 1$, so it has a root
+$b$ by @thm-fta, and $(a, b) \in V$; so $a$ lies in both sets. Either
+way $\operatorname{Res}_y(f, g)(a) = 0$ exactly when $a \in \pi(V)$.
 :::
 
 Swapping $f$ and $g$ changes the resultant at most by a sign, so the
@@ -142,7 +129,7 @@ which also vanishes at $x = 0$. There both leading coefficients
 vanish: $f(0, y) = -1$ and $g(0, y) = -2$ have no common root, but the
 first column of the Sylvester matrix is zero. In general the resultant
 vanishes exactly on the projection together with those points where
-both leading coefficients vanish [@harris1992algebraic, p. 36].
+both leading coefficients vanish (@cor-res-vanishing and @harris1992algebraic [p. 36]).
 
 ```{python}
 #| include: false
