@@ -1,13 +1,909 @@
 # Projection and semi-algebraic sets {#sec-projection}
 
-::: {.callout-note}
-## Not yet written
+Questions in several variables usually come with a quantifier. For
+which $x$ is there a $y$ with $x^2 + y^2 = 1$? For which $b$ and $c$
+is $y^2 + by + c$ positive for every $y$? To ask which values of some
+variables admit a solution in the others is to *project* the set of
+solutions onto fewer coordinates, the way a lamp overhead casts the
+shadow of an object onto the floor. Chapter 1 decided questions in one
+variable by cutting the line into cells. The algorithms of the second
+half of the book eliminate one variable at a time by projecting, until
+one variable remains.
 
-This chapter will cover:
+Over the complex numbers the resultants of @sec-resultants compute
+projections: the shadow of the points where two curves meet is the set
+of zeros of a resultant. Over the real numbers the shadow of a circle
+is a segment, and no polynomial equations define a segment, so real
+shadows need inequalities as well. This chapter defines the sets that
+equations and inequalities describe, the semi-algebraic sets, and the
+formulas with quantifiers that describe sets more flexibly. The
+Tarski–Seidenberg theorem says that the two descriptions have the same
+power; the book states it here and proves it
+in @sec-quantifier-elimination. Connected sets, defined at the end of the
+chapter, play the part in several variables that intervals play on the
+line, and @sec-delineability uses them to control how roots move.
 
-- elimination over C: projections of solution sets
-- the shadow of a circle: what goes wrong over R
-- semi-algebraic sets and first-order formulas
-- the Tarski-Seidenberg theorem (stated)
-- connected and semi-algebraically connected sets
+```{python}
+#| include: false
+import numpy as np
+import sympy as sp
+import matplotlib.pyplot as plt
+from checks import check, close, maxima, sym_equal
+from checks.show import maxima_show
+
+x, y = sp.symbols("x y")
+b, c = sp.symbols("b c", real=True)
+```
+
+## Elimination over the complex numbers {#sec-proj-complex}
+
+Where do the unit circle $x^2 + y^2 = 1$ and the line $y = 2$ meet?
+Substituting $y = 2$ gives $x^2 = -3$. The line misses the circle in
+the real plane and meets it at the two complex points
+$(-i\sqrt3, 2)$ and $(i\sqrt 3, 2)$, whose $x$-coordinates are the
+roots of $x^2 + 3$. Maxima's `resultant` finds this polynomial without
+solving for $y$; its third argument names the variable to eliminate.
+
+```{python}
+#| echo: false
+maxima_show("", "resultant(x^2 + y^2 - 1, y - 2, y)")
+```
+
+```{python}
+#| include: false
+check(maxima("resultant(x^2 + y^2 - 1, y - 2, y)") == "x^2+3", "Maxima: resultant is x^2 + 3")
+check(sp.resultant(x**2 + y**2 - 1, y - 2, y) == x**2 + 3, "SymPy: resultant is x^2 + 3")
+ch7_meet = sp.solve([x**2 + y**2 - 1, y - 2], [x, y], dict=True)
+check(sorted(((s[x], s[y]) for s in ch7_meet), key=str)
+      == sorted([(-sp.sqrt(3) * sp.I, 2), (sp.sqrt(3) * sp.I, 2)], key=str),
+      "the circle and y = 2 meet at (+-i sqrt 3, 2)")
+check(not any(s[x].is_real for s in ch7_meet), "no real meeting point")
+```
+
+Recall the tools of @sec-resultants. For polynomials $f$ and $g$ in
+$y$ whose coefficients are polynomials in $x$, the resultant
+$\operatorname{Res}_y(f, g)$ of @def-resultant is the determinant of
+the Sylvester matrix, whose entries are the coefficients of $f$ and $g$
+as polynomials in $y$; so $\operatorname{Res}_y(f, g)$ is a polynomial
+in $x$. By @thm-common-factor, two polynomials in one variable over a
+field have resultant zero exactly when they have a common factor of
+positive degree. Over $\mathbb{C}$ such a factor has a root, by the
+fundamental theorem of algebra (@thm-fta), so there a common factor
+means a common root.
+
+The *projection* of a set $V \subseteq \mathbb{C}^2$ onto the
+$x$-axis is
+$$
+\pi(V) = \{ a \in \mathbb{C} : (a, b) \in V \text{ for some } b \in \mathbb{C} \},
+$$
+the set of first coordinates of points of $V$. We use the same
+notation for subsets of $\mathbb{R}^2$, with $b$ real. For a
+polynomial $f$ in $x$ and $y$ and a number $a$, write $f(a, y)$ for
+the polynomial in $y$ obtained by putting $x = a$, and
+$\operatorname{lc}_y(f)$ for the leading coefficient of $f$ as a
+polynomial in $y$.
+
+::: {#thm-projection-complex}
+## Elimination in the plane
+
+Let $f, g \in \mathbb{C}[x, y]$ have degrees $p \ge 1$ and $q \ge 1$
+in $y$, and suppose that $\operatorname{lc}_y(f)$ is a nonzero
+constant. Let
+$V = \{(a, b) \in \mathbb{C}^2 : f(a, b) = 0 \text{ and } g(a, b) = 0\}$.
+Then
+$$
+\pi(V) = \{ a \in \mathbb{C} : \operatorname{Res}_y(f, g)(a) = 0 \}.
+$$
+:::
+
+::: {.proof}
+Fix $a \in \mathbb{C}$. Since $\operatorname{lc}_y(f)$ is a nonzero
+constant, $f(a, y)$ has degree $p$. Putting $x = a$ into every entry of
+the Sylvester matrix gives a matrix whose determinant is
+$\operatorname{Res}_y(f, g)(a)$, because a determinant is a sum of
+products of entries.
+
+Suppose first that $g(a, y)$ is the zero polynomial. Then the $p \ge 1$
+rows of the Sylvester matrix that hold the coefficients of $g$ vanish at
+$x = a$, so $\operatorname{Res}_y(f, g)(a) = 0$. On the other side,
+$f(a, y)$ has degree $p \ge 1$, so @thm-fta gives a root $b$, and
+$(a, b) \in V$ because $g(a, b) = 0$. So $a$ lies in both sets.
+
+Suppose now that $g(a, y)$ is not the zero polynomial. Since the leading
+coefficient of $f$ does not vanish at $a$, @thm-resultant-specialisation
+says that $\operatorname{Res}_y(f, g)(a)$ is a nonzero constant multiple
+of the resultant of $f(a, y)$ and $g(a, y)$. If $g(a, y)$ is a nonzero
+constant $k$, that resultant is $k^p \ne 0$ and there is no common
+root, so $a$ lies in neither set. Otherwise $g(a, y)$ has positive
+degree, and by @thm-common-factor the resultant is zero exactly when
+$f(a, y)$ and $g(a, y)$ have a common factor of positive degree. Such a factor has a root $b$
+by @thm-fta, and $b$ is a common root; conversely a common root $b$ gives
+the common factor $y - b$. So $\operatorname{Res}_y(f, g)(a) = 0$
+exactly when $f(a, b) = g(a, b) = 0$ for some $b$, that is, when
+$a \in \pi(V)$.
+:::
+
+Swapping $f$ and $g$ changes the resultant at most by a sign, so the
+conclusion also holds when $\operatorname{lc}_y(g)$, rather than
+$\operatorname{lc}_y(f)$, is a nonzero constant. For the circle and the
+line $y = 2$ both are, and the theorem gives the projection
+$\{-i\sqrt 3, i\sqrt 3\}$ found above.
+
+Without the hypothesis on the leading coefficient the resultant can
+vanish at extra points. Take $f = xy - 1$ and $g = xy + x - 2$. Then
+$g - f = x - 1$, so the curves meet only where $x = 1$, at the point
+$(1, 1)$, and $\pi(V) = \{1\}$. But
+$$
+\operatorname{Res}_y(f, g) = \det\begin{pmatrix} x & -1 \\ x & x - 2 \end{pmatrix} = x(x - 1),
+$$
+which also vanishes at $x = 0$. There both leading coefficients
+vanish: $f(0, y) = -1$ and $g(0, y) = -2$ have no common root, but the
+first column of the Sylvester matrix is zero. In general the resultant
+vanishes exactly on the projection together with those points where
+both leading coefficients vanish [@harris1992algebraic, p. 36].
+
+```{python}
+#| include: false
+ch7_f, ch7_g = x * y - 1, x * y + x - 2
+check(sp.expand(ch7_g - ch7_f) == x - 1, "g - f = x - 1")
+check(sp.solve([ch7_f, ch7_g], [x, y], dict=True) == [{x: 1, y: 1}], "the curves meet only at (1, 1)")
+check(sp.factor(sp.resultant(ch7_f, ch7_g, y)) == x * (x - 1), "Res_y(f, g) = x(x - 1)")
+check(sp.Matrix([[x, -1], [x, x - 2]]).det().expand() == sp.expand(x * (x - 1)), "the 2x2 Sylvester determinant")
+check(maxima("factor(resultant(x*y - 1, x*y + x - 2, y))") == "(x-1)*x", "Maxima agrees")
+check((ch7_f.subs(x, 0), ch7_g.subs(x, 0)) == (-1, -2), "f(0, y) = -1 and g(0, y) = -2")
+```
+
+Even one curve can have a projection that no equations define. The
+hyperbola $xy = 1$ projects onto $\mathbb{C} \setminus \{0\}$: for
+$a \ne 0$ the point $(a, 1/a)$ lies on it, and for $a = 0$ the
+equation reads $0 = 1$. A nonzero polynomial in $x$ has finitely many
+roots, and the zero polynomial vanishes everywhere, so no set of
+polynomial equations in $x$ has exactly the solutions
+$\mathbb{C} \setminus \{0\}$. The point $0$ is missing because the root
+$y = 1/x$ runs off to infinity as $x$ approaches $0$, where the leading
+coefficient $x$ vanishes. @sec-delineability returns to roots that
+escape in this way.
+
+Algebraic geometry repairs the defect by adding *points at infinity*
+to $\mathbb{C}^n$, which gives *projective space*. There the root $1/a$
+of the hyperbola tends to a point at infinity as $a \to 0$ instead of
+leaving the space. Harris uses resultants to prove that, in projective
+space, the projection of a set defined by polynomial equations is again
+defined by polynomial equations [@harris1992algebraic, Theorems 3.5
+and 3.12]. Without points at infinity, negated equations ($f \ne 0$)
+are needed as well. A *constructible set* is a finite union of sets
+$\{f_1 = \dots = f_r = 0,\ g_1 \ne 0, \dots, g_s \ne 0\}$, and the
+projection of a constructible subset of $\mathbb{C}^{n+1}$ to
+$\mathbb{C}^n$ is constructible [@basu2006algorithms, Theorem 1.22].
+The shadow $\{x \ne 0\}$ of the hyperbola is an example. Over
+$\mathbb{C}$, then, equations together with "$\ne$" describe every
+shadow.
+
+## The shadow of a circle {#sec-proj-shadow}
+
+Over $\mathbb{C}$ the circle $x^2 + y^2 = 1$ projects onto the whole
+$x$-axis: for every $a \in \mathbb{C}$ the equation $y^2 = 1 - a^2$ has
+a complex solution. Over $\mathbb{R}$ the shadow is
+smaller (@fig-proj-circle-shadow).
+
+```{python}
+#| label: fig-proj-circle-shadow
+#| fig-cap: "The real circle $x^2 + y^2 = 1$ and its projection $[-1, 1]$ on the $x$-axis (thick segment)."
+ch7_t = np.linspace(0, 2 * np.pi, 400)
+fig, ax = plt.subplots(figsize=(4.2, 3.0))
+ax.plot(np.cos(ch7_t), np.sin(ch7_t), color="black", lw=1.2)
+ax.plot([-1, 1], [0, 0], color="tab:blue", lw=4, solid_capstyle="butt")
+for ch7_s in (-1, 1):
+    ax.plot([ch7_s, ch7_s], [-0.05, 1.3], color="gray", lw=0.6, ls="--")
+ax.axhline(0, color="gray", lw=0.5)
+ax.axvline(0, color="gray", lw=0.5)
+ax.set_xlim(-1.8, 1.8)
+ax.set_ylim(-1.3, 1.3)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+::: {#thm-proj-circle-shadow}
+## Shadow of the circle
+
+The projection of the real circle
+$\{(x, y) \in \mathbb{R}^2 : x^2 + y^2 = 1\}$ onto the $x$-axis is the
+closed interval $[-1, 1]$.
+:::
+
+::: {.proof}
+If $a^2 + b^2 = 1$ with $a, b$ real, then $a^2 = 1 - b^2 \le 1$, so
+$-1 \le a \le 1$. Conversely, if $-1 \le a \le 1$ then $1 - a^2 \ge 0$,
+and $b = \sqrt{1 - a^2}$ is a real number with $a^2 + b^2 = 1$.
+:::
+
+The proof used an inequality, $1 - a^2 \ge 0$, and equations alone
+could not have done the job.
+
+::: {#thm-proj-shadow-not-algebraic}
+Let $f_1, \dots, f_m$ be real polynomials in $x$. The set of real
+numbers at which all of them vanish is either $\mathbb{R}$ or finite.
+In particular it is not $[-1, 1]$.
+:::
+
+::: {.proof}
+If every $f_i$ is the zero polynomial, the set is $\mathbb{R}$.
+Otherwise some $f_i$ is nonzero, and by @lem-signs-root-count it has
+finitely many real roots. Every common zero is one of them, so the set
+is finite. The interval $[-1, 1]$ is infinite and is not $\mathbb{R}$.
+:::
+
+Where does the condition $1 - x^2 \ge 0$ come from? For fixed real $a$,
+the circle meets the vertical line $x = a$ where $y^2 + (a^2 - 1) = 0$.
+A real quadratic $y^2 + by + c$ has a real root exactly when
+$b^2 - 4c \ge 0$, since completing the square gives
+$$
+y^2 + by + c = \Big(y + \frac b2\Big)^2 - \frac{b^2 - 4c}{4}.
+$$ {#eq-proj-complete-square}
+Here $b = 0$ and $c = a^2 - 1$, so the condition is
+$-4(a^2 - 1) \ge 0$. The polynomial $b^2 - 4c$ is the discriminant
+of @def-discriminant, and Maxima computes it for the circle as a
+polynomial in $y$:
+
+```{python}
+#| echo: false
+maxima_show("", "poly_discriminant(x^2 + y^2 - 1, y)")
+```
+
+```{python}
+#| include: false
+check(maxima("poly_discriminant(x^2 + y^2 - 1, y)") == "4-4*x^2", "Maxima: discriminant 4 - 4x^2")
+check(sp.discriminant(x**2 + y**2 - 1, y) == 4 - 4 * x**2, "SymPy: discriminant 4 - 4x^2")
+sym_equal((y + b / 2)**2 - (b**2 - 4 * c) / 4, y**2 + b * y + c, "completing the square")
+check(sp.solve_univariate_inequality(4 - 4 * x**2 >= 0, x, relational=False) == sp.Interval(-1, 1),
+      "4 - 4x^2 >= 0 exactly on [-1, 1]")
+for ch7_a in (sp.Rational(-3, 2), -1, 0, sp.Rational(1, 2), 1, 2):
+    ch7_has = any(r.is_real for r in sp.solve(ch7_a**2 + y**2 - 1, y))
+    check(ch7_has == (-1 <= ch7_a <= 1), f"real point of the circle above x = {ch7_a}")
+```
+
+Over $\mathbb{C}$ the discriminant matters through its zeros, the
+values of $x$ where two roots in $y$ merge. Over $\mathbb{R}$ its sign
+matters as well: it tells whether the roots are real. Real shadows need
+sign conditions, and the next section defines the sets they describe.
+
+## Semi-algebraic sets {#sec-proj-semialgebraic}
+
+Points of $\mathbb{R}^n$ are written in bold,
+$\mathbf{a} = (a_1, \dots, a_n)$, and $f(\mathbf{a})$ is the value at
+$\mathbf{a}$ of a polynomial $f \in \mathbb{R}[x_1, \dots, x_n]$. As
+in @sec-signs-sets, a *sign condition* on $f$ is one of $f > 0$,
+$f = 0$, $f < 0$, $f \ge 0$, $f \le 0$ and $f \ne 0$, and a
+*quantifier-free formula* in $x_1, \dots, x_n$ is built from sign
+conditions on polynomials in $\mathbb{R}[x_1, \dots, x_n]$ with "and"
+($\wedge$), "or" ($\vee$) and "not" ($\neg$). It *defines* the set of
+points of $\mathbb{R}^n$ at which it is true.
+
+::: {#def-semialgebraic}
+## Semi-algebraic set
+
+A set $S \subseteq \mathbb{R}^n$ is *semi-algebraic* if some
+quantifier-free formula in $x_1, \dots, x_n$ defines it. A set defined
+by equations alone, $f_1 = 0 \wedge \dots \wedge f_m = 0$, is
+*algebraic*.
+:::
+
+The prefix "semi" records that inequalities may appear beside the
+equations that define algebraic sets. Every algebraic set is
+semi-algebraic, and @thm-proj-shadow-not-algebraic shows that the converse fails: the
+interval $[-1, 1]$ is defined by $1 - x^2 \ge 0$ but by no equations.
+Joining formulas with $\wedge$ or $\vee$ shows that the intersection
+and the union of two semi-algebraic subsets of $\mathbb{R}^n$ are
+semi-algebraic, and putting $\neg$ in front shows that the complement
+of one is.
+
+::: {#exm-proj-log-sets}
+## Where a logarithm rule makes sense
+
+The rule $\ln(xy) = \ln x + \ln y$ has a left side defined on
+$\{xy > 0\}$, the open first and third quadrants, and a right side
+defined on $\{x > 0 \wedge y > 0\}$, the open first quadrant. The set
+where the left side is defined and the right is not is defined by
+$$
+xy > 0 \;\wedge\; \neg(x > 0 \wedge y > 0),
+$$
+and it is the open third quadrant $\{x < 0 \wedge y < 0\}$: if
+$xy > 0$ then $x$ and $y$ are nonzero with the same sign, and excluding
+"both positive" leaves "both negative". All these sets are
+semi-algebraic. This is the two-variable form of the question
+of @sec-signs-question.
+:::
+
+```{python}
+#| include: false
+ch7_grid = [sp.Rational(k, 2) for k in range(-6, 7)]
+for ch7_u in ch7_grid:
+    for ch7_v in ch7_grid:
+        ch7_phi = (ch7_u * ch7_v > 0) and not (ch7_u > 0 and ch7_v > 0)
+        check(ch7_phi == (ch7_u < 0 and ch7_v < 0), f"log-rule set at ({ch7_u}, {ch7_v})")
+```
+
+In one variable, chapter 1 has already found every semi-algebraic set.
+
+::: {#thm-proj-semialgebraic-line}
+A subset of $\mathbb{R}$ is semi-algebraic if and only if it is a
+finite union of points and open intervals (bounded or not).
+:::
+
+::: {.proof}
+A sign condition on the zero polynomial is true everywhere or nowhere,
+so it can be replaced by $1 > 0$ or by $1 < 0$. After these
+replacements, @thm-signs-sets-cells says that the set defined by a
+quantifier-free formula in $x$ is a finite union of points and open
+intervals. Conversely, $\{r\}$ is defined by $x - r = 0$, the interval
+$(r, s)$ by $x - r > 0 \wedge s - x > 0$, the intervals $(-\infty, s)$
+and $(r, \infty)$ by $s - x > 0$ and $x - r > 0$, the line by $1 > 0$
+and the empty set by $1 < 0$. A finite union of these is defined by
+joining their formulas with $\vee$.
+:::
+
+## Formulas and the Tarski–Seidenberg theorem {#sec-proj-formulas}
+
+The shadow of the circle is the set of $x$ for which the statement
+"there is a $y$ with $x^2 + y^2 - 1 = 0$" is true. Statements of this
+kind, with "there is" and "for every" in front of sign conditions, are
+the formulas of the next definition. They extend the quantifier-free
+formulas of @sec-signs-sets to several variables and add quantifiers.
+
+::: {#def-formula}
+## Formula
+
+The *formulas* in the variables $x_1, \dots, x_n$ are built by the
+following rules.
+
+- Every sign condition on a polynomial in
+  $\mathbb{R}[x_1, \dots, x_n]$ is a formula (an *atom*).
+- If $\Phi$ and $\Psi$ are formulas, so are $\Phi \wedge \Psi$,
+  $\Phi \vee \Psi$ and $\neg \Phi$.
+- If $\Phi$ is a formula and $x_i$ is one of the variables, then
+  $\exists x_i\, \Phi$ ("there is $x_i$ with $\Phi$") and
+  $\forall x_i\, \Phi$ ("for every $x_i$, $\Phi$") are formulas.
+
+Whether a formula $\Phi$ is *true at* a point $\mathbf{a} \in \mathbb{R}^n$
+is decided by the same rules: an atom is true at $\mathbf{a}$ when its
+sign condition holds there, $\wedge$, $\vee$ and $\neg$ have their usual
+meanings, and $\exists x_i\, \Phi$ (respectively $\forall x_i\, \Phi$)
+is true at $\mathbf{a}$ when $\Phi$ is true at some (respectively every)
+point obtained from $\mathbf{a}$ by replacing its $i$th coordinate by a
+real number. The set *defined* by $\Phi$ is the set of points of
+$\mathbb{R}^n$ at which $\Phi$ is true, and two formulas are
+*equivalent* if they define the same set.
+:::
+
+The symbols $\exists$ ("there exists") and $\forall$ ("for all") are
+the *quantifiers*. An occurrence of $x_i$ inside a part $\exists x_i\, \Phi$ or
+$\forall x_i\, \Phi$ is *bound*; the other occurrences are *free*. The
+truth of a formula at $\mathbf{a}$ depends only on the coordinates of
+its free variables, so when the free variables are among
+$x_1, \dots, x_k$ we write $\Phi(x_1, \dots, x_k)$ and take the set it
+defines in $\mathbb{R}^k$. A formula without free variables is a
+*sentence*; it is true at every point or at none, and we call it true
+or false. A quantifier-free formula is the special case with no
+quantifiers, and the semi-algebraic sets are exactly the sets defined
+by quantifier-free formulas.
+
+The formula $\exists y\, (x^2 + y^2 - 1 = 0)$ has the free variable $x$
+and defines $[-1, 1]$ by @thm-proj-circle-shadow; it is equivalent to
+the quantifier-free formula $1 - x^2 \ge 0$. Replacing a formula by an
+equivalent one without quantifiers is called *quantifier elimination*.
+The quadratic gives two more examples.
+
+::: {#exm-proj-quadratic-qe}
+## Quantifier elimination for a quadratic
+
+Let $b$ and $c$ be the free variables. Then
+$$
+\exists y\, (y^2 + by + c = 0) \quad\text{is equivalent to}\quad b^2 - 4c \ge 0,
+$$
+$$
+\forall y\, (y^2 + by + c > 0) \quad\text{is equivalent to}\quad b^2 - 4c < 0.
+$$
+Both follow from @eq-proj-complete-square. If $b^2 - 4c \ge 0$, then
+$y = \big(-b + \sqrt{b^2 - 4c}\big)/2$ is a root, so the first formula
+is true and the second false. If $b^2 - 4c < 0$, the right side
+of @eq-proj-complete-square is at least $-(b^2 - 4c)/4 > 0$ for every
+$y$, so the first formula is false and the second true.
+:::
+
+```{python}
+#| include: false
+ch7_pts = [sp.Rational(k, 2) for k in range(-6, 7)]
+for ch7_b in ch7_pts:
+    for ch7_c in ch7_pts:
+        ch7_q = y**2 + ch7_b * y + ch7_c
+        ch7_real = sp.real_roots(sp.Poly(ch7_q, y))
+        check((len(ch7_real) > 0) == (ch7_b**2 - 4 * ch7_c >= 0), f"exists-root at b={ch7_b}, c={ch7_c}")
+        ch7_min = ch7_q.subs(y, -ch7_b / 2)
+        check((ch7_min > 0) == (ch7_b**2 - 4 * ch7_c < 0), f"always positive at b={ch7_b}, c={ch7_c}")
+ch7_root = (-b + sp.sqrt(b**2 - 4 * c)) / 2
+sym_equal(sp.expand(ch7_root**2 + b * ch7_root + c), 0, "the quadratic formula root")
+```
+
+Projection and quantifier elimination are two views of one operation.
+For a set $S \subseteq \mathbb{R}^{n+1}$ let
+$$
+\pi(S) = \{ \mathbf{a} \in \mathbb{R}^n : (\mathbf{a}, t) \in S \text{ for some } t \in \mathbb{R} \}
+$$
+be its projection onto the first $n$ coordinates. If a formula
+$\Phi(x_1, \dots, x_{n+1})$ defines $S$, then
+$\exists x_{n+1}\, \Phi$ defines $\pi(S)$. The theorem below, which
+the book proves in @sec-quantifier-elimination, says that projection
+never leads outside the semi-algebraic sets.
+
+::: {#thm-tarski-seidenberg}
+## Tarski–Seidenberg theorem
+
+(a) If $S \subseteq \mathbb{R}^{n+1}$ is semi-algebraic, then its
+projection $\pi(S) \subseteq \mathbb{R}^n$ is semi-algebraic.
+
+(b) Every formula $\Phi(x_1, \dots, x_k)$ is equivalent to a
+quantifier-free formula $\Psi(x_1, \dots, x_k)$. If the polynomials in
+$\Phi$ have rational coefficients, $\Psi$ can be chosen with rational
+coefficients too.
+:::
+
+Basu, Pollack and Roy prove (a) as their projection theorem
+[@basu2006algorithms, Theorem 2.76] and deduce (b)
+[@basu2006algorithms, Theorem 2.77]. Their proofs keep track of the
+coefficients and work over any *real closed field*: a number system
+with the field operations and an order, in which the positive elements
+are exactly the nonzero squares and every polynomial of odd degree has
+a root [@basu2006algorithms, sec. 2.1]. The real numbers and the real
+algebraic numbers of @sec-algebraic-numbers are examples.
+The book proves the theorem by cylindrical algebraic decomposition,
+which also computes $\Psi$; it is @thm-qe-cad of @sec-quantifier-elimination. The
+two parts say the same thing, and that much we can prove now.
+
+::: {#lem-proj-projection-qe}
+Parts (a) and (b) of @thm-tarski-seidenberg, without the clause on
+rational coefficients, imply each other.
+:::
+
+::: {.proof}
+Assume (b), and let a quantifier-free formula $\Phi(x_1, \dots, x_{n+1})$
+define $S$. Then $\exists x_{n+1}\, \Phi$ has free variables among
+$x_1, \dots, x_n$ and defines $\pi(S)$, and (b) gives a quantifier-free
+formula defining the same set. So $\pi(S)$ is semi-algebraic.
+
+Assume (a). We show that every formula $\Phi$ in $x_1, \dots, x_n$ is
+equivalent, as a definition of a subset of $\mathbb{R}^n$, to a
+quantifier-free formula in $x_1, \dots, x_n$, by induction on the
+number of rules used to build $\Phi$. An atom is already
+quantifier-free. If $\Phi$ and $\Psi$ are equivalent to quantifier-free
+$\Phi'$ and $\Psi'$, then $\Phi \wedge \Psi$, $\Phi \vee \Psi$ and
+$\neg\Phi$ are equivalent to $\Phi' \wedge \Psi'$, $\Phi' \vee \Psi'$
+and $\neg\Phi'$. Next take $\exists x_i\, \Phi$, with $\Phi$ equivalent
+to a quantifier-free $\Phi'$. Renaming the variables so that $x_i$
+comes last turns $\Phi'$ into a quantifier-free formula defining a
+semi-algebraic set $T \subseteq \mathbb{R}^n$, and (a) says that
+$\pi(T) \subseteq \mathbb{R}^{n-1}$ is defined by a quantifier-free
+formula $\Theta$ in the other $n - 1$ variables. Read as a formula in
+all $n$ variables, $\Theta$ does not mention $x_i$, and it is true at
+$\mathbf{a}$ exactly when $\Phi'$ is true at some point obtained by
+changing the $i$th coordinate of $\mathbf{a}$, that is, exactly when
+$\exists x_i\, \Phi$ is true at $\mathbf{a}$. Finally
+$\forall x_i\, \Phi$ is equivalent to $\neg \exists x_i\, \neg\Phi$,
+which the previous cases handle.
+
+This gives (b) for formulas $\Phi(x_1, \dots, x_k)$ read in
+$\mathbb{R}^n$ with $n \ge k$. Putting $x_{k+1} = \dots = x_n = 0$ in
+the quantifier-free formula found turns it into a quantifier-free
+formula in $x_1, \dots, x_k$ that defines the set of $\Phi$ in
+$\mathbb{R}^k$.
+:::
+
+Every set defined by a formula, with or without quantifiers, is
+therefore semi-algebraic. In one variable this combines
+with @thm-proj-semialgebraic-line.
+
+::: {#cor-proj-formula-line}
+A set of real numbers defined by a formula $\Phi(x)$ with one free
+variable is a finite union of points and open intervals.
+:::
+
+::: {.proof}
+By part (b) of @thm-tarski-seidenberg, $\Phi$ is equivalent to a
+quantifier-free formula in $x$, and @thm-proj-semialgebraic-line
+describes the set that formula defines.
+:::
+
+The same statement is Corollary 2.79 in [@basu2006algorithms]. So
+quantifiers cannot define the
+integers either; @exr-ch1-integers showed that no quantifier-free
+formula does.
+
+For a shadow less obvious than the circle's, take the region inside the
+unit circle and above the parabola $y = x^2$.
+
+::: {#exm-proj-lens}
+## Projecting a lens
+
+Let $S = \{(x, y) : x^2 + y^2 < 1 \wedge y > x^2\}$, the shaded region
+of @fig-proj-lens. Its projection is defined by
+$\exists y\, (x^2 + y^2 < 1 \wedge y > x^2)$. For fixed real $a$, the
+points of $S$ above $a$ are those with
+$$
+a^2 < y \quad\text{and}\quad -\sqrt{1 - a^2} < y < \sqrt{1 - a^2},
+$$
+which requires $|a| < 1$. Since $a^2 \ge 0 > -\sqrt{1 - a^2}$, such a
+$y$ exists exactly when $a^2 < \sqrt{1 - a^2}$, that is, when
+$a^4 < 1 - a^2$. So the formula is equivalent to
+$$
+x^4 + x^2 - 1 < 0.
+$$
+The condition $|x| < 1$ is implied, since at $|x| \ge 1$ the left side
+is at least $1$. The roots of $u^2 + u - 1$ are $(-1 \pm \sqrt 5)/2$, so
+the inequality says $x^2 < (\sqrt 5 - 1)/2$, and the projection is the
+open interval $(-\rho, \rho)$ with
+$\rho = \sqrt{(\sqrt 5 - 1)/2} \approx 0.786$.
+:::
+
+```{python}
+#| label: fig-proj-lens
+#| fig-cap: "The region inside the circle and above the parabola $y = x^2$ (shaded), and its projection $(-\\rho, \\rho)$ on the $x$-axis (thick segment)."
+ch7_rho = float(sp.sqrt((sp.sqrt(5) - 1) / 2))
+ch7_xs = np.linspace(-ch7_rho, ch7_rho, 300)
+fig, ax = plt.subplots(figsize=(4.2, 3.0))
+ax.fill_between(ch7_xs, ch7_xs**2, np.sqrt(1 - ch7_xs**2), color="tab:blue", alpha=0.25, lw=0)
+ax.plot(np.cos(ch7_t), np.sin(ch7_t), color="black", lw=1.0)
+ch7_px = np.linspace(-1.2, 1.2, 200)
+ax.plot(ch7_px, ch7_px**2, color="black", lw=1.0, ls="-.")
+ax.plot([-ch7_rho, ch7_rho], [0, 0], color="tab:blue", lw=4, solid_capstyle="butt")
+for ch7_s in (-ch7_rho, ch7_rho):
+    ax.plot([ch7_s, ch7_s], [0, ch7_rho**2], color="gray", lw=0.6, ls="--")
+ax.axhline(0, color="gray", lw=0.5)
+ax.set_xlim(-1.5, 1.5)
+ax.set_ylim(-1.15, 1.3)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+```{python}
+#| include: false
+ch7_proj = sp.solve_univariate_inequality(x**4 + x**2 - 1 < 0, x, relational=False)
+ch7_rho_exact = sp.sqrt((sp.sqrt(5) - 1) / 2)
+check(ch7_proj == sp.Interval.open(-ch7_rho_exact, ch7_rho_exact), "x^4 + x^2 - 1 < 0 on (-rho, rho)")
+check(set(sp.solve(x**2 + x - 1, x)) == {(-1 + sp.sqrt(5)) / 2, (-1 - sp.sqrt(5)) / 2}, "roots of u^2 + u - 1")
+check(abs(float(ch7_rho_exact) - 0.786) < 5e-4, "rho is about 0.786")
+check(sp.solve_univariate_inequality(x**4 + x**2 - 1 < 1, x, relational=False)
+      == sp.Interval.open(-1, 1), "x^4 + x^2 - 1 >= 1 exactly when |x| >= 1")
+# brute force: for sample x, look for y on a fine grid with x^2 < y and x^2 + y^2 < 1
+ch7_ys = np.linspace(-1, 1, 20001)
+for ch7_a in np.linspace(-1.2, 1.2, 49):
+    ch7_hit = np.any((ch7_a**2 + ch7_ys**2 < 1) & (ch7_ys > ch7_a**2))
+    if abs(abs(ch7_a) - float(ch7_rho_exact)) > 1e-3:
+        check(bool(ch7_hit) == (ch7_a**4 + ch7_a**2 - 1 < 0), f"projection of the lens at x = {ch7_a:.3f}")
+```
+
+## Connected sets {#sec-proj-connected}
+
+The proof of @thm-sign-between-roots used one property of an interval:
+it contains every number between two of its members. In the plane the
+right replacement is less obvious. The polynomial
+$g = x^2 + y^2 - 1$ has no zero on the set
+$U = \{(x, y) : x^2 + y^2 \ne 1\}$, yet $g(0, 0) = -1$ and
+$g(2, 0) = 3$ have opposite signs. The set $U$ falls into two pieces,
+the inside and the outside of the circle, and no route inside $U$ leads
+from $(0, 0)$ to $(2, 0)$. This section makes "route" precise.
+
+```{python}
+#| include: false
+ch7_gc = x**2 + y**2 - 1
+check((ch7_gc.subs({x: 0, y: 0}), ch7_gc.subs({x: 2, y: 0})) == (-1, 3), "g(0,0) = -1 and g(2,0) = 3")
+```
+
+The *distance* between points of $\mathbb{R}^m$ is
+$\|\mathbf{a} - \mathbf{b}\| = \sqrt{(a_1 - b_1)^2 + \dots + (a_m - b_m)^2}$.
+A function $g : S \to \mathbb{R}$ on a set $S \subseteq \mathbb{R}^m$ is
+*continuous at* $\mathbf{a} \in S$ if for every $\varepsilon > 0$ there
+is a $\delta > 0$ such that $|g(\mathbf{b}) - g(\mathbf{a})| < \varepsilon$
+for every $\mathbf{b} \in S$ with $\|\mathbf{b} - \mathbf{a}\| < \delta$,
+and *continuous* if it is continuous at every point of $S$. This is the
+definition of @sec-signs-polynomials with distance in place of
+$|t - a|$. A map $S \to \mathbb{R}^n$ is continuous if each of its $n$
+coordinates is. Sums and products of continuous functions are
+continuous [@tao2016analysis2, Corollary 2.2.3], and so are compositions
+of continuous maps [@tao2016analysis2, Corollary 2.1.7]. The coordinate
+functions $\mathbf{a} \mapsto a_i$ are continuous, so every polynomial
+function on $\mathbb{R}^m$ is continuous. The square root is continuous
+on $[0, \infty)$ [@abbott2015understanding, Example 4.3.8].
+
+::: {#def-connected}
+## Connected set
+
+Let $S \subseteq \mathbb{R}^n$ and $\mathbf{a}, \mathbf{b} \in S$. A
+*path in $S$ from $\mathbf{a}$ to $\mathbf{b}$* is a continuous map
+$\gamma : [0, 1] \to \mathbb{R}^n$ with $\gamma(0) = \mathbf{a}$,
+$\gamma(1) = \mathbf{b}$ and $\gamma(t) \in S$ for every $t$. The set
+$S$ is *connected* if for every two points $\mathbf{a}, \mathbf{b} \in S$
+there is a path in $S$ from $\mathbf{a}$ to $\mathbf{b}$.
+:::
+
+Topology calls this property *path-connected*, and calls a set
+*connected* when it is not the union of two disjoint nonempty sets that
+are both closed in it (a notion made precise
+before @def-semialgebraically-connected). Every path-connected set is
+connected in that sense, and in general the converse fails
+[@tao2016analysis2, Exercise 2.4.7]. The book uses the path version for
+two reasons. Its proofs reduce to @thm-ivt on $[0, 1]$, as the next
+lemma shows. And the book applies connectedness only to semi-algebraic
+sets, for which the two notions agree (see @thm-proj-sa-connected
+below).
+
+Joining a path from $\mathbf{a}$ to $\mathbf{b}$ to a path from
+$\mathbf{b}$ to $\mathbf{c}$, each run at double speed, gives a path
+from $\mathbf{a}$ to $\mathbf{c}$; the two halves agree at $t = 1/2$,
+so the joined map is continuous. Hence $S$ is connected as soon as every
+point of $S$ can be joined to one fixed point of $S$.
+
+::: {#exm-proj-connected-sets}
+## Connected sets
+
+- A set $S$ is *convex* if it contains the segment between any two of
+  its points. Then $\gamma(t) = (1 - t)\mathbf{a} + t\mathbf{b}$ is a
+  path in $S$, so convex sets are connected. Discs, half-planes, boxes
+  and $\mathbb{R}^n$ itself are convex.
+- The unit circle is connected. A point $(a, b)$ with $b \ge 0$ lies on
+  the upper half $\{(t, \sqrt{1 - t^2}) : -1 \le t \le 1\}$, and moving
+  $t$ from $a$ to $1$ joins it to $(1, 0)$; the lower half works the
+  same way for $b \le 0$ (@exr-ch7-circle-connected).
+:::
+
+::: {#lem-proj-ivt-connected}
+## Intermediate values on a connected set
+
+Let $S \subseteq \mathbb{R}^n$ be connected, $g : S \to \mathbb{R}$
+continuous, and $\mathbf{a}, \mathbf{b} \in S$. If $L$ lies between
+$g(\mathbf{a})$ and $g(\mathbf{b})$, then $g(\mathbf{c}) = L$ for some
+$\mathbf{c} \in S$.
+:::
+
+::: {.proof}
+If $L$ equals $g(\mathbf{a})$ or $g(\mathbf{b})$ there is nothing to
+prove. Otherwise take a path $\gamma$ in $S$ from $\mathbf{a}$ to
+$\mathbf{b}$. The composition $h = g \circ \gamma : [0, 1] \to \mathbb{R}$
+is continuous, $h(0) = g(\mathbf{a})$ and $h(1) = g(\mathbf{b})$,
+so @thm-ivt gives $t \in (0, 1)$ with $h(t) = L$. Then
+$\mathbf{c} = \gamma(t)$ lies in $S$ and $g(\mathbf{c}) = L$.
+:::
+
+::: {#cor-proj-sign-connected}
+A real polynomial in $x_1, \dots, x_n$ with no zero on a connected set
+$S \subseteq \mathbb{R}^n$ has the same sign at every point of $S$.
+:::
+
+::: {.proof}
+If it took values of opposite signs at two points of $S$,
+then @lem-proj-ivt-connected with $L = 0$ would give a zero in $S$.
+:::
+
+The corollary shows at once that $U = \{x^2 + y^2 \ne 1\}$ is not
+connected, since $g$ has no zero on $U$ but changes sign there. In the
+same way the hyperbola $H = \{xy = 1\}$ is not connected: the function
+$(x, y) \mapsto x$ is continuous, takes the values $1$ at $(1, 1)$ and
+$-1$ at $(-1, -1)$, but never takes the value $0$ on $H$.
+
+On the line, connected sets are exactly the intervals
+of @sec-signs-between.
+
+::: {#thm-proj-intervals-connected}
+A set $I \subseteq \mathbb{R}$ is connected if and only if it is an
+interval.
+:::
+
+::: {.proof}
+An interval is convex, since it contains every number between two of its
+members, so it is connected by @exm-proj-connected-sets. Conversely, let
+$I$ be connected, let $s, t \in I$ and $s < u < t$.
+Apply @lem-proj-ivt-connected to the continuous function $g(v) = v$ on $I$:
+the value $u$ lies between $g(s)$ and $g(t)$, so $u = g(c) = c$ for some
+$c \in I$. Hence $u \in I$, and $I$ is an interval.
+:::
+
+In particular every cell of a decomposition of the line (@def-cell-line)
+is connected. The cells in the plane and in space
+that @sec-cad-plane and @sec-cad-n build are connected
+too: @sec-delineability shows that graphs of continuous functions over a
+connected set, and the regions between them, are connected.
+
+The next lemma is the form in which @sec-delineability uses
+connectedness. A function $k : S \to \mathbb{Z}$ is *locally constant*
+if every $\mathbf{a} \in S$ has a $\delta > 0$ such that
+$k(\mathbf{b}) = k(\mathbf{a})$ for every $\mathbf{b} \in S$ with
+$\|\mathbf{b} - \mathbf{a}\| < \delta$. For example, on
+$U = \{t \in \mathbb{R} : t \ne 0\}$ the function $k(t) = \operatorname{sgn} t$
+is locally constant: at $a = -0.3$ the choice $\delta = 0.3$ works,
+since every $b$ with $|b + 0.3| < 0.3$ lies in $(-0.6, 0)$ and has
+$k(b) = -1$, and in general $\delta = |a|$ works at $a$. Yet $k$ takes
+the two values $-1$ and $1$. The lemma below shows that this can happen
+only because $U$ is not connected.
+
+```{python}
+#| include: false
+ch7_bs = np.linspace(-0.6 + 1e-9, -1e-9, 1001)
+check(bool(np.all(np.sign(ch7_bs) == -1)), "sgn is -1 on (-0.6, 0)")
+for ch7_a in (-2.0, -0.3, 0.01, 1.5):
+    ch7_nb = np.linspace(ch7_a - abs(ch7_a) * (1 - 1e-9), ch7_a + abs(ch7_a) * (1 - 1e-9), 1001)
+    check(bool(np.all(np.sign(ch7_nb) == np.sign(ch7_a))), f"delta = |a| works at a = {ch7_a}")
+```
+
+::: {#lem-proj-locally-constant}
+## Locally constant functions
+
+A locally constant function $k : S \to \mathbb{Z}$ on a connected set
+$S \subseteq \mathbb{R}^n$ is constant.
+:::
+
+::: {.proof}
+A locally constant function is continuous: given $\varepsilon > 0$, the
+$\delta$ of the definition makes $|k(\mathbf{b}) - k(\mathbf{a})| = 0$.
+Suppose $k(\mathbf{a}) < k(\mathbf{b})$ for some
+$\mathbf{a}, \mathbf{b} \in S$. The number $L = k(\mathbf{a}) + \tfrac12$
+lies between them, so @lem-proj-ivt-connected gives
+$\mathbf{c} \in S$ with $k(\mathbf{c}) = L$. But $L$ is not an integer.
+So $k$ takes the same value everywhere.
+:::
+
+Basu, Pollack and Roy work over any real closed field, and there the
+usual notion of connectedness misbehaves [@basu2006algorithms, sec. 3.2].
+The real algebraic numbers less than $\pi$ and those greater than $\pi$
+split the field of real algebraic numbers into two pieces, and no
+sequence in one piece converges to a member of the other, since the
+only possible limit on the border, $\pi$, is not algebraic. So that
+field is not connected in the topological sense, although by the
+Tarski–Seidenberg principle [@basu2006algorithms, Theorem 2.80] the
+same sentences with rational coefficients hold in it as in
+$\mathbb{R}$. The split uses the
+set of numbers below $\pi$, which no formula with real algebraic
+coefficients defines. Basu, Pollack and Roy therefore allow only
+semi-algebraic pieces. Stating their definition needs one more notion.
+A sequence of points $\mathbf{a}_1, \mathbf{a}_2, \dots$ of
+$\mathbb{R}^n$ *converges* to $\mathbf{a}$ if
+$\|\mathbf{a}_k - \mathbf{a}\| \to 0$. A subset $A$ of a set $S$ is
+*closed in $S$* if, whenever a sequence of points of $A$ converges to a
+point of $S$, that point lies in $A$.
+
+::: {#def-semialgebraically-connected}
+## Semi-algebraically connected
+
+A semi-algebraic set $S \subseteq \mathbb{R}^n$ is *semi-algebraically
+connected* if it is not the union of two disjoint nonempty
+semi-algebraic sets that are both closed in $S$.
+:::
+
+For example $\{x^2 \ne 1\} \subseteq \mathbb{R}$ is not
+semi-algebraically connected. It is the union of the semi-algebraic
+sets $\{x^2 < 1\}$ and $\{x^2 > 1\}$, and a sequence in either one that
+converges to a point of $\{x^2 \ne 1\}$ has its limit in the same one:
+the limit $a$ satisfies $a^2 \le 1$ (respectively $a^2 \ge 1$) and
+$a^2 \ne 1$.
+
+::: {#thm-proj-sa-connected}
+A connected semi-algebraic set is semi-algebraically connected.
+Conversely, a semi-algebraically connected semi-algebraic set is
+connected.
+:::
+
+::: {.proof}
+We prove the first statement. Let $S$ be connected, and suppose
+$S = A \cup B$ for disjoint nonempty sets $A$ and $B$, each closed in
+$S$.
+Take $\mathbf{a} \in A$, $\mathbf{b} \in B$ and a path $\gamma$ in $S$
+from $\mathbf{a}$ to $\mathbf{b}$. A path carries convergent sequences
+to convergent sequences: if $t_k \to t$ in $[0, 1]$ then
+$\gamma(t_k) \to \gamma(t)$, because for each $\varepsilon > 0$ the
+$\delta$ of continuity at $t$ exceeds $|t_k - t|$ for all large $k$.
+Let $\tau$ be the least upper bound of
+$T = \{t \in [0, 1] : \gamma(t) \in A\}$, which contains $0$. There are
+$t_k \in T$ with $t_k \to \tau$, so the points $\gamma(t_k) \in A$
+converge to $\gamma(\tau) \in S$, and $\gamma(\tau) \in A$ because $A$
+is closed in $S$. Since $\gamma(1) = \mathbf{b}$ lies in $B$, which is
+disjoint from $A$, we have $\tau < 1$. Every $t \in (\tau, 1]$ lies
+outside $T$, so $\gamma(t) \in B$. Taking
+$t_k = \tau + 1/k$ for large $k$, the points $\gamma(t_k) \in B$
+converge to $\gamma(\tau)$, so $\gamma(\tau) \in B$ because $B$ is
+closed in $S$. Then $\gamma(\tau)$ lies in both $A$ and $B$, which are
+disjoint, a contradiction.
+
+The converse is harder. Basu, Pollack and Roy prove that a
+semi-algebraic set is semi-algebraically connected if and only if any
+two of its points are joined by a continuous path whose graph is
+semi-algebraic [@basu2006algorithms, Theorem 5.23], and that the notion
+agrees with the topological one [@basu2006algorithms, Theorem 5.22].
+The book does not prove these results.
+:::
+
+So for semi-algebraic sets, the only sets the book decomposes,
+"connected" in the sense of @def-connected, "semi-algebraically
+connected" and connected in the topological sense all mean the same
+thing. Results that Basu, Pollack and Roy prove for semi-algebraically
+connected sets therefore apply to the connected semi-algebraic sets of
+this book.
+
+## Notes and further reading {#sec-proj-notes}
+
+Jirstrand's introduction to cylindrical algebraic decomposition
+[@jirstrand1995cylindrical, sec. 3] defines semi-algebraic sets and
+shows a projection like that of @exm-proj-lens. Basu, Pollack and Roy
+[@basu2006algorithms, ch. 2] develop formulas over any real closed
+field and prove the projection theorem and quantifier elimination
+(Theorems 2.76 and 2.77) by a version of the Sturm–Tarski method
+of @sec-counting-roots with parameters; their chapter 3 treats
+semi-algebraic connectedness. Mishra [@mishra1993algorithmic, sec. 8.6]
+defines semi-algebraic sets as unions of sets given by sign conditions
+(Definition 8.6.1) and states the Tarski–Seidenberg theorem for images
+of semi-algebraic maps (Theorem 8.6.6). Lecture 3
+of @harris1992algebraic explains elimination over $\mathbb{C}$ with
+resultants, and chapter 2 of @tao2016analysis2 covers continuity and
+connectedness in metric spaces (sets with a distance, such as
+$\mathbb{R}^n$).
+
+The file `lean/RealAlgebraBook/Ch07.lean` proves in Lean, against
+Mathlib, @thm-proj-circle-shadow, @thm-proj-shadow-not-algebraic,
+the characterisation of intervals in @thm-proj-intervals-connected,
+the lemmas @lem-proj-ivt-connected and @lem-proj-locally-constant,
+and the first equivalence of @exm-proj-quadratic-qe.
+
+## Exercises {#sec-proj-exercises}
+
+::: {#exr-ch7-parabola-circle}
+Compute $\operatorname{Res}_y(x^2 + y^2 - 1,\ y - x^2)$ and
+use @thm-projection-complex to find the projection onto the $x$-axis of the
+complex points where the circle $x^2 + y^2 = 1$ meets the parabola
+$y = x^2$. Which of these numbers are first coordinates of real meeting
+points?
+:::
+
+::: {#exr-ch7-hyperbola}
+Show that the projection onto the $x$-axis of the real hyperbola
+$xy = 1$ is $\mathbb{R} \setminus \{0\}$. Show that this set is
+semi-algebraic but not algebraic.
+:::
+
+::: {#exr-ch7-qe}
+Find quantifier-free formulas equivalent to
+
+(a) $\exists y\, (y^2 - x = 0)$;
+
+(b) $\exists y\, (x^2 + y^2 - 1 \le 0 \wedge 2y - 1 \ge 0)$.
+:::
+
+::: {#exr-ch7-forall}
+Prove that $\forall y\, (y^2 + by + c \ge 0)$ is equivalent to
+$b^2 - 4c \le 0$.
+:::
+
+::: {#exr-ch7-sine}
+Prove that the graph $\{(x, y) : y = \sin x\}$ is not a semi-algebraic
+subset of $\mathbb{R}^2$. (Consider the points of the graph with
+$y = 0$.)
+:::
+
+::: {#exr-ch7-products}
+Let $S \subseteq \mathbb{R}^m$ and $T \subseteq \mathbb{R}^n$ be
+semi-algebraic. Prove that $S \times T \subseteq \mathbb{R}^{m+n}$ is
+semi-algebraic, and that the set obtained from $S$ by swapping two
+coordinates of every point is semi-algebraic.
+:::
+
+::: {#exr-ch7-circle-connected}
+Write out the paths of @exm-proj-connected-sets that show the unit
+circle is connected, and explain why they are continuous. Then prove
+that the complement of the circle in $\mathbb{R}^2$ is not connected.
+:::
+
+::: {#exr-ch7-image}
+Let $S \subseteq \mathbb{R}^m$ be connected and $F : S \to \mathbb{R}^n$
+continuous. Prove that $F(S)$ is connected. Deduce that the graph
+$\{(\mathbf{a}, \xi(\mathbf{a})) : \mathbf{a} \in S\}$ of a continuous
+function $\xi : S \to \mathbb{R}$ is connected.
 :::

@@ -1,0 +1,187 @@
+## Chapter 7 {#sec-solutions-7}
+
+```{python}
+#| include: false
+ch7_x, ch7_y = sp.symbols("x y")
+ch7_b, ch7_c = sp.symbols("b c", real=True)
+ch7_half = [sp.Rational(k, 2) for k in range(-6, 7)]
+```
+
+**@exr-ch7-parabola-circle.** The leading coefficient of
+$x^2 + y^2 - 1$ in $y$ is $1$, so @thm-projection-complex applies. The
+second polynomial has degree $1$ in $y$, and
+$$
+\operatorname{Res}_y(x^2 + y^2 - 1,\ y - x^2) = x^4 + x^2 - 1,
+$$
+which is the circle's polynomial with $y = x^2$ substituted. Putting
+$u = x^2$, the roots of $u^2 + u - 1$ are $(-1 \pm \sqrt5)/2$. So the
+complex projection consists of the four numbers $\pm\rho$ and
+$\pm i\sigma$, with $\rho = \sqrt{(\sqrt 5 - 1)/2} \approx 0.786$ and
+$\sigma = \sqrt{(\sqrt 5 + 1)/2} \approx 1.272$. At $x = \pm\rho$ the
+meeting point is $(\pm\rho, \rho^2)$, which is real. At $x = \pm i\sigma$
+it is $(\pm i\sigma, -\sigma^2)$, which is not. So the first
+coordinates of real meeting points are $\pm\rho$: the ends of the
+projection of the lens in @exm-proj-lens.
+
+```{python}
+#| include: false
+ch7_res = sp.resultant(ch7_x**2 + ch7_y**2 - 1, ch7_y - ch7_x**2, ch7_y)
+check(sp.expand(ch7_res) == ch7_x**4 + ch7_x**2 - 1, "resultant x^4 + x^2 - 1")
+check(maxima("resultant(x^2 + y^2 - 1, y - x^2, y)") == "x^4+x^2-1", "Maxima resultant")
+ch7_rho = sp.sqrt((sp.sqrt(5) - 1) / 2)
+ch7_sigma = sp.sqrt((sp.sqrt(5) + 1) / 2)
+ch7_rts = sp.solve(ch7_res, ch7_x)
+check(all(any(sp.simplify(r - s) == 0 for s in ch7_rts)
+          for r in (ch7_rho, -ch7_rho, sp.I * ch7_sigma, -sp.I * ch7_sigma)) and len(ch7_rts) == 4,
+      "the four roots are +-rho, +-i sigma")
+check(abs(float(ch7_rho) - 0.786) < 5e-4 and abs(float(ch7_sigma) - 1.272) < 5e-4, "numerical values")
+for ch7_r in (ch7_rho, -ch7_rho, sp.I * ch7_sigma, -sp.I * ch7_sigma):
+    ch7_pt = (ch7_r, ch7_r**2)
+    check(sp.simplify(ch7_pt[0]**2 + ch7_pt[1]**2 - 1) == 0, "the point lies on the circle")
+check(sp.simplify((sp.I * ch7_sigma)**2 + ch7_sigma**2) == 0, "y = -sigma^2 at x = i sigma")
+```
+
+**@exr-ch7-hyperbola.** If $a \ne 0$ the point $(a, 1/a)$ lies on the
+hyperbola; if $a = 0$ then $ab = 0 \ne 1$ for every $b$. So the
+projection is $\mathbb{R} \setminus \{0\}$. It is defined by the
+quantifier-free formula $x \ne 0$, so it is semi-algebraic.
+By @thm-proj-shadow-not-algebraic the common zeros of finitely many real
+polynomials in $x$ form either $\mathbb{R}$ or a finite set, and
+$\mathbb{R} \setminus \{0\}$ is neither, so it is not algebraic.
+
+```{python}
+#| include: false
+for ch7_a in ch7_half:
+    ch7_sols = [s for s in sp.solve(ch7_a * ch7_y - 1, ch7_y) if s.is_real]
+    check((len(ch7_sols) > 0) == (ch7_a != 0), f"hyperbola above x = {ch7_a}")
+```
+
+**@exr-ch7-qe.** (a) A real $y$ with $y^2 = x$ exists exactly when
+$x \ge 0$ (take $y = \sqrt x$; conversely $x = y^2 \ge 0$). So the
+formula is equivalent to $x \ge 0$.
+
+(b) For fixed real $a$ we need $y$ with $y \ge \tfrac12$ and
+$y^2 \le 1 - a^2$. If $1 - a^2 < \tfrac14$, every $y \ge \tfrac12$ has
+$y^2 \ge \tfrac14 > 1 - a^2$, so there is none. If
+$1 - a^2 \ge \tfrac14$, then $y = \tfrac12$ works. So the formula is
+equivalent to $1 - x^2 \ge \tfrac14$, that is, to $4x^2 - 3 \le 0$, and
+it defines $[-\sqrt3/2, \sqrt3/2]$.
+
+```{python}
+#| include: false
+ch7_ygrid = np.linspace(-1.5, 1.5, 30001)
+for ch7_a in np.linspace(-1.5, 1.5, 61):
+    ch7_ok = np.any((ch7_a**2 + ch7_ygrid**2 <= 1) & (2 * ch7_ygrid >= 1))
+    if abs(abs(ch7_a) - np.sqrt(3) / 2) > 1e-3:
+        check(bool(ch7_ok) == (4 * ch7_a**2 - 3 <= 0), f"exercise (b) at x = {ch7_a:.2f}")
+check(sp.solve_univariate_inequality(4 * ch7_x**2 - 3 <= 0, ch7_x, relational=False)
+      == sp.Interval(-sp.sqrt(3) / 2, sp.sqrt(3) / 2), "4x^2 - 3 <= 0 on [-sqrt3/2, sqrt3/2]")
+for ch7_a in ch7_half:
+    check((len([r for r in sp.real_roots(sp.Poly(ch7_y**2 - ch7_a, ch7_y))]) > 0) == (ch7_a >= 0),
+          f"exercise (a) at x = {ch7_a}")
+```
+
+**@exr-ch7-forall.** By @eq-proj-complete-square,
+$y^2 + by + c = (y + b/2)^2 - (b^2 - 4c)/4$. If $b^2 - 4c \le 0$, the
+right side is at least $(y + b/2)^2 \ge 0$ for every $y$. If
+$b^2 - 4c > 0$, then at $y = -b/2$ the value is $-(b^2 - 4c)/4 < 0$. So
+the quadratic is non-negative for every $y$ exactly when
+$b^2 - 4c \le 0$.
+
+```{python}
+#| include: false
+for ch7_bv in ch7_half:
+    for ch7_cv in ch7_half:
+        ch7_q = ch7_y**2 + ch7_bv * ch7_y + ch7_cv
+        ch7_minval = ch7_q.subs(ch7_y, -ch7_bv / 2)
+        check((ch7_minval >= 0) == (ch7_bv**2 - 4 * ch7_cv <= 0), f"forall at b={ch7_bv}, c={ch7_cv}")
+sym_equal(sp.diff(ch7_y**2 + ch7_b * ch7_y + ch7_c, ch7_y).subs(ch7_y, -ch7_b / 2), 0,
+          "the minimum is at y = -b/2")
+```
+
+**@exr-ch7-sine.** Suppose a quantifier-free formula $\Phi(x, y)$
+defines the graph. Putting $y = 0$ in every polynomial of $\Phi$ gives a
+quantifier-free formula in $x$ that is true at $a$ exactly when
+$(a, 0)$ lies on the graph, that is, when $\sin a = 0$. It defines
+$\{k\pi : k \in \mathbb{Z}\}$, and by @thm-proj-semialgebraic-line this
+set would be a finite union of points and open intervals. It contains no
+open interval: every open interval contains a bounded one $(s, t)$ with
+$s < t$, which has infinitely many points, while only finitely many
+multiples of $\pi$ lie between $s$ and $t$. So the set would be finite,
+but it is infinite. Hence the graph is not semi-algebraic.
+
+```{python}
+#| include: false
+check(all(abs(np.sin(k * np.pi)) < 1e-12 for k in range(-5, 6)), "sin vanishes at multiples of pi")
+check(abs(np.sin(np.pi / 2)) == 1.0, "and not at the midpoints")
+```
+
+**@exr-ch7-products.** Let $\Phi(x_1, \dots, x_m)$ define $S$ and
+$\Psi(x_1, \dots, x_n)$ define $T$. Rename the variables of $\Psi$ to
+$x_{m+1}, \dots, x_{m+n}$, giving $\Psi'$. Then
+$\Phi \wedge \Psi'$ is a quantifier-free formula in
+$x_1, \dots, x_{m+n}$, true at $(\mathbf{a}, \mathbf{b})$ exactly when
+$\mathbf{a} \in S$ and $\mathbf{b} \in T$; it defines $S \times T$. To
+swap coordinates $i$ and $j$, exchange the names $x_i$ and $x_j$
+throughout $\Phi$: the new formula is true at a point exactly when
+$\Phi$ is true at the point with those coordinates swapped.
+
+```{python}
+#| include: false
+def ch7_in_S(u):
+    return u**2 < 1
+
+
+def ch7_in_T(v, w):
+    return v > w
+
+
+ch7_prod = [(u, v, w) for u in ch7_half for v in ch7_half for w in ch7_half]
+check(all((ch7_in_S(u) and ch7_in_T(v, w)) == ((u**2 < 1) and (v - w > 0)) for u, v, w in ch7_prod),
+      "the product formula defines S x T")
+```
+
+**@exr-ch7-circle-connected.** Let $(a, b)$ be on the circle with
+$b \ge 0$, so $b = \sqrt{1 - a^2}$. Put $u(t) = (1 - t)a + t$ and
+$\gamma(t) = \big(u(t), \sqrt{1 - u(t)^2}\big)$ for $t \in [0, 1]$.
+Since $-1 \le a \le 1$, $u(t)$ lies between $a$ and $1$, so
+$1 - u(t)^2 \ge 0$. The first coordinate is a polynomial in $t$, and
+the second is the square root composed with a polynomial, so both are
+continuous; $\gamma(t)$ lies on the circle, $\gamma(0) = (a, b)$ and
+$\gamma(1) = (1, 0)$. For $b \le 0$ use $-\sqrt{1 - u(t)^2}$ instead.
+Every point is joined to $(1, 0)$, so the circle is connected. Its
+complement $U$ is not connected: $g = x^2 + y^2 - 1$ has no zero on $U$,
+but $g(0, 0) = -1 < 0 < 3 = g(2, 0)$, which @cor-proj-sign-connected
+forbids on a connected set.
+
+```{python}
+#| include: false
+for ch7_a in (-1, -0.6, 0, 0.3, 1):
+    for ch7_sgn in (1, -1):
+        ch7_b0 = ch7_sgn * np.sqrt(1 - ch7_a**2)
+        ch7_ts = np.linspace(0, 1, 101)
+        ch7_u = (1 - ch7_ts) * ch7_a + ch7_ts
+        ch7_path = np.stack([ch7_u, ch7_sgn * np.sqrt(1 - ch7_u**2)])
+        close(ch7_path[0]**2 + ch7_path[1]**2, np.ones_like(ch7_ts), "the path stays on the circle")
+        close([ch7_path[0][0], ch7_path[1][0]], [ch7_a, ch7_b0], "starts at (a, b)")
+        close([ch7_path[0][-1], ch7_path[1][-1]], [1, 0], "ends at (1, 0)")
+```
+
+**@exr-ch7-image.** Let $\mathbf{u}, \mathbf{v} \in F(S)$, say
+$\mathbf{u} = F(\mathbf{a})$ and $\mathbf{v} = F(\mathbf{b})$ with
+$\mathbf{a}, \mathbf{b} \in S$. Take a path $\gamma$ in $S$ from
+$\mathbf{a}$ to $\mathbf{b}$. Then $F \circ \gamma$ is continuous, as a
+composition of continuous maps, and takes values in $F(S)$, with
+$F(\gamma(0)) = \mathbf{u}$ and $F(\gamma(1)) = \mathbf{v}$. So
+$F(S)$ is connected. The graph of $\xi$ is $F(S)$ for
+$F(\mathbf{a}) = (\mathbf{a}, \xi(\mathbf{a}))$, whose coordinates are
+the coordinate functions and $\xi$, all continuous.
+
+```{python}
+#| include: false
+ch7_ts = np.linspace(0, 1, 11)
+ch7_gam = (1 - ch7_ts) * (-0.5) + ch7_ts * 0.5
+ch7_graph = np.stack([ch7_gam, np.sqrt(1 - ch7_gam**2)])
+check(np.all(np.abs(np.diff(ch7_graph[1])) < 0.2), "the image path moves in small steps")
+close(ch7_graph[1][[0, -1]], [np.sqrt(0.75), np.sqrt(0.75)], "endpoints on the graph of sqrt(1 - x^2)")
+```
