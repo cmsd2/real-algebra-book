@@ -3,43 +3,23 @@ checks of chapter 13.
 
 It is a second opinion on the cell counts and sample points the chapter
 computes by hand, written independently of the chapter's Maxima code. The
-projection takes the irreducible factors of the input, their coefficients
-in y, their discriminants in y and their pairwise resultants in y. Roots of
-the projection must be rational, which holds for the examples in the
-chapter; the roots over each sample point are found exactly by SymPy.
+projection is that of def-projection-plane, computed by
+`checks.ch09.projection` with the book's resultant. Roots of the projection
+must be rational, which holds for the examples in the chapter; the roots
+over each sample point are found exactly by SymPy.
 """
 
 import sympy as sp
 
-
-def _factors(polys, x, y):
-    """Distinct irreducible non-constant factors, up to sign and constants."""
-    out = []
-    for p in polys:
-        _, fl = sp.factor_list(sp.expand(p), x, y)
-        for f, _ in fl:
-            f = sp.Poly(f, x, y)
-            if f.total_degree() == 0:
-                continue
-            f = sp.Poly(f.as_expr() / f.LC(), x, y)
-            if not any(sp.simplify(f.as_expr() - g.as_expr()) == 0 for g in out):
-                out.append(f)
-    return [f.as_expr() for f in out]
+from checks.ch03 import distinct_real_roots
+from checks.ch09 import irreducible_factors
+from checks.ch09 import projection as plane_projection
 
 
 def projection(polys, x, y):
-    """Irreducible factors in x alone of the projection of `polys`."""
-    fs = _factors(polys, x, y)
-    with_y = [f for f in fs if f.has(y)]
-    proj = [f for f in fs if not f.has(y)]
-    for f in with_y:
-        proj += [c for c in sp.Poly(f, y).all_coeffs()]
-        if sp.degree(f, y) >= 2:
-            proj.append(sp.discriminant(f, y))
-    for i, f in enumerate(with_y):
-        for g in with_y[i + 1:]:
-            proj.append(sp.resultant(f, g, y))
-    return [f for f in _factors(proj, x, y) if f.has(x)]
+    """Irreducible factors in x alone of the projection of `polys`, sorted."""
+    _, factors = plane_projection(polys, x, y)
+    return sorted(factors, key=sp.default_sort_key)
 
 
 def _sorted_roots(polys, v):
@@ -48,12 +28,13 @@ def _sorted_roots(polys, v):
         p = sp.expand(p)
         if p == 0 or not p.has(v):
             continue
-        roots.update(sp.real_roots(sp.Poly(p, v)))
+        roots.update(distinct_real_roots(p, v))
     return sorted(roots, key=lambda r: sp.N(r, 50))
 
 
 def _between(a, b):
-    """A dyadic rational strictly between a and b (a < b)."""
+    """A dyadic rational strictly between a and b (a < b), as chapter 1's
+    `rational_between` chooses it."""
     q = 1
     while True:
         c = sp.Rational(sp.floor(a * q) + 1, q)
@@ -83,7 +64,7 @@ def cad_plane(polys, x, y):
     for r in base_roots:
         if not r.is_rational:
             raise ValueError(f"irrational projection root {r}")
-    with_y = [f for f in _factors(polys, x, y) if f.has(y)]
+    with_y = {f for p in polys for f in irreducible_factors(p, x, y) if f.has(y)}
     cells = []
     for xkind, a in line_cells(base_roots):
         ys = _sorted_roots([f.subs(x, a) for f in with_y], y)
@@ -93,6 +74,9 @@ def cad_plane(polys, x, y):
 
 
 def stack_sizes(cells):
+    """Number of cells over each base cell, read off a list of cells from
+    `cad_plane` (unlike `checks.ch09.stack_sizes`, which takes the
+    polynomials)."""
     sizes = []
     last = None
     for c in cells:

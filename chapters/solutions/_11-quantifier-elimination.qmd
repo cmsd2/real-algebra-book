@@ -2,6 +2,7 @@
 
 ```{python}
 #| include: false
+from checks.ch05 import res as ch11_resultant
 from checks.ch09 import mx as ch11_mx
 
 ch11_x, ch11_y, ch11_w, ch11_z = sp.symbols("x y w z")
@@ -57,7 +58,7 @@ ch11_PR = "fs : [y^2 + x*y + 1, y]$ P : projection(fs)[2]$"
 check(ch11_mx("P", setup=ch11_PR) == "[x,x-2,x+2]", "projection")
 check(ch11_mx("map(lambda([r], r[3]), args(qe_table(cad_plane(fs), P, lambda([s], is(s[1] = 0 and s[2] > 0)), exists)))",
               setup=ch11_PR) == "[true,true,false,false,false,false,false]", "true over (-oo, -2) and {-2}")
-check(sp.resultant(ch11_y**2 + ch11_x * ch11_y + 1, ch11_y, ch11_y) == 1, "resultant 1")
+check(ch11_resultant(ch11_y**2 + ch11_x * ch11_y + 1, ch11_y, ch11_y) == 1, "resultant 1")
 check(sp.solve(ch11_y**2 - 2 * ch11_y + 1, ch11_y) == [1], "at x = -2 the root is y = 1 > 0")
 ```
 

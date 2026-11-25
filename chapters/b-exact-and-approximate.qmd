@@ -19,6 +19,7 @@ separation gives.
 import mpmath
 import sympy as sp
 from checks import check, close, maxima, sym_equal
+from checks.ch05 import res
 from checks.show import maxima_show
 
 x, y = sp.symbols("x y")
@@ -264,8 +265,8 @@ check(abs(float(sp.sqrt(6) / 331776) - 7.4e-6) < 5e-8, "about 7.4e-6")
 close_prod = sp.expand(g1 * g2)
 check(abs(float(sep_bound(close_prod, y)) - 1.8e-26) < 5e-28, "bound for the close product about 1.8e-26")
 check(sep_bound(close_prod, y) < sp.Rational(1, 10**25), "consistent with the gap 1e-25")
-R1 = sp.resultant(pa, x**2 + y**2 - 1, x)
-R2 = sp.resultant(pa, x**3 - y**2, x)
+R1 = res(pa, x**2 + y**2 - 1, x)
+R2 = res(pa, x**3 - y**2, x)
 sym_equal(R1, y**6 - 2 * y**4 + 3 * y**2 - 1, "resultant for the circle")
 sym_equal(R2, -(y**6 - 2 * y**4 + 3 * y**2 - 1), "resultant for the cusp is its negative")
 check(abs(float(sep_bound(sp.expand(R1 * R2), y)) - 5.6e-23) < 5e-25, "product bound about 5.6e-23")

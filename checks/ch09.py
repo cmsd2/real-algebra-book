@@ -15,6 +15,8 @@ import sympy as sp
 from IPython.display import Markdown, display
 
 from checks import maxima
+from checks.ch03 import distinct_real_roots as exact_real_roots
+from checks.ch05 import disc, res
 
 MAC_FILE = os.path.join(os.path.dirname(__file__), "cad_plane.mac")
 N_FILE = os.path.join(os.path.dirname(__file__), "cad_n.mac")
@@ -45,7 +47,7 @@ def mx(expr, setup=""):
     return maxima(expr, setup=N_LOAD.replace("\n", " ") + setup)
 
 
-def normalise(p):
+def normalise(p, x=x, y=y):
     """Primitive part of an integer polynomial, sign fixed so that the
     leading coefficient (in the lexicographic order y > x) is positive."""
     poly = sp.Poly(p, y, x)
@@ -55,42 +57,47 @@ def normalise(p):
     return prim.as_expr()
 
 
-def irreducible_factors(p):
+def irreducible_factors(p, x=x, y=y):
     """The non-constant irreducible factors of p over Q, normalised."""
+    if sp.expand(p) == 0:
+        return []
     _, facs = sp.factor_list(sp.expand(p), x, y)
-    return [normalise(f) for f, _ in facs if sp.Poly(f, x, y).total_degree() > 0]
+    return [normalise(f, x, y) for f, _ in facs if sp.Poly(f, x, y).total_degree() > 0]
 
 
-def projection(fs):
-    """McCallum's projection in two variables, computed with SymPy.
+def projection(fs, x=x, y=y):
+    """The projection of def-projection-plane, computed in Python with the
+    book's resultant and discriminant (checks.ch05), never with a built-in
+    resultant.
 
     Returns (basis, projection factors), each a set of normalised
-    polynomials."""
+    polynomials. Chapter 13 calls it with its own symbols x and y."""
     facs = set()
     for f in fs:
-        facs.update(irreducible_factors(f))
+        facs.update(irreducible_factors(f, x, y))
     basis = {f for f in facs if sp.degree(f, y) > 0}
     proj = [f for f in facs if sp.degree(f, y) == 0]
     blist = sorted(basis, key=sp.default_sort_key)
     for f in blist:
         proj += [c for c in sp.Poly(f, y).all_coeffs() if c != 0]
         if sp.degree(f, y) > 1:
-            proj.append(sp.discriminant(f, y))
+            proj.append(disc(f, y))
     for i, f in enumerate(blist):
         for g in blist[i + 1:]:
-            proj.append(sp.resultant(f, g, y))
+            proj.append(res(f, g, y))
     out = set()
     for p in proj:
-        out.update(irreducible_factors(p))
+        out.update(irreducible_factors(p, x, y))
     return basis, out
 
 
-def base_points(factors):
+def base_points(factors, x=x):
     """Sorted exact real roots of the projection factors."""
     roots = set()
     for p in factors:
-        roots.update(sp.real_roots(sp.Poly(p, x)))
-    return sorted(roots, key=lambda r: float(r))
+        if sp.expand(p).has(x):
+            roots.update(exact_real_roots(p, x))
+    return sorted(roots, key=lambda r: sp.N(r, 50))
 
 
 def base_samples(points):

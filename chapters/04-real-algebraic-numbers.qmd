@@ -22,6 +22,7 @@ two distinct roots can be, which tells us how far bisection must go.
 #| include: false
 import sympy as sp
 from checks import check, maxima, sym_equal
+from checks.ch05 import res
 from checks.show import maxima_show
 from checks.ch03 import (REFINE_CODE, SIGN_CODE, STURM_CODE, distinct_real_roots,
                          maxima_show_after, sign_at, sturm, sturm_count, sturm_tarski,
@@ -301,7 +302,7 @@ this resultant is $x^4 - 10x^2 + 1$ again.
 ```{python}
 #| include: false
 y = sp.symbols("y")
-check(sp.expand(sp.resultant((x - y)**2 - 2, y**2 - 3, y)) == x**4 - 10 * x**2 + 1, "resultant gives x^4 - 10x^2 + 1")
+check(sp.expand(res((x - y)**2 - 2, y**2 - 3, y)) == x**4 - 10 * x**2 + 1, "resultant gives x^4 - 10x^2 + 1")
 ```
 
 Finding a minimal polynomial means factorising over $\mathbb{Q}$, which

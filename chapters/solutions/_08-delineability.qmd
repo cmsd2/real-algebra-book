@@ -2,6 +2,7 @@
 
 ```{python}
 #| include: false
+from checks.ch05 import CH5_CODE as ch8_res_code, res as ch8_resultant
 from checks.ch08 import distinct_complex_count as ch8_ndist
 from checks.ch08 import distinct_real_roots as ch8_real
 from checks.ch08 import gcd_degree as ch8_gcddeg
@@ -27,7 +28,7 @@ is the single sector $(-1, 1) \times \mathbb{R}$.
 #| include: false
 ch8_f1 = ch8_y**2 - 2 * ch8_x * ch8_y + 1
 check(sp.discriminant(ch8_f1, ch8_y) == 4 * ch8_x**2 - 4, "discriminant 4x^2 - 4")
-check(sp.expand(sp.resultant(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y)) == 4 - 4 * ch8_x**2, "resultant 4 - 4x^2")
+check(sp.expand(ch8_resultant(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y)) == 4 - 4 * ch8_x**2, "resultant 4 - 4x^2")
 check(ch8_psc(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y, 0) == 4 - 4 * ch8_x**2, "psc_0 from the determinant")
 ch8_r = sp.solve(ch8_f1, ch8_y)
 check(set(ch8_r) == {ch8_x - sp.sqrt(ch8_x**2 - 1), ch8_x + sp.sqrt(ch8_x**2 - 1)}, "roots x +- sqrt(x^2 - 1)")
@@ -58,7 +59,7 @@ That is why a root escapes to infinity there.
 ```{python}
 #| include: false
 ch8_f2 = ch8_x * ch8_y**2 + ch8_y - 1
-sym_equal(sp.resultant(ch8_f2, sp.diff(ch8_f2, ch8_y), ch8_y), -ch8_x * (4 * ch8_x + 1), "resultant -x(4x+1)")
+sym_equal(ch8_resultant(ch8_f2, sp.diff(ch8_f2, ch8_y), ch8_y), -ch8_x * (4 * ch8_x + 1), "resultant -x(4x+1)")
 check(sp.discriminant(ch8_f2, ch8_y) == 4 * ch8_x + 1, "discriminant 1 + 4x")
 for ch8_c, ch8_k in ((-1, 0), (sp.Rational(-1, 4), 1), (sp.Rational(-1, 8), 2), (0, 1), (1, 2)):
     check(len(ch8_real(ch8_f2.subs(ch8_x, ch8_c), ch8_y)) == ch8_k, f"{ch8_k} real roots at x = {ch8_c}")
@@ -85,8 +86,8 @@ is a single section over $\mathbb{R}$.
 ```{python}
 #| include: false
 ch8_f3 = ch8_y**3 + ch8_y - ch8_x
-check(sp.expand(sp.resultant(ch8_f3, sp.diff(ch8_f3, ch8_y), ch8_y)) == 27 * ch8_x**2 + 4, "resultant 27x^2 + 4")
-check(maxima("resultant(y^3 + y - x, diff(y^3 + y - x, y), y)") == "27*x^2+4", "Maxima resultant")
+check(sp.expand(ch8_resultant(ch8_f3, sp.diff(ch8_f3, ch8_y), ch8_y)) == 27 * ch8_x**2 + 4, "resultant 27x^2 + 4")
+check(maxima("res(y^3 + y - x, diff(y^3 + y - x, y), y)", setup=ch8_res_code) == "27*x^2+4", "Maxima res")
 check(ch8_real(ch8_f3.subs(ch8_x, 0), ch8_y) == [0], "one real root at x = 0")
 for ch8_c in (-5, -1, sp.Rational(1, 3), 2, 7):
     check(len(ch8_real(ch8_f3.subs(ch8_x, ch8_c), ch8_y)) == 1, f"one real root at x = {ch8_c}")
@@ -119,7 +120,7 @@ hold on the whole of each cell.
 #| include: false
 ch8_f4 = ch8_y**3 - 3 * ch8_y + ch8_x
 ch8_d4 = sp.diff(ch8_f4, ch8_y)
-check(sp.expand(sp.resultant(ch8_f4, ch8_d4, ch8_y)) == 27 * ch8_x**2 - 108, "resultant 27x^2 - 108")
+check(sp.expand(ch8_resultant(ch8_f4, ch8_d4, ch8_y)) == 27 * ch8_x**2 - 108, "resultant 27x^2 - 108")
 sym_equal(27 * ch8_x**2 - 108, 27 * (ch8_x - 2) * (ch8_x + 2), "factorisation")
 check(ch8_psc(ch8_f4, ch8_d4, ch8_y, 1) == -18, "psc_1 = -18 from the determinant")
 check(sp.Matrix([[1, 0, -3], [3, 0, -3], [0, 3, 0]]).det() == -18, "the 3x3 determinant")

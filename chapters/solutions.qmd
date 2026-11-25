@@ -4,7 +4,7 @@
 #| include: false
 import numpy as np
 import sympy as sp
-from checks import check, close, maxima, maxima_zero, sym_equal
+from checks import check, close, known_wrong_value, maxima, maxima_zero, sym_equal
 ```
 {{< include solutions/_01-signs-on-the-line.qmd >}}
 

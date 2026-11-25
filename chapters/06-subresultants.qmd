@@ -23,30 +23,11 @@ gcd itself up to a constant factor.
 import sympy as sp
 from checks import check, maxima, sym_equal
 from checks.ch05 import degree_in, maxima_show_with, res, row_matrix, shifted_rows, sylvester
-from checks.ch06 import chain, chain_relations_hold, nominal_coeffs, prem, psc, subres
+from checks.ch06 import (CH6_CODE, chain, chain_relations_hold, nominal_coeffs, prem, psc,
+                         subres)
 from checks.show import maxima_show
 
 x, y = sp.symbols("x y")
-
-CH6_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
-cf(h, y, k) := if k < 0 then 0 else coeff(expand(h), y, k)$
-/* rows y^(n-j-1) f, ..., f, y^(m-j-1) g, ..., g;
-   column c holds the coefficients of y^ps[c] */
-smat(f, g, y, j, ps) := block(
-  [m : hipow(expand(f), y), n : hipow(expand(g), y)],
-  genmatrix(lambda([i, c],
-      if i <= n - j then cf(f, y, ps[c] - (n - j - i))
-      else cf(g, y, ps[c] - (m + n - 2*j - i))),
-    m + n - 2*j, length(ps)))$
-psc(f, g, y, j) := block(
-  [N : hipow(expand(f), y) + hipow(expand(g), y)],
-  expand(determinant(smat(f, g, y, j,
-    makelist(N - j - c, c, 1, N - 2*j)))))$
-sres(f, g, y, j) := block(
-  [N : hipow(expand(f), y) + hipow(expand(g), y), top],
-  top : makelist(N - j - c, c, 1, N - 2*j - 1),
-  expand(sum(determinant(smat(f, g, y, j,
-    endcons(k, top))) * y^k, k, 0, j)))$"""
 ```
 
 ## What the resultant cannot see {#sec-subres-question}

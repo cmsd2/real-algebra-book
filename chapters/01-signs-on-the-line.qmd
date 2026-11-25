@@ -24,6 +24,7 @@ the second half of the book.
 #| include: false
 import sympy as sp
 from checks import check, maxima, sym_equal
+from checks.ch01 import CH1_CODE
 from checks.show import maxima_show
 
 x = sp.symbols("x", real=True)
@@ -475,23 +476,6 @@ sign table.
 
 ```{python}
 #| echo: false
-CH1_CODE = r"""real_roots(ps) := sort(unique(sublist(
-    flatten(map(lambda([p], map(rhs, solve(p = 0, x))), ps)),
-    lambda([r], freeof(%i, r)))), lambda([u, v], is(u < v)))$
-rational_between(a, b) := block([q : 1, c],
-    do (c : (floor(a*q) + 1)/q,
-        if is(c < b) then return(c),
-        q : 2*q))$
-sample_points(rs) := if rs = [] then [0] else
-    block([pts : [floor(first(rs)) - 1]],
-      for i thru length(rs) do (
-        pts : endcons(rs[i], pts),
-        if i < length(rs) then
-          pts : endcons(rational_between(rs[i], rs[i + 1]), pts)),
-      endcons(ceiling(last(rs)) + 1, pts))$
-sign_at(p, t) := signum(subst(x = t, p))$
-sign_table(ps, pts) := apply(matrix, makelist(
-    cons(t, map(lambda([p], sign_at(p, t)), ps)), t, pts))$"""
 maxima_show(CH1_CODE + "\nps : [x - 1, x - 3, (x - 1)*(x - 3)]$",
             "sign_table(ps, sample_points(real_roots(ps)))")
 ```

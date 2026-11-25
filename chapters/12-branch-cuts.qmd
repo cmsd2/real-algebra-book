@@ -27,7 +27,7 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
-from checks import check, close, maxima, sym_equal
+from checks import check, close, known_wrong_value, maxima, sym_equal
 from checks.ch12 import exact_multiple, two_pi_i_multiple, unwinding, unwinding_exact
 from checks.show import maxima_show
 
@@ -92,7 +92,8 @@ maxima_show(
 
 ```{python}
 #| include: false
-check(maxima("build_info()@version") == "5.50.0", "the book's listings come from Maxima 5.50")
+ch12_mv = maxima("build_info()@version")
+check(ch12_mv == "5.50.0", f"the text says its listings come from Maxima 5.50, but Maxima {ch12_mv} is installed")
 check(maxima("makelist(rectform(d(t)), t, [0, 2, 4])",
              setup="d(t) := log((t - 1)*(t - 3)) - log(t - 1) - log(t - 3)$")
       == "[-(2*%i*%pi),0,0]", "Maxima's differences at 0, 2, 4")
@@ -1027,10 +1028,11 @@ maxima_show("", "[log((x + %i*y)^2), log((-1 + %i)^2),\n    (-8)^(1/3), log(exp(
 
 ```{python}
 #| include: false
-check(maxima("[log((x + %i*y)^2), log((-1 + %i)^2), (-8)^(1/3), log(exp(2 + 5*%i))]")
-      == "[2*log(%i*y+x),2*log(%i-1),-2,5*%i+2]", "Maxima's simplifications on input")
-check(maxima("logexpand") == "true", "logexpand is true by default")
-check(maxima("rectform(log((-1 + %i)^2))") == "log(2)+(3*%i*%pi)/2", "the wrong value from logexpand")
+known_wrong_value(maxima("[log((x + %i*y)^2), log((-1 + %i)^2), (-8)^(1/3), log(exp(2 + 5*%i))]"),
+                  "[2*log(%i*y+x),2*log(%i-1),-2,5*%i+2]", "Maxima 5.50", "simplifications on input")
+check(maxima("logexpand") == "true", "the text says logexpand is true by default in Maxima 5.50")
+known_wrong_value(maxima("rectform(log((-1 + %i)^2))"), "log(2)+(3*%i*%pi)/2", "Maxima 5.50",
+                  "log((-1 + i)^2) through logexpand")
 check(maxima("rectform(log(rectform((-1 + %i)^2)))") == "log(2)-(%i*%pi)/2", "the principal value")
 check(abs(cmath.log((-1 + 1j)**2) - complex(math.log(2), -math.pi / 2)) < 1e-12, "cmath: Log(-2i)")
 check(abs(2 * cmath.phase(-1 + 1j) - 3 * math.pi / 2) < 1e-12, "2 Arg(-1 + i) = 3 pi/2")
@@ -1067,9 +1069,10 @@ maxima_show("", "[subst(y = -1, carg(%i*y)), carg(-%i)]")
 
 ```{python}
 #| include: false
-check(maxima("[carg(%i*y), subst(y = -1, carg(%i*y)), carg(-%i)]")
-      == "[atan2(0,y)+%pi/2,(3*%pi)/2,-(%pi/2)]", "carg of i*y in Maxima 5.50")
-check(maxima("[subst(y = -1, carg(%i*y)), carg(-%i)]") == "[(3*%pi)/2,-(%pi/2)]", "the listing")
+known_wrong_value(maxima("[carg(%i*y), subst(y = -1, carg(%i*y)), carg(-%i)]"),
+                  "[atan2(0,y)+%pi/2,(3*%pi)/2,-(%pi/2)]", "Maxima 5.50", "carg(%i*y)")
+known_wrong_value(maxima("[subst(y = -1, carg(%i*y)), carg(-%i)]"), "[(3*%pi)/2,-(%pi/2)]",
+                  "Maxima 5.50", "carg(%i*y) at y = -1 (the listing)")
 check(sp.arg(-I) == -pi / 2, "Arg(-i) = -pi/2")
 check(math.atan2(0, -1) + math.pi / 2 == 3 * math.pi / 2, "atan2(0, -1) + pi/2 = 3 pi/2")
 check([math.pi / 2 - math.atan2(0, t) for t in (1, -1)] == [math.pi / 2, -math.pi / 2],

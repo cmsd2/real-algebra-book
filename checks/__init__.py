@@ -23,6 +23,23 @@ def sym_equal(a, b, message):
     check(sp.simplify(sp.sympify(a) - sp.sympify(b)) == 0, f"{message}: {a} != {b}")
 
 
+def known_wrong_value(actual, expected, system, what):
+    """Check a wrong value that a particular version of a program is known
+    to return and that the text describes.
+
+    ``system`` names the version, for example ``"Maxima 5.50"``. A later
+    version that fixes the bug fails this check with a message saying so,
+    and the text that describes the bug then needs updating.
+    """
+    check(
+        actual == expected,
+        f"{what}: this check records a known bug of {system}, a value that the "
+        f"text describes as wrong. {system} returned {expected!r}; this run gave "
+        f"{actual!r}. If the program was upgraded and the bug fixed, update the "
+        f"text and this check.",
+    )
+
+
 def maxima(expr, setup=""):
     """Evaluate ``expr`` in a fresh Maxima session and return the result as text.
 

@@ -25,6 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
 from checks import check, maxima, sym_equal
+from checks.ch05 import res
 from checks.show import maxima_show
 from checks.ch09 import CAD_LOAD, mx, projection, show_mac, stack_sizes
 
@@ -135,7 +136,7 @@ that.
 ```{python}
 #| include: false
 sym_equal(sp.discriminant(f_circ, y), -4 * (x**2 - 1), "discriminant of the circle")
-sym_equal(sp.resultant(f_circ, f_line, y), 2 * x**2 - 1, "resultant of circle and line")
+sym_equal(res(f_circ, f_line, y), 2 * x**2 - 1, "resultant of circle and line")
 hyp = x * y - 1
 check(sp.solve(hyp.subs(x, 2), y) == [sp.Rational(1, 2)], "xy - 1 has root 1/a at a = 2")
 check(sp.solve(hyp.subs(x, 0), y) == [], "xy - 1 has no root at a = 0")
@@ -645,6 +646,26 @@ parity of the degree at $-\infty$.
 show_mac("signs")
 ```
 
+```{python}
+#| include: false
+# The Sturm sequences and Tarski queries of cad_plane.mac agree with the
+# functions of chapter 3 that the book showed first.
+from checks.ch03 import SIGN_CODE, STURM_CODE
+
+for ch9_f, ch9_g in [("x^3 - 2*x", "3*x^2 - 2"), ("x^5 - x - 1", "5*x^4 - 1"),
+                     ("x^2 - 2", "2*x*(x^3 - 3)"), ("x^3 - x^2 - x + 1", "3*x^2 - 2*x - 1"),
+                     ("x^3 - 2*x", "(3*x^2 - 2)*x")]:
+    check(mx(f"map(expand, sturm(expand({ch9_f}), expand({ch9_g}), x))")
+          == maxima(f"map(expand, sturm_seq(expand({ch9_f}), expand({ch9_g})))", setup=STURM_CODE),
+          f"cad_plane.mac's sturm agrees with chapter 3's sturm_seq on {ch9_f}, {ch9_g}")
+for ch9_f, ch9_g, ch9_sign in [("x^2 - 2", "x^3 - 3", -1), ("x^2 - 2", "x - 7/5", 1),
+                               ("x^5 - x - 1", "3*x - 7/2", 1), ("x^5 - x - 1", "x - 6/5", -1),
+                               ("x^5 - x - 1", "x^5 - x - 1", 0)]:
+    check(mx(f"taq({ch9_f}, {ch9_g}, x, 1, 2)") == str(ch9_sign)
+          and maxima(f"sign_at_root({ch9_g}, {ch9_f}, 1, 2)", setup=STURM_CODE + "\n" + SIGN_CODE)
+          == str(ch9_sign), f"cad_plane.mac's taq agrees with chapter 3's sign_at_root on {ch9_f}, {ch9_g}")
+```
+
 The second part isolates roots (@thm-root-isolation). It doubles a
 bound $B$ until $(-B, B]$ holds every root, then bisects until each
 interval holds one; a midpoint that is a root is moved towards the left
@@ -665,11 +686,31 @@ show_mac("isolate")
 The third part is @def-projection-plane. The function `irr` lists
 irreducible factors, `nub` removes repeats, `ycoeffs` lists the nonzero
 coefficients in $y$, and `projection` returns the basis and the
-irreducible factors of the projection.
+irreducible factors of the projection. It takes resultants with
+Maxima's built-in `resultant`. Only their irreducible factors are kept,
+up to sign, so the wrong signs that @sec-res-notes reports for some
+inputs do not matter here, and the factors are those of the Sylvester
+determinant `res` of @sec-res-sylvester.
 
 ```{python}
 #| echo: false
 show_mac("proj")
+```
+
+```{python}
+#| include: false
+# The factors from Maxima's built-in resultant agree with those of the book's
+# Sylvester determinant (checks.ch09.projection uses checks.ch05.res).
+for ch9_fs in ([f_circ, f_line], [f_circ, f_cusp], [y**2 - x, y - 1], [x * y - 1, y**3 + y - x],
+               [y**3 + y**2 + 2 * y - 3 + x, y + x], [y + 1 + x, y**3 - y**2 + y]):
+    ch9_mb, ch9_mp = (set(sp.sympify(s, locals={"x": x, "y": y}) for s in part.strip("[]").split(",") if s)
+                      for part in mx("projection([" + ", ".join(sp.sstr(f).replace("**", "^") for f in ch9_fs)
+                                     + "])")[1:-1].split("],["))
+    ch9_pb, ch9_pp = projection(ch9_fs)
+    check({sp.expand(q) for q in ch9_mp} | {sp.expand(-q) for q in ch9_mp}
+          >= {sp.expand(q) for q in ch9_pp}
+          and len(ch9_mp) == len(ch9_pp),
+          f"Maxima's projection factors agree with the Sylvester-determinant ones for {ch9_fs}")
 ```
 
 The base phase isolates the roots of the product of the projection
@@ -833,7 +874,7 @@ b2, p2 = projection([f_circ, f_cusp])
 check(p2 == {x - 1, x + 1, x, x**3 + x**2 - 1}, "projection of cusp and circle (SymPy)")
 check(mx("projection([x^2 + y^2 - 1, x^3 - y^2])")
       == "[[y^2+x^2-1,y^2-x^3],[x-1,x+1,x,x^3+x^2-1]]", "projection of cusp and circle (Maxima)")
-sym_equal(sp.resultant(f_circ, f_cusp, y), (x**3 + x**2 - 1)**2, "resultant of circle and cusp")
+sym_equal(res(f_circ, f_cusp, y), (x**3 + x**2 - 1)**2, "resultant of circle and cusp")
 sym_equal(sp.discriminant(f_cusp, y), 4 * x**3, "discriminant of the cusp")
 check(sp.Poly(f_cusp, y).all_coeffs() == [-1, 0, x**3], "coefficients of the cusp")
 check(mx("stack_sizes(D)", setup=D_CC) == str(cc_sizes).replace(" ", ""),

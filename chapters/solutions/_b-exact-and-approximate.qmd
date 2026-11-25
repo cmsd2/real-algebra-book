@@ -2,6 +2,8 @@
 
 ```{python}
 #| include: false
+from checks.ch05 import res as apb_resultant
+
 apb_x, apb_y = sp.symbols("x y")
 
 
@@ -70,7 +72,7 @@ apb_R = apb_y**6 - 2 * apb_y**4 + 3 * apb_y**2 - 1
 check(sp.rem(sp.expand(apb_R.subs(apb_y**2, 1 - apb_x**2)), apb_p, apb_x) == 0, "R(+-sqrt(1 - alpha^2)) = 0")
 apb_v = sp.symbols("v")
 sym_equal(sp.expand(apb_v**2 - (1 - apb_v)**3), apb_v**3 - 2 * apb_v**2 + 3 * apb_v - 1, "v^2 = (1 - v)^3")
-sym_equal(sp.resultant(apb_p, apb_x**2 + apb_y**2 - 1, apb_x), apb_R, "the resultant")
+sym_equal(apb_resultant(apb_p, apb_x**2 + apb_y**2 - 1, apb_x), apb_R, "the resultant")
 ```
 
 **@exr-apb-sign.** Let $v = 3\tilde x - 2$ be the computed value, with

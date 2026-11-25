@@ -28,8 +28,10 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
-from checks import check, close, maxima
+from checks import check, close, known_wrong_value, maxima
 from checks.ch12 import exact_multiple, two_pi_i_multiple, unwinding
+from checks.ch05 import res
+from checks.ch09 import stack_sizes as plane_stack_sizes
 from checks.ch13 import cad_plane, projection, stack_sizes
 from checks.show import maxima_show
 
@@ -499,10 +501,11 @@ check(projection(ch13_F, x, y) == [x], "the projection is {x}")
 ch13_basis = [y, y - x, y + x]
 check([sp.Poly(f, y).all_coeffs() for f in ch13_basis] == [[1, 0], [1, -x], [1, x]],
       "coefficients in y are 1 and 0, -x, x")
-check([sp.resultant(f, g, y) for f, g in ((y, y - x), (y, y + x), (y - x, y + x))] == [-x, x, 2 * x],
+check([res(f, g, y) for f, g in ((y, y - x), (y, y + x), (y - x, y + x))] == [-x, x, 2 * x],
       "pairwise resultants -x, x, 2x")
 ch13_cells = cad_plane(ch13_F, x, y)
 check(len(ch13_cells) == 17 and stack_sizes(ch13_cells) == [7, 3, 7], "17 cells in stacks 7, 3, 7")
+check(plane_stack_sizes(ch13_F) == [7, 3, 7], "checks.ch09 builds the same stacks with numerical roots")
 check([c[3] for c in ch13_cells[:7]] == [-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2]
       and [c[3] for c in ch13_cells[7:10]] == [-1, 0, 1], "the sample points")
 ch13_ks = []
@@ -668,9 +671,9 @@ maxima_show("declare(z, complex)$", "[log(x^2), log(z^2), sqrt(z^2), radcan(sqrt
 
 ```{python}
 #| include: false
-check(maxima("[log(x^2), log(z^2), sqrt(z^2), radcan(sqrt(z^2)), "
-             "rectform([subst(x = -1, log(x^2)), log((-1)^2)])]", setup="declare(z, complex)$")
-      == "[2*log(x),2*log(z),sqrt(z^2),z,[2*%i*%pi,0]]", "Maxima's rewrites")
+known_wrong_value(maxima("[log(x^2), log(z^2), sqrt(z^2), radcan(sqrt(z^2)), "
+                         "rectform([subst(x = -1, log(x^2)), log((-1)^2)])]", setup="declare(z, complex)$"),
+                  "[2*log(x),2*log(z),sqrt(z^2),z,[2*%i*%pi,0]]", "Maxima 5.50", "rewrites without provisos")
 check(exact_multiple(2 * sp.log(-1) - sp.log(1)) == 1 and sp.log((-1)**2) == 0, "2 Log(-1) vs Log 1")
 ```
 

@@ -10,8 +10,8 @@ can reuse chapter 3's functions without printing them again.
 """
 
 import sympy as sp
-from IPython.display import Markdown, display
-from maxima_tex import maxima_tex
+
+from checks.show import maxima_show_after  # noqa: F401  (chapter 4 imports it from here)
 
 x = sp.symbols("x", real=True)
 
@@ -52,9 +52,11 @@ def sturm_tarski(g, f, a, b):
     return v_at(s, a) - v_at(s, b)
 
 
-def distinct_real_roots(f):
-    """The distinct real roots of f, as exact SymPy numbers, in increasing order."""
-    return sorted(set(sp.real_roots(sp.Poly(f, x))), key=lambda r: float(r))
+def distinct_real_roots(f, v=x):
+    """The distinct real roots of a polynomial f in v (by default x), as
+    exact SymPy numbers, in increasing order. Chapters 4, 8 and 13 use it
+    too."""
+    return sorted(set(sp.real_roots(sp.Poly(f, v))), key=lambda r: sp.N(r, 50))
 
 
 def sign_at(g, r):
@@ -109,16 +111,6 @@ def isolate(f):
             m = split_point(f, u, v)
             todo[:0] = [(u, m), (m, v)]
     return out
-
-
-def maxima_show_after(prelude, setup, expr):
-    """Like ``checks.show.maxima_show``, but run ``prelude`` first without
-    printing it: the listing shows only ``setup`` and ``expr``."""
-    lines = setup.strip().splitlines() if setup.strip() else []
-    listing = "\n".join(lines + [expr.strip() + ";"])
-    display(Markdown(f"```maxima\n{listing}\n```"))
-    tex = maxima_tex(expr, setup=prelude + "\n" + setup)
-    display(Markdown(f"$$ {tex} $$"))
 
 
 # Maxima code shown in chapter 3. Each block is a setup string for

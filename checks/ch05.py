@@ -8,8 +8,8 @@ checks test the book's definitions; SymPy's own `resultant` and Maxima's
 from itertools import permutations
 
 import sympy as sp
-from IPython.display import Markdown, display
-from maxima_tex import maxima_tex
+
+from checks.show import maxima_show_after
 
 
 def degree_in(h, y):
@@ -89,11 +89,18 @@ def det_by_permutations(A):
     )
 
 
-def maxima_show_with(hidden, setup, expr, lhs=None):
-    """Like `checks.show.maxima_show`, but first runs `hidden` (definitions
-    shown in an earlier listing) without printing it again."""
-    lines = setup.strip().splitlines() if setup.strip() else []
-    listing = "\n".join(lines + [expr.strip() + ";"])
-    display(Markdown(f"```maxima\n{listing}\n```"))
-    tex = maxima_tex(expr, setup=hidden + "\n" + setup)
-    display(Markdown(f"$$ {lhs + ' = ' if lhs else ''}{tex} $$"))
+# The Maxima functions shown in chapter 5 (cf, syl and res), kept here so
+# that the hidden checks run exactly the code the reader sees, and so that
+# later chapters can compute resultants with the same function.
+CH5_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
+cf(h, y, k) := if k < 0 then 0 else coeff(expand(h), y, k)$
+syl(f, g, y) := block(
+  [m : hipow(expand(f), y), n : hipow(expand(g), y)],
+  genmatrix(lambda([i, j],
+      if i <= n then cf(f, y, m + i - j)
+      else cf(g, y, i - j)),
+    m + n, m + n))$
+res(f, g, y) := expand(determinant(syl(f, g, y)))$"""
+
+# Chapters 5 and 6 call it by this name.
+maxima_show_with = maxima_show_after

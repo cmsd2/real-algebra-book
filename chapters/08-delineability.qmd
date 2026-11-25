@@ -28,7 +28,8 @@ import numpy as np
 import sympy as sp
 import matplotlib.pyplot as plt
 from checks import check, close, maxima, sym_equal
-from checks.show import maxima_show
+from checks.ch05 import CH5_CODE, res
+from checks.show import maxima_show, maxima_show_after
 from checks.ch08 import distinct_complex_count, distinct_real_roots, gcd_degree, psc
 
 x, y = sp.symbols("x y")
@@ -810,14 +811,14 @@ sign-invariant on $C$ vanishes everywhere on $C$ or nowhere.
 
 Return to $\mathcal{F} = \{y^2 - x,\ y - 1\}$ of @exm-del-crossing. Both
 leading coefficients are $1$. Since $\min(2, 1) = 1$ in both cases, only
-$\operatorname{psc}_0$ appears, and it is the resultant. Maxima computes
-the two resultants below; `diff(f, y)` is the derivative of $f$ with
-respect to $y$.
+$\operatorname{psc}_0$ appears, and it is the resultant. The function
+`res` of @sec-res-sylvester computes the two resultants below;
+`diff(f, y)` is the derivative of $f$ with respect to $y$.
 
 ```{python}
 #| echo: false
-maxima_show("f : y^2 - x$\ng : y - 1$",
-            "[resultant(f, diff(f, y), y), resultant(f, g, y)]")
+maxima_show_after(CH5_CODE, "f : y^2 - x$\ng : y - 1$",
+                  "[res(f, diff(f, y), y), res(f, g, y)]")
 ```
 
 So $\operatorname{psc}_0(f, \partial f/\partial y) = -4x$ and
@@ -835,12 +836,12 @@ $(1, \infty)$ the functions $-\sqrt x < 1 < \sqrt x$.
 
 ```{python}
 #| include: false
-check(maxima("[resultant(f, diff(f, y), y), resultant(f, g, y)]", setup="f : y^2 - x$ g : y - 1$")
+check(maxima("[res(f, diff(f, y), y), res(f, g, y)]", setup=CH5_CODE + "\nf : y^2 - x$ g : y - 1$")
       == "[-(4*x),1-x]", "Maxima: the two resultants")
 check(psc(ch8_f, sp.diff(ch8_f, y), y, 0) == -4 * x, "psc_0(f, f') = -4x from the determinant")
 check(psc(ch8_f, ch8_g, y, 0) == 1 - x, "psc_0(f, g) = 1 - x from the determinant")
-check(sp.resultant(ch8_f, sp.diff(ch8_f, y), y) == -4 * x and sp.resultant(ch8_f, ch8_g, y) == 1 - x,
-      "SymPy resultants agree")
+check(res(ch8_f, sp.diff(ch8_f, y), y) == -4 * x and res(ch8_f, ch8_g, y) == 1 - x,
+      "Python Sylvester determinants agree")
 ch8_cells = [(-1, 1), (0, 2), (sp.Rational(1, 4), 3), (1, 2), (4, 3)]
 for ch8_c, ch8_k in ch8_cells:
     check(len(distinct_real_roots(ch8_prod.subs(x, ch8_c), y)) == ch8_k, f"{ch8_k} sections above {ch8_c}")

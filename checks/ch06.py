@@ -3,7 +3,7 @@ book's definitions (def-subresultant, def-psc)."""
 
 import sympy as sp
 
-from checks.ch05 import degree_in, row_matrix, shifted_rows
+from checks.ch05 import coeff as coeff_of, degree_in, row_matrix, shifted_rows
 
 
 def psc(f, g, y, j):
@@ -59,10 +59,6 @@ def nominal_coeffs(S, y):
     return {j: (sp.Integer(1) if j == top else coeff_of(S[j], y, j)) for j in S}
 
 
-def coeff_of(h, y, k):
-    return sp.expand(h).coeff(y, k)
-
-
 def chain_relations_hold(f, g, y):
     """Check every relation of thm-subresultant-chain on the chain of f, g.
 
@@ -97,3 +93,26 @@ def chain_relations_hold(f, g, y):
                 )
                 checked += 1
     return checked
+
+
+# The Maxima functions shown in chapter 6 (cf, smat, psc and sres), kept
+# here so that later chapters can compare their own code with them.
+CH6_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
+cf(h, y, k) := if k < 0 then 0 else coeff(expand(h), y, k)$
+/* rows y^(n-j-1) f, ..., f, y^(m-j-1) g, ..., g;
+   column c holds the coefficients of y^ps[c] */
+smat(f, g, y, j, ps) := block(
+  [m : hipow(expand(f), y), n : hipow(expand(g), y)],
+  genmatrix(lambda([i, c],
+      if i <= n - j then cf(f, y, ps[c] - (n - j - i))
+      else cf(g, y, ps[c] - (m + n - 2*j - i))),
+    m + n - 2*j, length(ps)))$
+psc(f, g, y, j) := block(
+  [N : hipow(expand(f), y) + hipow(expand(g), y)],
+  expand(determinant(smat(f, g, y, j,
+    makelist(N - j - c, c, 1, N - 2*j)))))$
+sres(f, g, y, j) := block(
+  [N : hipow(expand(f), y) + hipow(expand(g), y), top],
+  top : makelist(N - j - c, c, 1, N - 2*j - 1),
+  expand(sum(determinant(smat(f, g, y, j,
+    endcons(k, top))) * y^k, k, 0, j)))$"""

@@ -29,7 +29,8 @@ import numpy as np
 import sympy as sp
 import matplotlib.pyplot as plt
 from checks import check, close, maxima, sym_equal
-from checks.show import maxima_show
+from checks.ch05 import CH5_CODE, res
+from checks.show import maxima_show, maxima_show_after
 
 x, y = sp.symbols("x y")
 b, c = sp.symbols("b c", real=True)
@@ -41,18 +42,19 @@ Where do the unit circle $x^2 + y^2 = 1$ and the line $y = 2$ meet?
 Substituting $y = 2$ gives $x^2 = -3$. The line misses the circle in
 the real plane and meets it at the two complex points
 $(-i\sqrt3, 2)$ and $(i\sqrt 3, 2)$, whose $x$-coordinates are the
-roots of $x^2 + 3$. Maxima's `resultant` finds this polynomial without
+roots of $x^2 + 3$. The function `res` of @sec-res-sylvester, the
+determinant of the Sylvester matrix, finds this polynomial without
 solving for $y$; its third argument names the variable to eliminate.
 
 ```{python}
 #| echo: false
-maxima_show("", "resultant(x^2 + y^2 - 1, y - 2, y)")
+maxima_show_after(CH5_CODE, "", "res(x^2 + y^2 - 1, y - 2, y)")
 ```
 
 ```{python}
 #| include: false
-check(maxima("resultant(x^2 + y^2 - 1, y - 2, y)") == "x^2+3", "Maxima: resultant is x^2 + 3")
-check(sp.resultant(x**2 + y**2 - 1, y - 2, y) == x**2 + 3, "SymPy: resultant is x^2 + 3")
+check(maxima("res(x^2 + y^2 - 1, y - 2, y)", setup=CH5_CODE) == "x^2+3", "Maxima: res gives x^2 + 3")
+check(res(x**2 + y**2 - 1, y - 2, y) == x**2 + 3, "Python: the Sylvester determinant is x^2 + 3")
 ch7_meet = sp.solve([x**2 + y**2 - 1, y - 2], [x, y], dict=True)
 check(sorted(((s[x], s[y]) for s in ch7_meet), key=str)
       == sorted([(-sp.sqrt(3) * sp.I, 2), (sp.sqrt(3) * sp.I, 2)], key=str),
@@ -147,9 +149,9 @@ both leading coefficients vanish [@harris1992algebraic, p. 36].
 ch7_f, ch7_g = x * y - 1, x * y + x - 2
 check(sp.expand(ch7_g - ch7_f) == x - 1, "g - f = x - 1")
 check(sp.solve([ch7_f, ch7_g], [x, y], dict=True) == [{x: 1, y: 1}], "the curves meet only at (1, 1)")
-check(sp.factor(sp.resultant(ch7_f, ch7_g, y)) == x * (x - 1), "Res_y(f, g) = x(x - 1)")
+check(sp.factor(res(ch7_f, ch7_g, y)) == x * (x - 1), "Res_y(f, g) = x(x - 1)")
 check(sp.Matrix([[x, -1], [x, x - 2]]).det().expand() == sp.expand(x * (x - 1)), "the 2x2 Sylvester determinant")
-check(maxima("factor(resultant(x*y - 1, x*y + x - 2, y))") == "(x-1)*x", "Maxima agrees")
+check(maxima("factor(res(x*y - 1, x*y + x - 2, y))", setup=CH5_CODE) == "(x-1)*x", "Maxima agrees")
 check((ch7_f.subs(x, 0), ch7_g.subs(x, 0)) == (-1, -2), "f(0, y) = -1 and g(0, y) = -2")
 ```
 

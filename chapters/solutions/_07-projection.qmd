@@ -2,6 +2,8 @@
 
 ```{python}
 #| include: false
+from checks.ch05 import CH5_CODE as ch7_res_code, res as ch7_resultant
+
 ch7_x, ch7_y = sp.symbols("x y")
 ch7_b, ch7_c = sp.symbols("b c", real=True)
 ch7_half = [sp.Rational(k, 2) for k in range(-6, 7)]
@@ -25,9 +27,9 @@ projection of the lens in @exm-proj-lens.
 
 ```{python}
 #| include: false
-ch7_res = sp.resultant(ch7_x**2 + ch7_y**2 - 1, ch7_y - ch7_x**2, ch7_y)
+ch7_res = ch7_resultant(ch7_x**2 + ch7_y**2 - 1, ch7_y - ch7_x**2, ch7_y)
 check(sp.expand(ch7_res) == ch7_x**4 + ch7_x**2 - 1, "resultant x^4 + x^2 - 1")
-check(maxima("resultant(x^2 + y^2 - 1, y - x^2, y)") == "x^4+x^2-1", "Maxima resultant")
+check(maxima("res(x^2 + y^2 - 1, y - x^2, y)", setup=ch7_res_code) == "x^4+x^2-1", "Maxima res")
 ch7_rho = sp.sqrt((sp.sqrt(5) - 1) / 2)
 ch7_sigma = sp.sqrt((sp.sqrt(5) + 1) / 2)
 ch7_rts = sp.solve(ch7_res, ch7_x)
