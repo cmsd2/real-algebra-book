@@ -1,13 +1,805 @@
 # Deciding where identities hold {#sec-identities}
 
-::: {.callout-note}
-## Not yet written
+A simplifier that rewrites $\operatorname{Log}(z_1 z_2)$ as
+$\operatorname{Log} z_1 + \operatorname{Log} z_2$ relies on a condition,
+and @sec-branch-cuts found the condition for each logarithm and power
+rule: a sum of principal arguments must lie in $(-\pi, \pi]$. A
+condition on arguments is not yet something an algorithm can decide.
+This chapter turns it into sign conditions on polynomials, and then
+decides it with the decompositions built earlier in the book: the
+decomposition of the line by roots (@sec-signs) when the variables are
+real, and the cylindrical algebraic decomposition of the
+plane (@sec-cad-plane) when the variable is complex.
 
-This chapter will cover:
+The plan for a complex variable $z = x + iy$ is the one
+of @beaumont2007testing. The branch cuts of the functions in an identity
+are semi-algebraic sets in the $(x, y)$ plane (@thm-cuts-composite).
+Away from the cuts both sides are continuous, so on each cell of a
+decomposition that respects the cuts the identity holds everywhere or
+nowhere, and one sample point per cell decides it. The cells that lie on
+the cuts themselves need care, and the chapter says exactly what they
+need.
 
-- provisos: the conditions a rewrite relies on
-- real variables: provisos as one-variable sign conditions
-- complex variables: decomposing the plane by branch cuts
-- testing an identity at one sample point per cell
-- case studies from computer algebra simplifiers
+```{python}
+#| include: false
+import cmath
+import math
+
+import matplotlib.pyplot as plt
+import numpy as np
+import sympy as sp
+from checks import check, close, maxima
+from checks.ch12 import exact_multiple, two_pi_i_multiple, unwinding
+from checks.ch13 import cad_plane, projection, stack_sizes
+from checks.show import maxima_show
+
+I, pi = sp.I, sp.pi
+x, y = sp.symbols("x y", real=True)
+
+
+def real_arg_sum(signs_and_coeffs):
+    """Sum of c * Arg(t) over pairs (sign of t, c), in units of pi."""
+    return sum(c for s, c in signs_and_coeffs if s < 0)
+```
+
+## Provisos {#sec-identities-provisos}
+
+Maxima's `radcan` simplifies
+$$
+E_1 = \frac{\operatorname{Log}(x^3 + 2x^2 + x) - \operatorname{Log} x}{\operatorname{Log}(x + 1)}
+$$
+to $2$, and
+$E_2 = \operatorname{Log}(x^3 - 3x - 2) - 2\operatorname{Log}(x + 1)$ to
+$\operatorname{Log}(x - 2)$. Compare each result with the expression it
+came from at a few real values of $x$, taking principal logarithms
+(Maxima's `log`). In the listing, `err(e, r, t)` substitutes $x = t$ in
+the difference $e - r$ of an expression and its simplified form, and
+simplifies the number that results:
+
+```{python}
+#| echo: false
+ch13_setup = """e1 : (log(x^3 + 2*x^2 + x) - log(x))/log(x + 1)$
+e2 : log(x^3 - 3*x - 2) - 2*log(x + 1)$
+err(e, r, t) := radcan(rectform(subst(x = t, e - r)))$"""
+maxima_show(ch13_setup, "[radcan(e1), radcan(e2),\n makelist(err(e1, 2, t), t, [-2, -1/2, 1]),\n makelist(err(e2, log(x - 2), t), t, [-2, 0, 3])]")
+```
+
+```{python}
+#| include: false
+check(maxima("[radcan(e1), radcan(e2), makelist(err(e1, 2, t), t, [-2, -1/2, 1]), "
+             "makelist(err(e2, log(x - 2), t), t, [-2, 0, 3])]", setup=ch13_setup)
+      == "[2,log(x-2),[-2,0,0],[-(2*%i*%pi),0,0]]", "radcan's results and their errors")
+ch13_e1 = lambda t: (sp.log(t**3 + 2 * t**2 + t) - sp.log(t)) / sp.log(t + 1)
+ch13_e2 = lambda t: sp.log(t**3 - 3 * t - 2) - 2 * sp.log(t + 1)
+check(abs(sp.N(ch13_e1(sp.Integer(-2)) - 2, 30) + 2) < 1e-25, "E1(-2) = 0")
+check([abs(sp.N(ch13_e1(sp.Rational(t)) - 2, 30)) < 1e-25 for t in ("-1/2", "1")] == [True, True],
+      "E1 = 2 at -1/2 and 1")
+check([exact_multiple(ch13_e2(sp.Integer(t)) - sp.log(t - 2)) for t in (-2, 0, 3)] == [-1, 0, 0],
+      "E2 - Log(x - 2) at -2, 0, 3")
+```
+
+The first result is wrong at $x = -2$, where $E_1 = 0$, and at the
+same point $E_2 - \operatorname{Log}(x - 2) = -2\pi i$, so the second
+result is too large by $2\pi i$. The first result is right at
+$x = -\tfrac12$ and $1$, and the second at $x = 0$ and $3$.
+Each rewrite holds on part of the line, and a simplifier that reports
+the part along with the result gives a correct answer.
+
+::: {#def-proviso}
+## Proviso
+
+Let $E$ and $E'$ be expressions in real variables $x_1, \dots, x_n$,
+where a complex variable $z$ counts as the two real variables
+$x = \operatorname{Re} z$ and $y = \operatorname{Im} z$. A *proviso* for
+the rewrite of $E$ to $E'$ is a condition $\Phi$ on the point
+$\mathbf a \in \mathbb{R}^n$ such that at every point where $E$ is
+defined and $\Phi$ holds, $E'$ is defined and $E'(\mathbf a) = E(\mathbf a)$.
+The proviso is *exact* if, in addition, $\Phi$ holds at every point
+where $E$ and $E'$ are both defined and equal.
+:::
+
+The aim is a proviso that is a formula in the sense of @def-formula:
+built from sign conditions on polynomials, so that the set where it
+holds is semi-algebraic and the algorithms of the earlier chapters
+decide it. The rewrite in the other direction, from $E'$ back to $E$,
+has its own proviso; the definition looks only at points where the
+input $E$ is defined, because a rewrite that extends the domain of an
+expression loses nothing. For example, chapter 1's rewrite of
+$\ln\big((x-1)(x-3)\big)$ to $\ln(x-1) + \ln(x-3)$ with real logarithms
+has the exact proviso $x - 3 > 0$ (@exm-signs-log-proviso), and with
+principal logarithms the exact proviso
+$x - 1 > 0$ (@exm-cuts-chapter-one).
+
+## Real variables {#sec-identities-real}
+
+For real variables the conditions of @sec-branch-cuts reduce to signs,
+because the principal argument of a nonzero real number $t$ takes only
+two values: $0$ if $t > 0$ and $\pi$ if $t < 0$.
+
+::: {#thm-proviso-real}
+## Provisos for real variables
+
+Let $f_1, \dots, f_m$ be real polynomials in the real variables
+$x_1, \dots, x_n$, and $c_1, \dots, c_m$ real numbers. At a point
+$\mathbf a$ where no $f_j$ vanishes,
+$$
+\sum_{j=1}^{m} c_j \operatorname{Arg} f_j(\mathbf a) = \pi \sum_{j :\, f_j(\mathbf a) < 0} c_j ,
+$$
+so the condition
+$-\pi < \sum_j c_j \operatorname{Arg} f_j(\mathbf a) \le \pi$
+holds if and only if $-1 < \sum_{j : f_j(\mathbf a) < 0} c_j \le 1$.
+Consequently the quantifier-free formula
+$$
+\bigvee_{\sigma} \ \bigwedge_{j=1}^{m} \sigma_j f_j > 0,
+$$ {#eq-identities-real-formula}
+where $\sigma = (\sigma_1, \dots, \sigma_m)$ runs over the sign vectors
+in $\{-1, 1\}^m$ with $-1 < \sum_{j : \sigma_j = -1} c_j \le 1$,
+defines the set of such points $\mathbf a$ at which the condition holds.
+This set is semi-algebraic, and it is a union of cells of every decomposition of
+$\mathbb{R}^n$ on which $f_1, \dots, f_m$ are sign-invariant.
+:::
+
+::: {.proof}
+The first statement follows term by term from
+$\operatorname{Arg} f_j(\mathbf a) \in \{0, \pi\}$, and dividing by $\pi$
+gives the second. At a point where no $f_j$ vanishes, the sign vector
+$(\operatorname{sgn} f_1(\mathbf a), \dots, \operatorname{sgn} f_m(\mathbf a))$
+is exactly one $\sigma$, and the condition holds there if and only if
+that $\sigma$ satisfies the inequality, that is, if and only
+if @eq-identities-real-formula is true.
+Whether @eq-identities-real-formula holds at a point depends only on the signs of
+the $f_j$ there, so on a cell where they are sign-invariant it holds at
+every point or at none.
+:::
+
+For one variable, @thm-decide-one-variable then decides the proviso by
+testing one sample point in each cell of the decomposition by the real
+roots of $f_1, \dots, f_m$; in two variables a cylindrical algebraic
+decomposition (@def-cad) does the same job. Combined
+with @cor-cuts-log-combination, the theorem gives the exact proviso for
+contracting several logarithms of real polynomials into one, or
+expanding one into several: at points where every $f_j$ is nonzero,
+$\operatorname{Log}\big(f_1^{n_1} \cdots f_m^{n_m}\big) = \sum_j n_j \operatorname{Log} f_j$
+holds exactly when $-1 < \sum_{j : f_j < 0} n_j \le 1$.
+
+::: {#exm-identities-radcan}
+## Two results of `radcan`, decided
+
+For $E_1$, the argument factorises as $x^3 + 2x^2 + x = x(x+1)^2$, and
+`radcan` splits $\operatorname{Log}\big(x(x+1)^2\big)$ into
+$\operatorname{Log} x + 2\operatorname{Log}(x+1)$ and cancels. The split
+holds when $-1 < n \le 1$, where $n$ adds up the exponents of the
+negative factors: $1$ if $x < 0$, plus $2$ if $x + 1 < 0$. The roots
+$-1$ and $0$ of $x$ and $x + 1$ give five cells with sample points
+$-2, -1, -\tfrac12, 0, 1$:
+
+| cell | sample | $\operatorname{sgn} x$ | $\operatorname{sgn}(x+1)$ | $n$ | split holds |
+|---|---|---|---|---|---|
+| $(-\infty, -1)$ | $-2$ | $-1$ | $-1$ | $3$ | no |
+| $\{-1\}$ | $-1$ | $-1$ | $0$ | | $E_1$ undefined |
+| $(-1, 0)$ | $-\tfrac12$ | $-1$ | $1$ | $1$ | yes |
+| $\{0\}$ | $0$ | $0$ | $1$ | | $E_1$ undefined |
+| $(0, \infty)$ | $1$ | $1$ | $1$ | $0$ | yes |
+
+The cancellation of $\operatorname{Log}(x+1)$ needs
+$\operatorname{Log}(x + 1) \ne 0$, that is $x \ne 0$, which holds
+wherever $E_1$ is defined. So $x + 1 > 0$ is an exact proviso for
+`radcan`'s answer $2$: it holds for $x > -1$, $x \ne 0$, and fails for
+every $x < -1$. There $E_1 = 2\ln|x+1|/(\ln|x+1| + i\pi)$; at $x = -2$
+this is $0$.
+
+For $E_2$, $x^3 - 3x - 2 = (x - 2)(x + 1)^2$, and the same count with
+$x - 2$ in place of $x$ gives the cells of the roots $-1$ and $2$: the
+split fails on $(-\infty, -1)$, where $n = 3$, and holds on $(-1, 2)$,
+where $n = 1$, and on $(2, \infty)$, where $n = 0$. So `radcan`'s
+$\operatorname{Log}(x - 2)$ has the exact proviso $x + 1 > 0$: it is
+right for $x > -1$, $x \ne 2$, and wrong by $2\pi i$ for $x < -1$, as
+the listing showed at $x = -2$.
+:::
+
+```{python}
+#| include: false
+check(sp.factor(x**3 + 2 * x**2 + x) == x * (x + 1)**2, "x^3 + 2x^2 + x = x(x+1)^2")
+check(sp.factor(x**3 - 3 * x - 2) == (x - 2) * (x + 1)**2, "x^3 - 3x - 2 = (x-2)(x+1)^2")
+ch13_rows = []
+for t in (-2, sp.Rational(-1, 2), 1):
+    n = real_arg_sum([(sp.sign(t), 1), (sp.sign(t + 1), 2)])
+    ch13_rows.append((n, -1 < n <= 1))
+check(ch13_rows == [(3, False), (1, True), (0, True)], "the table for E1")
+for t in (sp.Integer(-3), sp.Integer(-2), sp.Rational(-3, 2)):
+    check(abs(sp.N(ch13_e1(t) - 2, 30)) > 0.1, f"E1 differs from 2 at {t}")
+    v = ch13_e1(t)
+    w = 2 * sp.log(abs(t + 1)) / (sp.log(abs(t + 1)) + I * pi)
+    check(abs(sp.N(v - w, 30)) < 1e-25, f"E1 formula for x < -1 at {t}")
+for t in (sp.Rational(-9, 10), sp.Rational(-1, 3), sp.Rational(1, 2), 5):
+    check(abs(sp.N(ch13_e1(t) - 2, 30)) < 1e-25, f"E1 = 2 at {t}")
+for t, k in ((-5, -1), (sp.Rational(-3, 2), -1), (sp.Rational(-1, 2), 0), (1, 0), (sp.Rational(5, 2), 0), (7, 0)):
+    check(exact_multiple(ch13_e2(t) - sp.log(t - 2)) == k, f"E2 at {t}")
+    n = real_arg_sum([(sp.sign(t - 2), 1), (sp.sign(t + 1), 2)])
+    check((-1 < n <= 1) == (k == 0), f"sign count for E2 at {t}")
+```
+
+::: {#exm-identities-logcontract}
+## A contraction in two real variables
+
+Maxima's `logcontract` combines
+$E_3 = \operatorname{Log}(2x) - 2\operatorname{Log} x + \operatorname{Log} y$
+into $\operatorname{Log}(2y/x)$. Here $2y/x = (2x)^1\, x^{-2}\, y^1$,
+and the contraction holds when $-1 < n \le 1$ with $n$ the sum of the
+exponents $1$, $-2$, $1$ of the negative factors among $2x$, $x$, $y$.
+Since $2x$ and $x$ have the same sign, $n$ depends only on the signs of
+$x$ and $y$:
+
+| $\operatorname{sgn} x$ | $\operatorname{sgn} y$ | $n$ | contraction holds |
+|---|---|---|---|
+| $1$ | $1$ | $0$ | yes |
+| $1$ | $-1$ | $1$ | yes |
+| $-1$ | $1$ | $1 - 2 = -1$ | no |
+| $-1$ | $-1$ | $1 - 2 + 1 = 0$ | yes |
+
+The polynomials $x$ and $y$ are sign-invariant on the cells of the
+decomposition of the plane by the two axes, and the four open quadrants
+are the cells on which $E_3$ is defined. So the exact proviso is
+$\neg(x < 0 \wedge y > 0)$: for $y > 0$ the result is right only for
+$x > 0$, and for $y < 0$ it is right for every $x \ne 0$. The proviso
+says more than "assume all variables positive". A question about the
+parameter $y$ alone, such as "for which $y$ is the result right for
+every $x$ where $E_3$ is defined?", is the formula
+$\forall x\, \big(x = 0 \vee \neg(x < 0 \wedge y > 0)\big)$, and
+eliminating the quantifier (@thm-qe-cad) gives $y \le 0$; with
+$y \ne 0$, where $E_3$ is defined, that is $y < 0$. At the sample points
+$(\pm1, \pm1)$:
+
+```{python}
+#| echo: false
+ch13_setup3 = "e3 : log(2*x) - 2*log(x) + log(y)$\nr3 : logcontract(e3)$\npts : [[1, 1], [1, -1], [-1, 1], [-1, -1]]$"
+maxima_show(ch13_setup3, "[r3, map(lambda([p], radcan(rectform(\n    subst([x = p[1], y = p[2]], e3 - r3)))), pts)]")
+```
+:::
+
+```{python}
+#| include: false
+check(maxima("[r3, map(lambda([p], radcan(rectform(subst([x = p[1], y = p[2]], e3 - r3)))), pts)]",
+             setup=ch13_setup3) == "[log((2*y)/x),[0,0,-(2*%i*%pi),0]]", "logcontract and its errors")
+ch13_e3 = lambda a, b: sp.log(2 * a) - 2 * sp.log(a) + sp.log(b) - sp.log(2 * b / a)
+check([exact_multiple(ch13_e3(sp.Integer(a), sp.Integer(b))) for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
+      == [0, 0, -1, 0], "SymPy agrees at the four quadrants")
+check([real_arg_sum([(sa, 1), (sa, -2), (sb, 1)]) for sa, sb in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
+      == [0, 1, -1, 0], "the sign counts n")
+check(len(cad_plane([x, y], x, y)) == 9, "the axes cut the plane into nine cells")
+for a, b in ((sp.Integer(3), sp.Integer(5)), (sp.Rational(1, 2), sp.Integer(-7)),
+             (sp.Integer(-4), sp.Integer(2)), (-sp.Rational(1, 3), sp.Integer(-2))):
+    check((exact_multiple(ch13_e3(a, b)) == 0) == (not (a < 0 and b > 0)), f"proviso at ({a}, {b})")
+ch13_forall = lambda b: all(t == 0 or not (t < 0 and b > 0) for t in (-1, 0, 1))
+check([ch13_forall(b) for b in (-2, -1, 0, 1, 2)] == [True, True, True, False, False],
+      "for all x: holds exactly for y <= 0 (testing x at the cells -1, 0, 1)")
+```
+
+## Complex variables: decomposing the plane {#sec-identities-plane}
+
+For a complex variable the arguments are no longer $0$ or $\pi$, and
+the condition $-\pi < 2\operatorname{Arg} z \le \pi$ for
+$\operatorname{Log}(z^2) = 2\operatorname{Log} z$ is not a sign condition
+on $x$ and $y$ as it stands. Continuity supplies the link. Take
+$E = \operatorname{Log}(z^2) - 2\operatorname{Log} z$. Since
+$\exp E = z^2/z^2 = 1$, $E$ takes only the values $2\pi i k$ with $k$ an
+integer (@lem-cuts-exp-one). Off the branch cuts $E$ is continuous, and a
+continuous function whose values are spaced $2\pi$ apart cannot move
+from one value to another without jumping. So $E$ can only change on the
+cuts. A lemma about such functions and a fact about cells make this
+precise.
+
+Recall from @def-connected that a set $C \subseteq \mathbb{R}^n$ is
+connected if any two of its points are joined by a path in $C$, a
+continuous map $\gamma : [0, 1] \to \mathbb{R}^n$ with values in $C$.
+Identifying $\mathbb{C}$ with $\mathbb{R}^2$, a function
+$g : C \to \mathbb{C}$ is continuous exactly when its real and imaginary
+parts are (@sec-cuts-cuts).
+
+::: {#lem-identities-constant}
+## Continuous functions with spaced values
+
+Let $C \subseteq \mathbb{R}^2$ be connected, let $S \subseteq \mathbb{C}$
+be a set whose distinct points are at distance at least $\delta > 0$
+from each other, and let $g : C \to \mathbb{C}$ be continuous with
+$g(\mathbf p) \in S$ for every $\mathbf p \in C$. Then $g$ is constant
+on $C$.
+:::
+
+::: {.proof}
+Fix $\mathbf p \in C$. The real function
+$\varphi(\mathbf r) = |g(\mathbf r) - g(\mathbf p)|$ is continuous on
+$C$, and its values are distances between points of $S$, so each is
+$0$ or at least $\delta$. If $g(\mathbf q) \ne g(\mathbf p)$ for some
+$\mathbf q \in C$, then $\varphi(\mathbf p) = 0$ and
+$\varphi(\mathbf q) \ge \delta$, and @lem-proj-ivt-connected gives a
+point of $C$ where $\varphi$ takes the value $\delta/2$, which is
+impossible. So $g(\mathbf q) = g(\mathbf p)$ for every $\mathbf q \in C$.
+:::
+
+The cells of a cylindrical algebraic decomposition of the plane are
+connected. Each is a section or a sector of a stack over a cell of the
+line (@def-cad). A cell of the line is a point or an open interval,
+which is connected by @thm-proj-intervals-connected, and
+by @lem-del-stack-connected every section and every sector of a stack
+over a connected set is connected.
+
+The theorem covers expressions built with the arithmetic operations
+from $z$, complex constants and values $f(w)$ of a
+principal function $f$, one of $\operatorname{Arg}$,
+$\operatorname{Log}$, $\sqrt{\phantom{z}}$ or $w \mapsto w^{a}$ for a
+fixed complex $a$, at a quotient $w = p/q$ of polynomials $p$ and $q$
+in $z$ with complex coefficients, $q$ not the zero polynomial, where
+the only divisors allowed are polynomials in $z$. No principal function sits inside
+another; @sec-identities-limits explains why. Such an expression is
+*defined* at $z$ when every part of it is, that is, when no polynomial
+it divides by vanishes at $z$ and no principal function other than the
+square root meets the argument $0$. Write $\bar q$ for the function
+$z \mapsto \overline{q(z)}$. Where $q(z) \ne 0$,
+$w = p\bar q/|q|^2$ with $|q|^2 > 0$, so $w$ lies on the closed
+negative real axis exactly when $p\bar q$ does. The real and imaginary
+parts of $p$ and of $q$ are real polynomials in $x$ and $y$
+(@thm-cuts-composite), and so are those of
+$p\bar q = (\operatorname{Re} p + i \operatorname{Im} p)(\operatorname{Re} q - i \operatorname{Im} q)$.
+
+::: {#thm-identity-by-cells}
+## Deciding an identity cell by cell
+
+Let $E$ be an expression in $z = x + iy$ built with $+$, $-$,
+$\times$ and division by polynomials in $z$ from $z$, complex
+constants and values $f(p/q)$, where $f$ is one of
+$\operatorname{Arg}$, $\operatorname{Log}$, $\sqrt{\phantom{z}}$ or
+$w \mapsto w^a$ for a fixed complex $a$, and $p$ and $q \ne 0$ are
+polynomials in $z$ with complex coefficients.
+Let $\mathcal{F} \subseteq \mathbb{R}[x, y]$ contain, for every
+principal function applied to a quotient $p/q$ in $E$, the real and
+imaginary parts of $p\bar q$ and of $q$, and the real and imaginary
+parts of every polynomial denominator of $E$. Suppose that there is a
+set $S \subseteq \mathbb{C}$, whose distinct points are at distance at
+least $\delta > 0$ from each other, such that $E(z) \in S$ at every $z$
+where $E$ is defined. Let $\mathcal{D}$ be a cylindrical algebraic
+decomposition of the plane on whose cells $\mathcal{F}$ is
+sign-invariant. Then on each cell $C$ of $\mathcal{D}$, either $E$ is
+undefined at every point, or $E$ is defined and constant.
+
+Consequently, for each $s_0 \in S$, the set where $E(z) = s_0$ is a
+union of cells of $\mathcal{D}$, and evaluating $E$ exactly at one
+sample point of each cell decides where $E = s_0$.
+:::
+
+::: {.proof}
+First, definedness. $E$ is undefined at $z$ exactly when a polynomial
+denominator or some $q$ vanishes there, or when $E$ applies a principal
+function other than the square root to $w = p/q = 0$, that is, when
+$p\bar q = 0$. Each of
+these says that the real and imaginary parts of a polynomial are both
+zero, a condition on the signs of members of $\mathcal{F}$, which are
+constant on $C$.
+
+Suppose $E$ is defined on $C$, and take an occurrence $f(p/q)$ of a
+principal function. Let $U$ and $V$ be the real and imaginary parts of
+$p\bar q$. Their signs are constant on $C$, so $w = p/q$ maps $C$ into
+one of five sets: the open upper half-plane ($V > 0$), the open lower
+half-plane ($V < 0$), the positive reals ($V = 0$, $U > 0$), the
+negative reals ($V = 0$, $U < 0$), or $\{0\}$. The restriction of $f$ to
+each of these sets is continuous. The first three lie in the set $D$
+of @thm-cuts-continuous. On the negative reals, $f(w)$ is one of
+$\operatorname{Arg} w = \pi$, $\ln|w| + i\pi$, $i\sqrt{|w|}$ or
+$|w|^{a}e^{i\pi a}$, continuous functions of $w$. On $\{0\}$ the only defined case is
+$\sqrt 0 = 0$, a constant. So $z \mapsto f(w(z))$, restricted to $C$, is
+a composition of continuous functions. Arithmetic keeps continuity as
+long as no denominator vanishes on $C$, so $E$ restricted to $C$ is
+continuous. Its values lie in $S$, and $C$ is connected, as every cell
+of a cylindrical algebraic decomposition of the plane is, so $E$ is
+constant on $C$ by @lem-identities-constant. The last sentence of the
+theorem follows, because every point of the plane lies in exactly one
+cell.
+:::
+
+The hypothesis on $S$ says in practice that the identity would hold
+for some choice among the values of each logarithm and power. For a
+logarithm identity $E_1 = E_2$, take
+$E = E_1 - E_2$: if $\exp E_1 = \exp E_2$ wherever both are defined,
+then $E$ takes values in $S = 2\pi i\mathbb{Z}$, with $\delta = 2\pi$.
+For a root identity, take a quotient: $\sqrt{z^2}/z$ squares to $1$, so
+it takes values in $\{1, -1\}$. An equation that is false for every
+such choice, such as $\operatorname{Log} z = z - 1$, has a
+difference that varies continuously, and the theorem says nothing about
+it. @beaumont2007testing [pp. 514–515] likewise test identities that
+hold for some choice among the values of each logarithm and power,
+and restrict the nesting of functions in a similar way.
+
+**What the cells on the cuts need.** The proof treats every cell alike,
+including the sections and points that lie on a cut, so the identity is
+constant there too. The difference is in the evaluation at the sample
+point. On a two-dimensional cell, $E$ is continuous on a whole disc
+around the sample point, so a floating-point value with error below
+$\delta/2$ is enough. On a cell inside a cut, $V = 0$ exactly, and a
+value of $V$ rounded to a tiny negative number puts $w$ on the wrong
+side of the cut. The evaluation must use the exact signs of $U$ and $V$
+at the sample point, which the decomposition knows, and take
+$\operatorname{Arg} w = \pi$ when $V = 0$ and $U < 0$, whatever rounding
+says. @exm-identities-rounding shows the failure that this rule
+prevents. The method of adherence of @beaumont2007testing
+[§4 and Definition 1, p. 532] is the alternative when exact signs are not to hand:
+it evaluates at a sample point of a neighbouring two-dimensional cell
+from which the function takes its values on the
+cut (@sec-cuts-conventions).
+
+::: {#exm-log-square}
+## Where $\operatorname{Log}(z^2) = 2\operatorname{Log} z$
+
+Take $E = \operatorname{Log}(z^2) - 2\operatorname{Log} z$, with values
+in $2\pi i\mathbb{Z}$. The principal functions act on $z^2 = z^2/1$,
+with real and imaginary parts $x^2 - y^2$ and
+$2xy$ (@exm-cuts-square), and on $z = z/1$, with parts $x$ and $y$; the
+denominators $q = 1$ have constant parts. So
+$$
+\mathcal{F} = \{x,\ y,\ x^2 - y^2,\ xy\},
+$$
+after dropping the constant factor $2$, which changes no sign. The
+irreducible factors are $x$, $y$, $y - x$ and $y + x$. In the projection
+of @def-projection-plane, the factor $x$ does not involve $y$ and enters
+as it is. The other three have degree $1$ in $y$, so no discriminants
+enter; their nonzero coefficients in $y$ are $1$ and $\pm x$, and their
+resultants in pairs are $\pm x$, $\pm x$ and $\pm 2x$. So every
+nonconstant member of the projection is a constant multiple of $x$,
+with the single root $0$. The
+line splits into $(-\infty, 0)$, $\{0\}$ and $(0, \infty)$, with sample
+points $-1$, $0$ and $1$. Over $x = -1$ the factors $y$, $y + 1$ and
+$y - 1$ have roots $-1, 0, 1$, which make a stack of $7$ cells with
+sample points $y = -2, -1, -\tfrac12, 0, \tfrac12, 1, 2$; over $x = 1$
+the same. Over $x = 0$ all three factors vanish only at $y = 0$, giving
+$3$ cells with sample points $y = -1, 0, 1$. By @thm-cad-plane this is
+a cylindrical algebraic decomposition on which $\mathcal{F}$ is
+sign-invariant, with $17$ cells in stacks of $7$, $3$ and $7$.
+
+$E$ is undefined only at the origin. At the other sixteen sample points
+the listing computes $k = E/(2\pi i)$. The function `k` squares the
+sample point with `rectform` before taking the logarithm, so that
+`logexpand` cannot rewrite $\log(z^2)$ as $2\log z$ (@sec-cuts-maxima).
+Each sample point has rational coordinates, so Maxima takes both
+logarithms of exact numbers and puts every cut value on the correct
+side; only the final division by $2\pi$ happens in floating point,
+and `round` removes its rounding error.
+
+```{python}
+#| echo: false
+ch13_k = """k(z) := round(float(imagpart(
+    log(rectform(z^2)) - 2*log(z))/(2*%pi)))$
+ys : [-2, -1, -1/2, 0, 1/2, 1, 2]$"""
+maxima_show(ch13_k, "[map(lambda([y], k(-1 + %i*y)), ys),\n map(lambda([y], k(%i*y)), [-1, 1]),\n map(lambda([y], k(1 + %i*y)), ys)]")
+```
+
+The first list is the stack over $x = -1$, the second the cells
+$\{x = 0, y < 0\}$ and $\{x = 0, y > 0\}$, the third the stack over
+$x = 1$. By @thm-identity-by-cells the identity holds on all seven cells
+with $x > 0$ and on the cell $\{x = 0,\ y > 0\}$, fails on the seven
+cells with $x < 0$ and on $\{x = 0,\ y < 0\}$, and is undefined at the
+origin. The region where it holds is
+$$
+\{x > 0\} \cup \{x = 0,\ y > 0\},
+$$
+which is $-\pi/2 < \operatorname{Arg} z \le \pi/2$, as @thm-power-unwinding
+and part 3 of @thm-log-product-unwinding predict. @fig-identities-log-square
+shows the cells. The signs of $k$ say more. Where $x \le 0$ and $y < 0$,
+$2\operatorname{Arg} z \le -\pi$ and
+$\operatorname{Log}(z^2) = 2\operatorname{Log} z + 2\pi i$; where
+$x < 0$ and $y \ge 0$, $2\operatorname{Arg} z > \pi$ and
+$\operatorname{Log}(z^2) = 2\operatorname{Log} z - 2\pi i$.
+:::
+
+```{python}
+#| include: false
+check(maxima("[map(lambda([y], k(-1 + %i*y)), ys), map(lambda([y], k(%i*y)), [-1, 1]), "
+             "map(lambda([y], k(1 + %i*y)), ys)]", setup=ch13_k)
+      == "[[1,1,1,-1,-1,-1,-1],[1,0],[0,0,0,0,0,0,0]]", "Maxima's unwinding values on the 16 cells")
+ch13_F = [x, y, x**2 - y**2, x * y]
+check(projection(ch13_F, x, y) == [x], "the projection is {x}")
+ch13_basis = [y, y - x, y + x]
+check([sp.Poly(f, y).all_coeffs() for f in ch13_basis] == [[1, 0], [1, -x], [1, x]],
+      "coefficients in y are 1 and 0, -x, x")
+check([sp.resultant(f, g, y) for f, g in ((y, y - x), (y, y + x), (y - x, y + x))] == [-x, x, 2 * x],
+      "pairwise resultants -x, x, 2x")
+ch13_cells = cad_plane(ch13_F, x, y)
+check(len(ch13_cells) == 17 and stack_sizes(ch13_cells) == [7, 3, 7], "17 cells in stacks 7, 3, 7")
+check([c[3] for c in ch13_cells[:7]] == [-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2]
+      and [c[3] for c in ch13_cells[7:10]] == [-1, 0, 1], "the sample points")
+ch13_ks = []
+for xk, a, yk, b in ch13_cells:
+    if a == 0 and b == 0:
+        continue
+    z = a + I * b
+    ch13_ks.append(exact_multiple(sp.log(sp.expand(z**2)) - 2 * sp.log(z)))
+check(ch13_ks == [1, 1, 1, -1, -1, -1, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0], "SymPy agrees exactly")
+for xk, a, yk, b in ch13_cells:
+    if a == 0 and b == 0:
+        continue
+    z = complex(a, b)
+    holds = exact_multiple(sp.log(sp.expand((a + I * b)**2)) - 2 * sp.log(a + I * b)) == 0
+    check(holds == (-math.pi / 2 < math.atan2(float(b), float(a)) <= math.pi / 2), f"agrees with Arg at {z}")
+# On each two-dimensional cell, the value is the same at random points of the cell.
+ch13_rng = np.random.default_rng(13)
+for ch13_pt in ch13_rng.uniform(-3, 3, size=(300, 2)):
+    z = complex(*ch13_pt)
+    k = two_pi_i_multiple(cmath.log(z * z) - 2 * cmath.log(z), tol=1e-9)
+    expected = 0 if z.real > 0 else (1 if z.imag < 0 else -1)
+    check(k == expected, f"random point {z}")
+```
+
+```{python}
+#| label: fig-identities-log-square
+#| fig-cap: "The cylindrical algebraic decomposition for $\\operatorname{Log}(z^2) = 2\\operatorname{Log} z$. The lines $x = 0$, $y = 0$, $y = x$ and $y = -x$ bound the two-dimensional cells. Filled dots mark sample points where the identity holds, open dots those where it fails; it is undefined at the origin. The shaded half-plane and the thick half-line form the region where it holds."
+#| fig-alt: "A square plot with the two axes and the two diagonals drawn. The right half-plane is shaded and the positive imaginary axis is drawn thick. Seventeen sample points sit in three vertical columns at x equal to minus one, zero and one; the ones in the right column and the one on the positive y axis are filled, the others open, and the origin is marked with a cross."
+fig, ax = plt.subplots(figsize=(4.2, 4.2))
+ax.axvspan(0, 2.6, color="0.88", zorder=0)
+for xs, ys_ in (([-2.6, 2.6], [0, 0]), ([0, 0], [-2.6, 2.6]), ([-2.6, 2.6], [-2.6, 2.6]), ([-2.6, 2.6], [2.6, -2.6])):
+    ax.plot(xs, ys_, color="0.45", lw=0.8, zorder=1)
+ax.plot([0, 0], [0, 2.6], color="black", lw=2.5, zorder=2)
+for xk, a, yk, b in ch13_cells:
+    a_, b_ = float(a), float(b)
+    if a_ == 0 and b_ == 0:
+        ax.plot(0, 0, marker="x", color="black", ms=8, mew=1.5, zorder=3)
+        continue
+    holds = a_ > 0 or (a_ == 0 and b_ > 0)
+    ax.plot(a_, b_, marker="o", ms=6, mec="black", mfc="black" if holds else "white", zorder=3)
+ax.set_xlim(-2.6, 2.6)
+ax.set_ylim(-2.6, 2.6)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+::: {#exm-identities-inverse}
+## Where $\operatorname{Log}(1/z) = -\operatorname{Log} z$
+
+Here $E = \operatorname{Log}(1/z) + \operatorname{Log} z$ has
+$\exp E = 1$. The quotient $1/z$ has $p = 1$ and $q = z$, so
+$p\bar q = x - iy$, with real and imaginary parts $x$ and $-y$; the
+parts of $q$ and of the argument $z$ of the second logarithm are $x$ and
+$y$. So $\mathcal{F} = \{x, y\}$, and the decomposition by the two axes
+has $9$ cells in three stacks of $3$. At the sample points
+$(\pm 1, \pm 1)$, $(\pm 1, 0)$ and $(0, \pm 1)$, $E$ is $0$ except at
+$(-1, 0)$, where $E = \operatorname{Log}(-1) + \operatorname{Log}(-1) = 2\pi i$,
+and $E$ is undefined at the origin. The identity therefore fails only on
+the negative real axis, as @exr-ch12-quotient found and as the DLMF
+notes for the half-open convention [@dlmf, §4.2(i)].
+:::
+
+```{python}
+#| include: false
+ch13_cells_inv = cad_plane([x, y], x, y)
+check(len(ch13_cells_inv) == 9 and stack_sizes(ch13_cells_inv) == [3, 3, 3], "9 cells for Log(1/z)")
+check(sp.expand(1 * sp.conjugate(x + I * y)) == x - I * y, "p conj(q) = x - iy")
+ch13_inv = {}
+for xk, a, yk, b in ch13_cells_inv:
+    if a == 0 and b == 0:
+        continue
+    z = a + I * b
+    ch13_inv[(a, b)] = exact_multiple(sp.log(1 / z) + sp.log(z))
+check(ch13_inv == {(-1, -1): 0, (-1, 0): 1, (-1, 1): 0, (0, -1): 0, (0, 1): 0, (1, -1): 0, (1, 0): 0, (1, 1): 0},
+      "Log(1/z) + Log z at the sample points")
+```
+
+The same seventeen cells decide $\sqrt{z^2} = z$. The quotient
+$\sqrt{z^2}/z$ squares to $1$, so it takes values in $\{1, -1\}$, and
+its cut polynomials are those of $z^2$ together with the denominator's
+$x$ and $y$: the family $\mathcal{F}$ of @exm-log-square. The quotient
+is $1$ on the cells with $x > 0$ and on $\{x = 0, y > 0\}$, and $-1$ on
+the others away from the origin, the region of @thm-power-unwinding. At
+the origin the quotient is undefined but both sides of the identity are
+$0$, so a separate check adds the origin to the region where
+$\sqrt{z^2} = z$.
+
+```{python}
+#| include: false
+ch13_q = []
+for xk, a, yk, b in ch13_cells:
+    if a == 0 and b == 0:
+        continue
+    z = a + I * b
+    ch13_q.append(sp.simplify(sp.sqrt(sp.expand(z**2)) / z))
+check(ch13_q == [-1] * 7 + [-1, 1] + [1] * 7, "sqrt(z^2)/z on the sixteen cells")
+check(sp.sqrt(0) == 0, "sqrt(0) = 0")
+```
+
+::: {#exm-identities-rounding}
+## A sample point on a cut
+
+The identity $\operatorname{Log}(z^3) = 3\operatorname{Log} z$ has cut
+polynomials $x^3 - 3xy^2$ and $3x^2y - y^3$, the real and imaginary
+parts of $z^3$, besides $x$ and $y$. The factor $3x^2 - y^2$ of the
+second contributes the section $y = -\sqrt3\, x$ over $x > 0$, and over
+$x = 1$ its sample point is $z = 1 - i\sqrt3$. Exactly,
+$z^3 = (2e^{-i\pi/3})^3 = -8$, so
+$\operatorname{Log}(z^3) = \ln 8 + i\pi$ while
+$3\operatorname{Log} z = \ln 8 - i\pi$: the identity fails, as
+$3\operatorname{Arg} z = -\pi$ predicts. In floating point:
+
+```{python}
+#| echo: true
+import cmath
+import math
+
+z = complex(1, -math.sqrt(3))
+print(z**3)
+print(cmath.log(z**3) - 3 * cmath.log(z))
+```
+
+The computed cube has imaginary part $-8.9 \times 10^{-16}$ instead of
+$0$, so its logarithm has imaginary part $-\pi$, and the difference
+comes out as $0$ to rounding: the test reports that the identity holds
+on a cell where it fails. With the exact sign $V = 0$ and $U < 0$ on
+this cell, the rule above takes $\operatorname{Arg}(z^3) = \pi$, and
+Maxima's exact arithmetic gets the right value:
+
+```{python}
+#| echo: false
+maxima_show("w : 1 - sqrt(3)*%i$", "radcan(rectform(\n    log(rectform(w^3)) - 3*log(w)))")
+```
+:::
+
+```{python}
+#| include: false
+ch13_z = complex(1, -math.sqrt(3))
+check(abs((ch13_z**3).imag + 8.9e-16) < 5e-18 and (ch13_z**3).real < 0, "the rounded cube")
+check(abs(cmath.log(ch13_z**3) - 3 * cmath.log(ch13_z)) < 1e-15, "floating point says the identity holds")
+check(sp.expand((1 - sp.sqrt(3) * I)**3) == -8, "exactly, z^3 = -8")
+check(exact_multiple(sp.log(sp.expand((1 - sp.sqrt(3) * I)**3)) - 3 * sp.log(1 - sp.sqrt(3) * I)) == 1,
+      "exactly, the difference is 2 pi i")
+check(maxima("radcan(rectform(log(rectform(w^3)) - 3*log(w)))", setup="w : 1 - sqrt(3)*%i$")
+      == "2*%i*%pi", "Maxima's exact value")
+check(sp.expand((x + I * y)**3) == sp.expand(x**3 - 3 * x * y**2 + I * (3 * x**2 * y - y**3)), "parts of z^3")
+check(sp.rem(3 * x**2 * y - y**3, 3 * x**2 - y**2, y) == 0, "3x^2 - y^2 divides the imaginary part")
+check((3 * x**2 - y**2).subs({x: 1, y: -sp.sqrt(3)}) == 0, "1 - i sqrt 3 lies on the section")
+check((x**3 - 3 * x * y**2).subs({x: 1, y: -sp.sqrt(3)}) == -8, "U = -8 < 0 there")
+```
+
+## Case studies from a simplifier {#sec-identities-simplifiers}
+
+Maxima 5.50 applies several of the rewrites studied here on input,
+without provisos. With `z` declared complex:
+
+```{python}
+#| echo: false
+maxima_show("declare(z, complex)$", "[log(x^2), log(z^2), sqrt(z^2), radcan(sqrt(z^2)),\n rectform([subst(x = -1, log(x^2)), log((-1)^2)])]")
+```
+
+```{python}
+#| include: false
+check(maxima("[log(x^2), log(z^2), sqrt(z^2), radcan(sqrt(z^2)), "
+             "rectform([subst(x = -1, log(x^2)), log((-1)^2)])]", setup="declare(z, complex)$")
+      == "[2*log(x),2*log(z),sqrt(z^2),z,[2*%i*%pi,0]]", "Maxima's rewrites")
+check(exact_multiple(2 * sp.log(-1) - sp.log(1)) == 1 and sp.log((-1)**2) == 0, "2 Log(-1) vs Log 1")
+```
+
+- `logexpand` rewrites $\log(x^2)$ as $2\log x$ for the real symbol $x$.
+  By @thm-proviso-real the exact proviso is $x > 0$: for $x < 0$,
+  $2\operatorname{Arg} x = 2\pi$. Substituting $x = -1$ after the
+  rewrite gives $2\pi i$, while $\operatorname{Log}\big((-1)^2\big) = 0$.
+- The same rewrite of $\log(z^2)$ for complex $z$ has the proviso
+  $x > 0 \vee (x = 0 \wedge y > 0)$ of @exm-log-square.
+- With `z` declared complex, `sqrt(z^2)` stays as it is, which is
+  correct, but `radcan` returns $z$, which needs the same proviso.
+- `radcan` and `logcontract` combine and split logarithms with the
+  provisos of @exm-identities-radcan and @exm-identities-logcontract.
+
+In each case the rewrite is correct on a semi-algebraic set that the
+methods of this chapter compute: by signs on the line for a real
+variable, and by a decomposition of the plane for a complex one. A
+simplifier can return that set as a formula alongside its result, and
+leave the user to discharge it or to rely on it.
+
+## Limits {#sec-identities-limits}
+
+**More variables.** An identity in two complex variables lives in
+$\mathbb{R}^4$. For nonzero $a$ and $b$,
+$\sqrt a\sqrt b = \exp\big(\tfrac12(\operatorname{Log} a + \operatorname{Log} b)\big)$,
+and @thm-log-product-unwinding shows that
+$\sqrt a \sqrt b = \sqrt{ab}$ exactly when
+$-\pi < \operatorname{Arg} a + \operatorname{Arg} b \le \pi$
+(see @exr-ch13-sqrt-product), the condition that the tables
+of @abramowitz1972handbook [4.2.16, p. 70] attach to
+$a^z b^z = (ab)^z$. With $a = a_1 + i a_2$ and $b = b_1 + i b_2$, the
+cut polynomials are $a_1$, $a_2$, $b_1$, $b_2$ and the real and
+imaginary parts $a_1 b_1 - a_2 b_2$ and $a_1 b_2 + a_2 b_1$ of $ab$.
+The argument of @thm-identity-by-cells carries over to a cylindrical
+algebraic decomposition of $\mathbb{R}^4$ (@thm-cad-exists). Its cells
+are connected, by induction on the dimension: each is a section or
+sector of a stack over a cell of $\mathbb{R}^3$, so once that cell is
+connected, @lem-del-stack-connected applies. The number of cells
+grows quickly with the
+dimension (@thm-cad-cost). @beaumont2007testing [Table 4, p. 531]
+report a test identity whose decomposition had $16{,}373$ cells where
+$43$ regions would have sufficed.
+
+**Nested functions.** The theorem applies principal functions to
+quotients of polynomials only. A nested function such as
+$\operatorname{Log}(\exp z)$ has a cut wherever $\exp z$ crosses the
+negative real axis, on the infinitely many lines
+$\operatorname{Im} z = (2k + 1)\pi$, and no finite set of polynomials
+describes them [@beaumont2007testing, p. 520].
+
+**Exact signs.** At a sample point the value of $E$ needs to be right
+only to within $\delta/2$, but on a cell inside a cut the side of the
+cut must be right exactly. When sample points are irrational, as on the
+section of @exm-identities-rounding, the signs of the cut polynomials
+there come from the exact arithmetic with algebraic numbers
+of @sec-algebraic-numbers.
+
+## Notes and further reading {#sec-identities-notes}
+
+Algorithm 1 of @beaumont2007testing [p. 515] gives the method of this
+chapter in general: compute the branch cuts as a semi-algebraic set,
+decompose with a cylindrical algebraic decomposition, and test one
+sample point per cell, using adherence on the cells of the cuts. Their
+experiment measures how the choice of variable order affects the size of
+the decomposition for identities in two complex variables. The
+conditions for the logarithm and power rules with principal values are
+tabulated in @abramowitz1972handbook [ch. 4] and @dlmf [§4.8], with the
+caveat about conventions on the cut of @sec-cuts-conventions. The
+one-variable test is @thm-decide-one-variable and the decomposition of
+the plane is @thm-cad-plane; @thm-decide-sentence turns the
+cell-by-cell test into a decision procedure for sentences.
+
+The Lean file `lean/RealAlgebraBook/Ch13.lean` proves the real case
+of @thm-proviso-real for a product of two factors. It also proves the
+regions of @exm-log-square and @exm-identities-inverse in terms of $x$
+and $y$.
+
+## Exercises {#sec-identities-exercises}
+
+::: {#exr-ch13-log-square-real}
+For which real $x \ne 0$ does $\operatorname{Log}(x^2) = 2\operatorname{Log} x$
+hold? Find the difference of the two sides where it fails.
+:::
+
+::: {#exr-ch13-contract-sum}
+For which real $x$ does
+$\operatorname{Log} x + \operatorname{Log}(x - 1) = \operatorname{Log}\big(x(x-1)\big)$
+hold with principal logarithms? Compare with @exr-ch1-log-sum, which
+asked the same question for real logarithms.
+:::
+
+::: {#exr-ch13-quotient-real}
+For which nonzero real $x$ and $y$ does
+$\operatorname{Log} x - \operatorname{Log} y = \operatorname{Log}(x/y)$
+hold? Draw the region in the plane.
+:::
+
+::: {#exr-ch13-power-real}
+Use @thm-power-unwinding to find the real $x \ne 0$ for which
+$(x^2)^{1/3} = x^{2/3}$ with principal powers. Maxima 5.50 simplifies
+`(x^2)^(1/3)` to `x^(2/3)` on input and evaluates `(-2)^(2/3)` to
+$2^{2/3}$. Explain why Maxima never shows the failure.
+:::
+
+::: {#exr-ch13-cube}
+Decide where $\operatorname{Log}(z^3) = 3\operatorname{Log} z$ holds with
+a cylindrical algebraic decomposition. Find $\mathcal{F}$, its
+irreducible factors and the projection, count the cells, and list the
+cells on which the identity holds. Check the answer
+against @exr-ch12-cube.
+:::
+
+::: {#exr-ch13-sqrt-product}
+Prove that for nonzero complex $a$ and $b$,
+$\sqrt a \sqrt b = \sqrt{ab}$ if and only if
+$-\pi < \operatorname{Arg} a + \operatorname{Arg} b \le \pi$, and that
+otherwise $\sqrt a \sqrt b = -\sqrt{ab}$. Give a pair $a$, $b$ for each
+case.
+:::
+
+::: {#exr-ch13-one-plus-square}
+Show that
+$\operatorname{Log}(1 + z^2) = \operatorname{Log}(1 + iz) + \operatorname{Log}(1 - iz)$
+at every $z$ other than $\pm i$.
+:::
+
+::: {#exr-ch13-not-discrete}
+Explain why @thm-identity-by-cells does not apply to
+$\operatorname{Log} z = z - 1$: find a cell of the decomposition for
+$\{x, y\}$ on which $\operatorname{Log} z - z + 1$ takes more than one
+value, and say which hypothesis fails.
 :::
