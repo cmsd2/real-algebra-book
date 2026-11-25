@@ -1,0 +1,42 @@
+/* Collins's projection in any number of variables. Chapter 10
+   of the book displays the sections between [name] markers. */
+
+/* [psc] */
+/* Coefficients of h in v from degree D down to 0 */
+coeff_row(h, v, D) := makelist(ratcoef(h, v, D - k), k, 0, D)$
+
+/* The j-th principal subresultant coefficient of f and g in
+   v: the determinant of the first m + n - 2j columns of the
+   rows v^i f (i = n - j - 1, ..., 0), then v^i g
+   (i = m - j - 1, ..., 0) */
+psc(f, g, v, j) := block([m : hipow(f, v), n : hipow(g, v), D],
+  D : m + n - j - 1,
+  determinant(apply(matrix, map(lambda([r],
+    firstn(r, m + n - 2*j)), append(
+      makelist(coeff_row(expand(v^i*f), v, D), i, n-j-1, 0, -1),
+      makelist(coeff_row(expand(v^i*g), v, D), i, m-j-1, 0, -1)
+    )))))$
+
+/* [proj] */
+/* The reducta of f in v that have positive degree */
+reducta(f, v) := block([out : [], h : expand(f)],
+  while hipow(h, v) >= 1 do (
+    out : endcons(h, out),
+    h : expand(h - ratcoef(h, v, hipow(h, v))*v^hipow(h, v))),
+  out)$
+
+/* Collins's projection of fs with respect to v, as the
+   irreducible factors of its non-constant members */
+collins_proj(fs, v) := block([P : [], R],
+  for f in fs do (
+    P : append(P, makelist(ratcoef(expand(f), v, k), k, 0,
+                           hipow(expand(f), v))),
+    for r in reducta(f, v) do
+      for j from 0 thru hipow(r, v) - 2 do
+        P : endcons(psc(r, diff(r, v), v, j), P)),
+  for i thru length(fs) do for k from i + 1 thru length(fs) do
+    for r in reducta(fs[i], v) do for s in reducta(fs[k], v) do
+      for j from 0 thru min(hipow(r, v), hipow(s, v)) - 1 do
+        P : endcons(psc(r, s, v, j), P),
+  nub(apply(append, map(irr, sublist(P, lambda([p],
+    not constantp(p)))))))$
