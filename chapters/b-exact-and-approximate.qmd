@@ -5,11 +5,13 @@ algebraic numbers exactly: an irrational sample coordinate is a root of
 a known polynomial in a known interval, and every sign is decided by
 Sturm sequences (@lem-sign-at-root). Exact arithmetic is slow when the
 degrees grow, and it is tempting to replace each algebraic number by a
-decimal with many digits. A short program for teaching, which we call
-`cad2` here, does just that: it finds roots with 90 significant digits,
+decimal with many digits. The author's companion notebooks, mentioned
+in the preface, contain a short teaching implementation of the plane
+CAD, called `cad2`, that does just that: it finds roots with 90
+significant digits,
 treats roots closer than $10^{-20}$ as equal and imaginary parts smaller
 than $10^{-20}$ as zero. This appendix asks when such a decomposition is
-right, shows how it goes wrong, and proves the one guarantee that root
+right and how it goes wrong, and proves the guarantee that root
 separation gives.
 
 ```{python}
@@ -49,8 +51,12 @@ The examples show three ways.
 At the base point $\alpha \approx 0.7549$ of @exm-cusp-circle, the
 circle and the cusp give $f_1(\alpha, y) = y^2 + \alpha^2 - 1$ and
 $f_2(\alpha, y) = \alpha^3 - y^2$, with the same roots
-$\pm\sqrt{1 - \alpha^2} = \pm\sqrt{\alpha^3}$. With $\alpha$ computed to
-$90$ digits, Maxima's bigfloats give
+$\pm\sqrt{1 - \alpha^2} = \pm\sqrt{\alpha^3}$. Maxima's *bigfloats* are
+decimals with as many digits as the variable `fpprec` asks for. The
+listing sets `fpprec` to $90$, takes from the roots that `bfallroots`
+returns the one whose imaginary part is below $10^{-80}$ (written
+`1b-80`), and prints the difference $\sqrt{1 - \alpha^2} - \sqrt{\alpha^3}$
+and the value $\alpha^3 + \alpha^2 - 1$:
 
 ```{python}
 #| echo: false
@@ -153,11 +159,13 @@ with mpmath.workdps(40):
 
 ## Clustering below the separation bound {#sec-approx-separation}
 
-Root separation is the one tool that turns numerical evidence into
-proof. @thm-root-separation gives, for a polynomial $f$ with integer
-coefficients, a positive number that any two distinct roots of $f$
-cannot both be closer than. For definiteness we use the bound
-of @basu2006algorithms [Proposition 10.21, p. 359]: if $f \in \mathbb{Z}[x]$
+Root separation turns numerical evidence into proof. For a polynomial
+$f$ with integer coefficients, @thm-root-separation gives a positive
+number $\delta$ such that any two distinct real roots of $f$ are at
+least $\delta$ apart. A decimal method also compares complex roots, for
+instance to decide whether a root is real, so we use a bound that
+covers them, that of @basu2006algorithms [Proposition 10.21, p. 359],
+which the book does not prove: if $f \in \mathbb{Z}[x]$
 has degree $d \ge 2$ and $\|f\|$ is the square root of the sum of the
 squares of its coefficients, any two distinct complex roots of $f$
 differ by at least
@@ -181,7 +189,8 @@ check(min(abs(complex(a) - complex(b)) for i, a in enumerate(rts) for b in rts[i
 
 Let $f$ be a nonzero polynomial with integer coefficients, and let
 $\delta > 0$ be such that any two distinct complex roots of $f$ differ
-by at least $\delta$, as @thm-root-separation provides. Let $r$ and $s$
+by at least $\delta$; when $\deg f \ge 2$, the number $\delta(f)$
+of @eq-approx-sep is one. Let $r$ and $s$
 be roots of $f$, and $\tilde r$, $\tilde s$ complex numbers with
 $|\tilde r - r| \le \varepsilon$ and $|\tilde s - s| \le \varepsilon$.
 
@@ -273,8 +282,8 @@ the following hold.
 - **Base points.** The real roots of the product $P$ of the projection
   factors are computed with error $\varepsilon$ such that
   $4\varepsilon < \delta(P)$, and clustered at a tolerance $\tau$ with
-  $2\varepsilon < \tau \le \delta(P) - 2\varepsilon$
-  (@thm-numerical-cluster). A non-real root and its conjugate are
+  $2\varepsilon < \tau \le \delta(P) - 2\varepsilon$, as
+  in @thm-numerical-cluster. A non-real root and its conjugate are
   distinct roots of $P$, so they are at least $\delta(P)$ apart and
   the imaginary part of a non-real root is at least $\delta(P)/2$ in
   absolute value. Computed imaginary parts below a threshold $\tau'$
@@ -368,8 +377,10 @@ $q(\tfrac{1}{\sqrt2})$ is positive.
 
 ::: {#exr-apb-imag}
 Explain why a non-real root $z$ of a polynomial $P$ with real
-coefficients satisfies $|\operatorname{Im} z| \ge \delta(P)/2$, and
-deduce that discarding computed roots with imaginary part below a
-tolerance $\tau$ is correct when the conditions
-of @thm-numerical-cluster hold.
+coefficients satisfies $|\operatorname{Im} z| \ge \delta(P)/2$. Suppose
+every root of $P$ is computed with error at most $\varepsilon$, where
+$4\varepsilon < \delta(P)$. Deduce that a computed root approximates a
+real root exactly when its imaginary part is below $\tau'$ in absolute
+value, for any $\tau'$ with
+$\varepsilon < \tau' \le \delta(P)/2 - \varepsilon$.
 :::

@@ -15,8 +15,11 @@ false on it, and the cylindrical structure turns "there is a $y$" into
 stack". What remains is to write the union of the true cells of the
 lower space as a formula, which needs a little more than the projection
 supplies. The construction proves the Tarski–Seidenberg theorem
-that @sec-projection stated (@thm-tarski-seidenberg), and it decides Kahan's
-problem about an ellipse inside a circle for particular axes.
+that @sec-projection stated (@thm-tarski-seidenberg). The chapter ends
+with Kahan's problem about an ellipse inside a circle. The full problem
+has four parameters and lies beyond the plane CAD of this book, which
+decides one slice of it, with the axes and the height of the centre
+fixed.
 
 ```{python}
 #| include: false
@@ -254,11 +257,15 @@ check(all((t < sp.sqrt(1 - t**2)) == (t < 1 / sp.sqrt(2)) for t in [sp.Rational(
 
 The method of the example, taking the disjunction of the sign
 conditions on the projection factors that hold on the true cells, is
-Hong's *signature-based* solution formula
-[@hong1998simple, Theorem 1, p. 204]. It works whenever no true cell
-and false cell have the same signs, and Hong reports that this is
-almost always the case in practice. When it fails, more polynomials are
-needed, and derivatives are the right ones to add.
+Hong's construction of *solution formulas*
+[@hong1998simple, Theorem 1, p. 204]. A solution formula for $\Phi$ is a
+quantifier-free formula equivalent to it, and the list of signs of the
+projection factors on a cell is the cell's *signature*. Each signature
+states a conjunction of sign conditions, and Hong's formula is the
+disjunction of these conjunctions over the true cells. This works whenever no
+true cell and false cell have the same signature, and Hong reports that
+this is almost always the case in practice. When it fails, more
+polynomials are needed, and derivatives are the right ones to add.
 
 ::: {#exm-qe-signatures}
 The formula $(\exists y)(y^2 - 2 = 0 \wedge y - x < 0)$ says that one
@@ -296,13 +303,23 @@ check(sp.sign((x**2 - 2).subs(x, -2)) == sp.sign((x**2 - 2).subs(x, 2)) == 1, "s
 check(sp.diff(x**2 - 2, x) == 2 * x, "x is the derivative up to a constant")
 ```
 
-Thom's lemma explains why derivatives suffice. A finite set
+Thom's lemma explains why derivatives suffice. Recall
+from @thm-thom-lemma that for a nonzero real polynomial $f$ of degree $n$,
+the set of real numbers at which $f, f', \dots, f^{(n)}$ have prescribed
+signs is empty, a single point or an open interval. A finite set
 $\mathcal{G}$ of nonzero polynomials in one variable is *closed under
 differentiation* if the derivative of every member of positive degree
-is again a member. @thm-thom-lemma states that, for such a set, the set
-of points where the members of $\mathcal{G}$ have prescribed signs is
-empty, a point or an open interval. So signs on a set closed under
-differentiation tell the cells of the line apart.
+is again a member; then $\mathcal{G}$ contains all the nonzero
+derivatives of each of its members. Prescribing a sign for every member
+of $\mathcal{G}$ prescribes, for each $f \in \mathcal{G}$, the signs of
+$f, f', \dots, f^{(\deg f)}$, so the set where the prescribed signs hold
+is an intersection of finitely many sets, each empty, a point or an open
+interval. Such an intersection is again empty, a point or an open
+interval: if one of the sets is empty or a point, the intersection is
+empty or that point, and the intersection of finitely many open
+intervals $(u_j, v_j)$ is the open interval from the largest $u_j$ to the
+smallest $v_j$, or empty. So signs on a set
+closed under differentiation tell the cells of the line apart.
 
 ::: {#lem-qe-thom-line}
 Let $\mathcal{G}$ be a finite set of nonzero polynomials in
@@ -316,7 +333,7 @@ numbers at which $\sigma_C$ holds.
 ::: {.proof}
 By @thm-cells-sign-invariant, $\sigma_C$ holds on $C$. Let $R$ be the
 set where it holds and suppose $R$ contains a point $p \notin C$.
-By @thm-thom-lemma $R$ is a point or an open interval; it contains $p$ and
+By the remark before the lemma, $R$ is a point or an open interval; it contains $p$ and
 the points of $C$, so it is an open interval $J$, and $J$ contains every
 number between $p$ and $C$. If $C = \{r\}$ is a point, $r$ is a root of
 some $g \in \mathcal{G}$, so $\sigma_C$ requires $g = 0$, and $g$
@@ -337,9 +354,10 @@ conditions on a finite set $\mathcal{F}$ of polynomials in
 $\mathbb{R}[x_1, \dots, x_n]$. Let $\mathcal{G}_n$ be $\mathcal{F}$
 together with all the nonzero partial derivatives, of every order, of
 its members with respect to $x_n$, and for $i = n, \dots, 2$ let
-$\mathcal{G}_{i-1}$ be $\operatorname{PROJ}(\mathcal{G}_i)$ together
-with all the nonzero partial derivatives of its members with respect to
-$x_{i-1}$. Then $\Phi$ is equivalent to a quantifier-free formula in
+$\mathcal{G}_{i-1}$ be the set of nonzero members of
+$\operatorname{PROJ}(\mathcal{G}_i)$ together with all their nonzero
+partial derivatives, of every order, with respect to $x_{i-1}$. Then
+$\Phi$ is equivalent to a quantifier-free formula in
 $x_1, \dots, x_k$ built from sign conditions on the members of
 $\mathcal{G}_1 \cup \dots \cup \mathcal{G}_k$.
 :::
@@ -349,9 +367,11 @@ Each $\mathcal{G}_i$ is finite, because a polynomial has finitely many
 nonzero derivatives with respect to one variable, and it is closed under
 differentiation with respect to $x_i$. Run the first part of the proof
 of @thm-cad-exists with $\mathcal{G}_i$ in place of $\mathcal{F}_i$:
-since $\mathcal{G}_{i-1}$ contains $\operatorname{PROJ}(\mathcal{G}_i)$,
-a decomposition sign-invariant for $\mathcal{G}_{i-1}$ is sign-invariant
-for $\operatorname{PROJ}(\mathcal{G}_i)$, and the induction goes through.
+since $\mathcal{G}_{i-1}$ contains the nonzero members of
+$\operatorname{PROJ}(\mathcal{G}_i)$, and the zero polynomial is
+sign-invariant everywhere, a decomposition sign-invariant for
+$\mathcal{G}_{i-1}$ is sign-invariant for
+$\operatorname{PROJ}(\mathcal{G}_i)$, and the induction goes through.
 This gives cylindrical decompositions $\mathcal{D}_1, \dots, \mathcal{D}_n$
 of $\mathbb{R}^1, \dots, \mathbb{R}^n$, each inducing the previous one,
 with $\mathcal{D}_i$ sign-invariant for $\mathcal{G}_i$. Each
@@ -444,10 +464,19 @@ quantifier-free formula.
 
 The proof uses @thm-collins-projection, the first part of the proof
 of @thm-cad-exists, @lem-cad-n-connected, the results
-of @sec-delineability and @thm-thom-lemma, and none of them uses the
-theorem being proved. That is why @sec-cad-plane
-and @sec-cad-n could rely on @thm-tarski-seidenberg to show that their cells
-are semi-algebraic.
+of @sec-delineability and @thm-thom-lemma. None of them uses the
+theorem being proved, and none uses that the cells of a decomposition
+are semi-algebraic: @thm-qe-cad works with cylindrical
+decompositions, whose definition (@def-cylindrical-decomposition)
+does not ask for semi-algebraic cells, and its step "each cell is
+defined by its signs" proves that their cells are
+semi-algebraic without appeal to the theorem. The order of the whole
+argument is therefore: @sec-delineability and the first part of the
+proof of @thm-cad-exists give sign-invariant cylindrical
+decompositions; @thm-qe-cad and @cor-qe-tarski-seidenberg prove the
+Tarski–Seidenberg theorem from them; and only then does the theorem
+show that the cells of @thm-cad-plane and @thm-cad-exists are
+semi-algebraic, as @sec-cad-plane and @sec-cad-n claim.
 
 ## Examples from geometry {#sec-qe-geometry}
 
@@ -483,7 +512,11 @@ check(sp.solve_univariate_inequality(b**2 - 4 < 0, b, relational=False) == sp.In
 
 The last example is a problem of Kahan, quoted in the introduction
 to @caviness1998quantifier [pp. 1–2] as one that had defied unaided
-solution by any quantifier elimination method.
+solution by any quantifier elimination method. We do not solve it. With
+its four parameters it needs a CAD of $\mathbb{R}^6$, and the Maxima
+implementation of @sec-cad-plane-maxima decomposes only the plane. What
+the plane CAD can do is decide one slice of the problem, in which three
+of the four parameters are fixed numbers and one remains free.
 
 ::: {#exm-ellipse-in-circle}
 ## An ellipse inside a circle
@@ -497,9 +530,10 @@ $$
 [@caviness1998quantifier, p. 2], with four free variables. Lazard showed
 that any quantifier-free equivalent must contain a polynomial of total
 degree $12$ in $a, b, c, d$ with $104$ terms
-[@caviness1998quantifier, p. 2]. Our plane CAD can settle the slice with
+[@caviness1998quantifier, p. 2]. We settle only the slice with
 $d = 0$, $a = \tfrac12$ and $b = \tfrac34$: an ellipse centred on the
-$x$-axis, half as wide and three quarters as tall as the circle.
+$x$-axis, half as wide and three quarters as tall as the circle, with
+the horizontal position $c$ of its centre free.
 
 The inner quantifier goes by hand. For a fixed $x$ the equation
 $b^2 (x - c)^2 + a^2 y^2 = a^2 b^2$ has a real solution $y$ exactly when

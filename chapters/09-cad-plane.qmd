@@ -1,8 +1,8 @@
 # Cylindrical decomposition of the plane {#sec-cad-plane}
 
-The first chapter, @sec-signs, answered questions about the signs of
-polynomials in one variable by cutting the line at their roots and testing one point from
-each piece. This chapter does the same in the plane. Now some pieces are
+For polynomials in one variable, @sec-signs answered questions about
+their signs by cutting the line at their roots and testing one point
+from each piece. This chapter does the same in the plane. Now some pieces are
 arcs of curves or regions of the plane, and they are built in two stages: first the
 $x$-axis is cut at finitely many special values, then each vertical
 line over a piece is cut where it meets the curves. The special values
@@ -10,8 +10,8 @@ are the real roots of a few polynomials in $x$ alone, the *projection*,
 built from the coefficients, discriminants and resultants
 of @sec-resultants.
 
-The previous chapter, @sec-delineability, supplied the condition under which the curves over a
-piece of the axis neither appear nor cross: delineability. The
+The condition under which the curves over a piece of the axis neither
+appear nor cross is delineability, which @sec-delineability supplied. The
 work here is to show that the projection forces that condition, to
 compute sample points exactly when they are irrational, and to carry
 the method out in Maxima on two examples. The result is a *cylindrical
@@ -76,7 +76,7 @@ check(sp.solve(f_circ.subs(x, 2), y) == [], "no circle crossings for |x| > 1")
 
 ```{python}
 #| label: fig-cad-circle-line
-#| fig-cap: "The circle $x^2 + y^2 = 1$ and the line $y = x$. Dashed lines mark the five special values of $x$; the dots mark where the vertical line at $x = 1/2$ meets the curves."
+#| fig-cap: "The circle $x^2 + y^2 = 1$ and the line $y = x$. Dashed lines mark the four special values $\\pm 1$, $\\pm 1/\\sqrt{2}$ and the value $0$ that the projection adds; the dots mark where the vertical line at $x = 1/2$ meets the curves."
 t = np.linspace(0, 2 * np.pi, 400)
 fig, ax = plt.subplots(figsize=(5, 4.2))
 ax.plot(np.cos(t), np.sin(t), color="#1f4e79", lw=1.6)
@@ -176,11 +176,13 @@ In practice we keep only the irreducible factors of these polynomials,
 since they have the same real roots.
 :::
 
-The basis is a *squarefree basis* in the sense
-of @mccallum1998improved [p. 244]: its members have positive degree in
-$y$, and none has a repeated factor or a factor in common with another.
-Items 2 to 4 are McCallum's projection of the basis; item 1 keeps the
-factors of the inputs that the basis leaves out.
+The members of the basis have positive degree in $y$, and none has a
+repeated factor or a factor in common with another. After each member
+is multiplied by a rational number so that its coefficients become
+integers with no common factor, the basis is a *squarefree basis* in
+the sense of McCallum [@mccallum1998improved, p. 244], which @sec-cad-n
+recalls. Items 2 to 4 are McCallum's projection of the basis; item 1
+keeps the factors of the inputs that the basis leaves out.
 
 ::: {#exm-cad-plane-projection-circle}
 For $\mathcal{F} = \{x^2 + y^2 - 1,\ y - x\}$ both polynomials are
@@ -247,12 +249,31 @@ into the basis.
 
 The second fact says that the discriminants and resultants of the
 projection are not the zero polynomial, so they have finitely many
-roots. It rests on Gauss's lemma. Let $h \in \mathbb{Q}[x][y]$ have
-positive degree in $y$ and be irreducible in $\mathbb{Q}[x, y]$. If $h$
-divides $f \in \mathbb{Q}[x][y]$ in $\mathbb{Q}(x)[y]$, where fractions
-in $x$ are allowed as coefficients, then $h$ already divides $f$ in
-$\mathbb{Q}[x][y]$. A proof is in @mishra1993algorithmic [Section 6.5,
-in the proof of Lemma 6.5.1].
+roots. Its proof treats $x$ as part of the coefficients. Write
+$\mathbb{Q}(x)$ for the field of *rational functions* $u/v$ with
+$u, v \in \mathbb{Q}[x]$ and $v \ne 0$, added and multiplied like
+fractions; a polynomial in $\mathbb{Q}[x, y] = \mathbb{Q}[x][y]$ is then
+also a polynomial in $y$ over the field $\mathbb{Q}(x)$, and the results
+of @sec-polynomials and @sec-resultants for polynomials over a field
+apply to it. Dividing in $\mathbb{Q}(x)[y]$ allows more than dividing
+in $\mathbb{Q}[x][y]$: $y - x$ divides $xy - x^2$ in both, while $x$
+divides $y$ in $\mathbb{Q}(x)[y]$, with quotient $y/x$, but not in
+$\mathbb{Q}[x][y]$. *Gauss's lemma* says that for an irreducible
+divisor of positive degree in $y$ the two notions agree: if
+$h \in \mathbb{Q}[x][y]$ has positive degree in $y$, is irreducible in
+$\mathbb{Q}[x, y]$, and divides $f \in \mathbb{Q}[x][y]$ in
+$\mathbb{Q}(x)[y]$, then $h$ already divides $f$ in $\mathbb{Q}[x][y]$.
+A proof is in @mishra1993algorithmic [Section 6.5, in the proof of
+Lemma 6.5.1].
+
+```{python}
+#| include: false
+check(sp.expand((y - x) * x) == x * y - x**2, "y - x divides xy - x^2 in Q[x][y]")
+QX = sp.QQ.frac_field(x)
+q_gl, r_gl = sp.div(sp.Poly(y, y, domain=QX), sp.Poly(x, y, domain=QX))
+check(r_gl.is_zero and q_gl == sp.Poly(y / x, y, domain=QX), "x divides y in Q(x)[y], quotient y/x")
+check(sp.div(y, x, y, x)[1] != 0, "x does not divide y in Q[x][y]")
+```
 
 ::: {#lem-cad-plane-nonzero}
 Let $f$ and $g$ be irreducible polynomials in $\mathbb{Q}[x, y]$ of
@@ -263,8 +284,8 @@ polynomial.
 :::
 
 ::: {.proof}
-Regard $f$ and $g$ as polynomials in $y$ with coefficients in the field
-$\mathbb{Q}(x)$ of fractions of polynomials in $x$. Suppose
+Regard $f$ and $g$ as polynomials in $y$ over the field
+$\mathbb{Q}(x)$. Suppose
 $\operatorname{Res}_y(f, g) = 0$. By @thm-common-factor, applied over
 $\mathbb{Q}(x)$, $f$ and $g$ have a common factor of positive degree in
 $\mathbb{Q}(x)[y]$, and so a common factor $h$ that is irreducible in
@@ -291,7 +312,7 @@ degree in $y$ than $f$, so $f$ does not divide it.
 ## Delineability over the cells of the line {#sec-cad-plane-delineable}
 
 We can now prove that the projection detects every special value. The
-statement is the case of two variables of a theorem of McCallum
+statement is a two-variable form of a theorem of McCallum
 [@mccallum1998improved, Theorem 1, p. 245], which @sec-cad-n quotes in
 full; in two variables the proof needs only the results
 of @sec-resultants and @sec-delineability.
@@ -370,6 +391,15 @@ connected set has one sign there (@cor-proj-sign-connected).
 
 ## Cylindrical algebraic decompositions {#sec-cad-plane-cad}
 
+For the circle and the line of @fig-cad-circle-line, the five real
+roots of the projection in @exm-cad-plane-projection-circle cut the
+$x$-axis into eleven cells, and over each cell the
+curves cut the vertical lines into a stack. The stacks together cover
+the plane. The next definition names this structure; the word
+*cylindrical* refers to the stacks, which fill the cylinders
+$C \times \mathbb{R}$ over the cells $C$ of the axis, and *algebraic*
+to the requirement that every piece be a semi-algebraic set.
+
 ::: {#def-cad}
 ## Cylindrical algebraic decomposition of the plane
 
@@ -396,13 +426,42 @@ stack over a base cell $C$ has $2k_C + 1$ cells, so the decomposition
 has $\sum_C (2k_C + 1)$ cells.
 
 The cells our construction produces are semi-algebraic because each one
-is defined by a formula with quantifiers, for example "$a < x < b$ and
-$y$ is the second smallest real root of $g(x, y)$",
-and @thm-tarski-seidenberg says that such a set is semi-algebraic. That
-theorem is proved in @sec-quantifier-elimination without using this
-chapter's construction, so the argument is not circular,
-and @sec-quantifier-elimination also shows how to describe cells by sign
-conditions alone.
+is defined by a formula (@def-formula) with quantifiers. For example,
+the section of the second smallest root of $g$ over an interval
+$(r, r')$ is defined by
+$$
+r < x < r' \;\wedge\; g(x, y) = 0 \;\wedge\; (\exists z)\big(z < y \wedge g(x, z) = 0\big)
+\;\wedge\; (\forall z)(\forall w)\big(z < w < y \wedge g(x, z) = 0 \Rightarrow g(x, w) \ne 0\big),
+$$
+which says that $y$ is a root of $g(x, \cdot)$, that some root lies
+below it, and that no two roots do; here $\Phi \Rightarrow \Psi$
+abbreviates $\neg\Phi \vee \Psi$. The Tarski–Seidenberg
+theorem (@thm-tarski-seidenberg) says that every set defined by a formula is
+semi-algebraic. The book proves that theorem in @sec-quantifier-elimination
+with the cylindrical decompositions of @sec-cad-n, which extend those
+of this chapter, so the order of the argument needs care. The proof there (@thm-qe-cad
+and @cor-qe-tarski-seidenberg) uses only two properties of the
+decompositions: they are cylindrical, and the polynomials keep one sign
+on each cell. It never uses that the cells are semi-algebraic, which is
+the only point at which this chapter and @sec-cad-n appeal to the
+theorem. The argument is therefore not circular, and the proof
+in @sec-quantifier-elimination also describes the cells by sign
+conditions alone, once derivatives are added to the projection.
+
+```{python}
+#| include: false
+# The formula for the second root, tested for g = (x^2 + y^2 - 1)(y - x) at x = 1/2,
+# where the roots in y are -sqrt(3)/2 < 1/2 < sqrt(3)/2 and the second is 1/2.
+g_sec = sp.expand(f_circ * f_line).subs(x, sp.Rational(1, 2))
+roots_sec = sorted(sp.solve(g_sec, y), key=float)
+check(roots_sec == [-sp.sqrt(3) / 2, sp.Rational(1, 2), sp.sqrt(3) / 2], "roots at x = 1/2")
+for yv in roots_sec + [sp.Rational(k, 4) for k in range(-5, 6)]:
+    is_root = g_sec.subs(y, yv) == 0
+    some_below = any(r < yv for r in roots_sec)
+    no_two_below = not any(r1 < r2 < yv for r1 in roots_sec for r2 in roots_sec)
+    check((is_root and some_below and no_two_below) == (yv == roots_sec[1]),
+          f"second-root formula at y = {yv}")
+```
 
 The algorithm has three phases.
 
@@ -556,8 +615,11 @@ $\mathbb{Q}(\alpha)$ and @lem-sign-at-root.
 ## A Maxima implementation {#sec-cad-plane-maxima}
 
 The file `checks/cad_plane.mac` in the book's repository carries out
-the three phases with exact arithmetic. This section shows all of it;
-the examples that follow load it. The first part counts sign changes,
+the three phases with exact arithmetic. This section shows the parts
+that compute the decomposition; the rest of the file only arranges
+results as tables (`base_table`, `stack_table` and,
+in @sec-quantifier-elimination, `qe_table`), and the examples that follow
+load it. The first part counts sign changes,
 builds Sturm sequences (@def-sturm-sequence) and computes the sign of a
 field element. The global variable `fld` holds the current field: `false`
 for $\mathbb{Q}$, or a list `[q, a, b]` for $\mathbb{Q}(t)$, where $t$
@@ -575,12 +637,14 @@ show_mac("signs")
 The second part isolates roots (@thm-root-isolation). It doubles a
 bound $B$ until $(-B, B]$ holds every root, then bisects until each
 interval holds one; a midpoint that is a root is moved towards the left
-end. It then chooses sample points: the largest integer below the
-smallest root, the smallest integer above the largest, and between two
-roots the rational number with the least denominator. Deciding whether
-a rational $c$ lies below a root uses the sign of $f$ at $c$ and at the
-ends of the isolating interval, which is safe because a squarefree
-polynomial changes sign at each of its real roots.
+end. The function `line_cells` then lists the cells of the line with
+their sample points: the largest integer below the smallest root, the
+smallest integer above the largest, and between two roots the rational
+number with the least denominator, which `between` finds. The functions
+`below` and `above` decide whether a rational $c$ lies below or above a
+root from the sign of $f$ at $c$ and at the ends of the isolating
+interval, which is safe because a squarefree polynomial changes sign at
+each of its real roots.
 
 ```{python}
 #| echo: false
@@ -588,8 +652,9 @@ show_mac("isolate")
 ```
 
 The third part is @def-projection-plane. The function `irr` lists
-irreducible factors, `nub` removes repeats, and `projection` returns the
-basis and the irreducible factors of the projection.
+irreducible factors, `nub` removes repeats, `ycoeffs` lists the nonzero
+coefficients in $y$, and `projection` returns the basis and the
+irreducible factors of the projection.
 
 ```{python}
 #| echo: false
@@ -610,7 +675,8 @@ Lifting over a base point $\alpha$ with minimal polynomial
 $p = c x^d + \dots$ needs `tellrat`, which accepts only monic
 polynomials with integer coefficients. The number $t = c\alpha$ is a root
 of the monic polynomial $c^{d-1} p(t/c)$, so the function `enter`
-announces that polynomial and puts $x = t/c$. The stack is built from
+announces that polynomial and puts $x = t/c$; `leave` withdraws it
+when the stack is finished. The stack is built from
 the squarefree part of $\prod_{f\in\mathcal{B}} f(\alpha, y)$, computed
 with a greatest common divisor in $\mathbb{Q}(t)[y]$ as
 in @thm-squarefree-part. The sign of an input at a section is a Tarski

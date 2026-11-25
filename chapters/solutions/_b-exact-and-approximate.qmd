@@ -94,6 +94,7 @@ $|\operatorname{Im}\tilde z| \ge \delta(P)/2 - \varepsilon$, while an
 approximation of a real root has $|\operatorname{Im}\tilde z| \le
 \varepsilon$. When $4\varepsilon < \delta(P)$, any threshold $\tau'$
 with $\varepsilon < \tau' \le \delta(P)/2 - \varepsilon$ separates the
-two cases, so discarding exactly the approximations with
-$|\operatorname{Im}\tilde z| \ge \tau'$ keeps the real roots and only
-them.
+two cases: $|\operatorname{Im}\tilde z| < \tau'$ exactly when $\tilde z$
+approximates a real root. So setting those imaginary parts to zero and
+discarding the approximations with $|\operatorname{Im}\tilde z| \ge \tau'$
+keeps the real roots and only them.

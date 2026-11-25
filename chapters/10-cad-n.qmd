@@ -1,6 +1,6 @@
 # Cylindrical decomposition in n variables {#sec-cad-n}
 
-The previous chapter, @sec-cad-plane, built a sign-invariant decomposition of the plane from
+For the plane, @sec-cad-plane built a sign-invariant decomposition from
 two layers: cells of the $x$-axis, and stacks over them. The same idea
 works in $\mathbb{R}^n$ with $n$ layers. The polynomials in
 $x_1, \dots, x_n$ are projected to polynomials in $x_1, \dots, x_{n-1}$,
@@ -11,9 +11,11 @@ Two things change with the number of variables. The projection must
 cope with events that cannot happen in the plane: a polynomial can lose
 degree along a curve, or vanish identically over a curve of points, and
 the projection must detect both. Collins's original projection does
-this with the coefficients of every *reductum* and with principal
-subresultant coefficients (@sec-subresultants); McCallum's smaller
-projection does it under an extra hypothesis. And the size grows fast:
+this by projecting every truncation of each polynomial as well as the
+polynomial itself, with principal subresultant
+coefficients (@sec-subresultants) in place of discriminants and resultants;
+McCallum's smaller projection does it under an extra hypothesis. And
+the size grows fast:
 the number of cells can be doubly exponential in the number of
 variables. This chapter proves that Collins's projection works, deduces
 that sign-invariant cylindrical decompositions always exist, quotes
@@ -178,11 +180,16 @@ reducta of positive degree instead of item 1, which leaves out the
 coefficient $c_0$, and in item 3 also takes pairs of reducta of the same
 polynomial; the proof below works for his version once $c_0$ is added.
 
-The Maxima listing computes the projection. The function `psc` builds
-the matrix of @def-psc from the rows $x_n^i f$ and $x_n^i g$ and keeps its
-first $m + n - 2j$ columns, as Collins does
-[@collins1998quantifier, p. 90]; `irr` and `nub` are the functions
-of @sec-cad-plane-maxima.
+The Maxima listing computes the projection. For polynomials $f$ and
+$g$ of degrees $m$ and $n$ in the main variable $v$, the function `psc`
+builds the matrix of @def-psc from the coefficients of the polynomials
+$v^i f$ and $v^i g$ and keeps its first $m + n - 2j$ columns, as
+Collins does [@collins1998quantifier, p. 90]. (Inside `psc`, $m$ and
+$n$ are these two degrees, not the number of variables.) The function
+`reducta` lists the reducta of positive degree, and `collins_proj`
+collects the three items of @def-collins-projection and returns the
+irreducible factors of the members that are not constants; `irr` and
+`nub` are the functions of @sec-cad-plane-maxima.
 
 ```{python}
 #| echo: false
@@ -268,7 +275,10 @@ everywhere on $C$ or nowhere, and @cor-del-psc-delineable shows that
 $\mathcal{R}$ is delineable on $C$. Since $r_f$ agrees with $f$ over
 every point of $C$, the three counts of @def-delineable for the members
 of $\mathcal{F}_C$ with $m \ge 1$ are those for $\mathcal{R}$, and are
-constant. A member with $m = 0$ is a nonzero constant over every point
+constant. (Two members $f \ne g$ may have the same reductum
+$r_f = r_g$, which then occurs once in $\mathcal{R}$; over every point
+of $C$ they have all $m$ roots in common, again a constant count.) A
+member with $m = 0$ is a nonzero constant over every point
 of $C$: it has degree $0$, no roots and no common roots with anything.
 So $\mathcal{F}_C$ is delineable on $C$.
 :::
@@ -325,28 +335,75 @@ check(lift_counts([[x - 1, x - 3], [(x - 2)**2 + (y - 2)**2 - 1]], [x, y]) == [5
 Collins's projection is large: every reductum and every principal
 subresultant coefficient contributes. McCallum showed that, under a
 condition that is usually met, the projection of @def-projection-plane
-works in any number of variables. His theorem needs two notions from
-analysis. A polynomial $f$ has *order* $k$ at a point $\mathbf{p}$ if
+works in any number of variables. The price of the smaller projection
+is a stronger hypothesis on the cells below: the polynomials must keep
+more than their signs.
+
+Take $f = x_1 x_2$ on the $x_1$-axis $\{x_2 = 0\}$. It is zero on the
+whole axis, so it is sign-invariant there. Yet the axis is not uniform
+for $f$: at $(1, 0)$ the partial derivative $\partial f/\partial x_2 = x_1$
+is $1$, so $f$ vanishes there to first order, while at the origin both
+$\partial f/\partial x_1 = x_2$ and $\partial f/\partial x_2 = x_1$
+vanish and only the second derivative
+$\partial^2 f/\partial x_1 \partial x_2 = 1$ does not. A *partial
+derivative of total order $k$* of $f$ is the result of differentiating
+$k$ times, each time with respect to one of the variables with the
+others held constant; the derivatives $\partial f/\partial x_n$
+of @sec-delineability have total order $1$, and $f$ itself has total
+order $0$. A polynomial $f$ has *order* $k$ at a point $\mathbf{p}$ if
 all its partial derivatives of total order less than $k$ vanish at
 $\mathbf{p}$ and some partial derivative of total order $k$ does not;
 it is *order-invariant* on a set if its order is the same at every point
-of the set. Order-invariance on a connected set implies
-sign-invariance [@mccallum1998improved, p. 244]. A *connected
-submanifold* of $\mathbb{R}^{n-1}$ is a connected set that looks locally
-like a coordinate space $\mathbb{R}^s$ after an analytic change of
-coordinates; McCallum's algorithm produces cells of this kind
-[@mccallum1998improved, p. 259]. A
-polynomial is *analytic delineable* on a submanifold $S$ if the part of
-its zero set over $S$ is the union of the graphs of finitely many
-analytic functions $\theta_1 < \dots < \theta_k$ on $S$, each a root of
-constant multiplicity [@mccallum1998improved, p. 245].
+of the set. So $x_1 x_2$ has order $1$ at $(1, 0)$ and order $2$ at the
+origin, and it is order-invariant on the axis with the origin removed
+but not on the whole axis; McCallum gives the same example on the union
+of the two axes [@mccallum1998improved, p. 244]. Order-invariance on a
+connected set implies sign-invariance [@mccallum1998improved, p. 244]:
+a polynomial of order $0$ at every point has no zero on the set, and so
+one sign by @cor-proj-sign-connected, while one of positive order at
+every point is zero on the whole set.
 
-A *squarefree basis* is a set of polynomials with integer coefficients
-that have positive degree in the main variable and are primitive,
-squarefree and pairwise relatively prime; its *improved projection*
+McCallum's theorem also needs two notions from analysis. Recall
+from @sec-delineability that an *analytic* function is one given near
+each point by a convergent power series. A *connected submanifold* of
+$\mathbb{R}^{n-1}$ is a connected set that looks locally like a
+coordinate space $\mathbb{R}^s$ after an analytic change of
+coordinates; McCallum's algorithm produces cells of this kind
+[@mccallum1998improved, p. 259]. A polynomial is *analytic delineable*
+on a submanifold $S$ if the part of its zero set over $S$ is the union
+of the graphs of finitely many analytic functions
+$\theta_1 < \dots < \theta_k$ on $S$, each a root of constant
+multiplicity [@mccallum1998improved, p. 245].
+
+Finally the theorem works with integer coefficients. Regard a
+polynomial $f \in \mathbb{Z}[x_1, \dots, x_n]$ as a polynomial in
+$x_n$ whose coefficients lie in $\mathbb{Z}[x_1, \dots, x_{n-1}]$. Its
+*content* is the greatest common divisor of these coefficients, which
+exists, up to sign, because polynomials over $\mathbb{Z}$ factor
+uniquely into irreducibles [@mishra1993algorithmic, Definition 6.2.9
+and Theorem 6.5.2]. The polynomial $f$ is *primitive* if its content is
+$\pm 1$, and $f$ divided by its content is its *primitive part*. For
+example $2x_1 x_2 + 4x_1 = 2x_1(x_2 + 2)$, as a polynomial in $x_2$, has
+content $2x_1$ and primitive part $x_2 + 2$. A *squarefree basis* is a
+set of polynomials with integer coefficients that have positive degree
+in the main variable, are primitive and squarefree (no irreducible
+factor occurs twice), and are pairwise relatively prime (no two have a
+common factor other than $\pm 1$). Its *improved projection*
 $P(\mathcal{A})$ is the set of all nonzero coefficients of its
 members, the discriminants of its members and the resultants of pairs
 of distinct members [@mccallum1998improved, pp. 244–245].
+
+```{python}
+#| include: false
+f12 = X1 * X2
+check(f12.subs({X1: 1, X2: 0}) == 0 and sp.diff(f12, X2).subs({X1: 1, X2: 0}) == 1, "order 1 at (1, 0)")
+check(all(d.subs({X1: 0, X2: 0}) == 0 for d in (f12, sp.diff(f12, X1), sp.diff(f12, X2)))
+      and sp.diff(f12, X1, X2) == 1, "order 2 at the origin")
+fc = 2 * X1 * X2 + 4 * X1
+check(sp.Poly(fc, X2).all_coeffs() == [2 * X1, 4 * X1], "coefficients of 2 x1 x2 + 4 x1 in x2")
+check(sp.gcd(2 * X1, 4 * X1) == 2 * X1, "content 2 x1")
+sym_equal(sp.cancel(fc / (2 * X1)), X2 + 2, "primitive part x2 + 2")
+```
 
 ::: {#thm-mccallum}
 ## McCallum's projection theorem
@@ -383,8 +440,11 @@ over every point $(0, 0, a_3)$ of a line.
 In the plane the cells of the $x$-axis are points and open intervals.
 A polynomial in $x$ with no root in an interval has order $0$ throughout
 it, and nothing varies on a point, so sign-invariance and
-order-invariance coincide there, and @thm-projection-plane is the case
-$n = 2$ of @thm-mccallum.
+order-invariance coincide there. So for $n = 2$ the hypothesis
+of @thm-mccallum holds on the cells of @thm-projection-plane (once each
+member of the basis is scaled to have integer coefficients with no
+common factor), and @thm-projection-plane proves the part of McCallum's
+conclusion that the plane needs: the basis is delineable on each cell.
 
 ```{python}
 #| include: false
@@ -411,8 +471,10 @@ $\mathcal{F}$.
 This is @basu2006algorithms [Theorem 5.6, p. 163], proved there with a
 different projection. The proof below comes in two parts: the first
 builds a sign-invariant cylindrical decomposition, and the second shows
-that its cells are semi-algebraic. @sec-quantifier-elimination uses
-only the first part.
+that its cells are semi-algebraic. The second part uses the
+Tarski–Seidenberg theorem, which @sec-quantifier-elimination proves
+from the first part alone; the remark after the proof spells out the
+order of the argument.
 
 ::: {.proof}
 *A sign-invariant cylindrical decomposition.* Put
@@ -440,21 +502,64 @@ stack, and the others are zero on the whole cylinder
 $C \times \mathbb{R}$. Doing this for every
 cell of $\mathcal{D}_{k-1}$ gives $\mathcal{D}_k$.
 
-*The cells are semi-algebraic.* By induction on $k$, each cell of
-$\mathcal{D}_k$ is the set of points satisfying a
-formula (@def-formula). For $k = 1$ a cell is $\{r\}$ or $(r, r')$ with $r$, $r'$
-real roots of members of $\mathcal{F}_1$, and "$x_1$ is the $i$-th real
-root of $g$" can be written with quantifiers over $i$ further variables.
-For $k \ge 2$, let $\Phi_C$ define the cell $C$ of $\mathcal{D}_{k-1}$
-and let $g$ be the product of the members of $\mathcal{F}_k$ that do not
-vanish identically over $C$. The section of $\xi_i$ is defined by
-$\Phi_C(x_1, \dots, x_{k-1})$ together with the formula saying that
-$g(x_1, \dots, x_{k-1}, \cdot)$ has exactly $i - 1$ real roots below
-$x_k$ and that $x_k$ is a root; the sectors are similar.
-By @thm-tarski-seidenberg these sets are semi-algebraic. Its proof
-in @sec-quantifier-elimination relies on the first part of this proof but
-not on this second part, so the argument is not circular.
+*The cells are semi-algebraic.* We show by induction on $k$ that each
+cell of $\mathcal{D}_k$ is semi-algebraic. For $k = 1$ a cell is a
+point or an open interval of the line, which is semi-algebraic
+by @thm-proj-semialgebraic-line. Let $k \ge 2$, let $C$ be a cell of
+$\mathcal{D}_{k-1}$, defined by a quantifier-free formula
+$\Phi_C(x_1, \dots, x_{k-1})$, and let $g$ be the product of the members
+of $\mathcal{F}_k$ that do not vanish identically over $C$. Write
+$\mathbf{x}' = (x_1, \dots, x_{k-1})$. For $i \ge 1$ the formula
+$$
+\theta_i(\mathbf{x}', t) :\quad (\exists y_1) \cdots (\exists y_i)\,
+\big(y_1 < y_2 < \dots < y_i \le t \;\wedge\; g(\mathbf{x}', y_1) = 0
+\wedge \dots \wedge g(\mathbf{x}', y_i) = 0\big)
+$$
+says that $g(\mathbf{x}', \cdot)$ has at least $i$ real roots in
+$(-\infty, t]$; let $\theta_0$ be $0 = 0$. Over a point of $C$ the real
+roots of $g$ are $\xi_1 < \dots < \xi_m$, so the $i$th section of the
+stack over $C$ is defined by
+$$
+\Phi_C(\mathbf{x}') \wedge g(\mathbf{x}', x_k) = 0 \wedge
+\theta_i(\mathbf{x}', x_k) \wedge \neg\,\theta_{i+1}(\mathbf{x}', x_k),
+$$
+since $x_k$ is then a root with exactly $i$ roots at or below it, and
+the $i$th sector, between $\xi_i$ and $\xi_{i+1}$, by the same formula
+with $g(\mathbf{x}', x_k) \ne 0$ in place of $g(\mathbf{x}', x_k) = 0$.
+By part (b) of @thm-tarski-seidenberg these formulas are equivalent to
+quantifier-free ones, so the cells are semi-algebraic.
 :::
+
+The order of the argument matters here, because the book
+proves @thm-tarski-seidenberg in @sec-quantifier-elimination with the
+decompositions of this proof. That proof (@thm-qe-cad) uses only the
+first part above, which never mentions semi-algebraic sets: it builds a
+cylindrical decomposition and shows that the polynomials are
+sign-invariant on its cells. It then proves directly, with Thom's lemma,
+that the cells of a slightly larger decomposition are defined by sign
+conditions. Only after that does @cor-qe-tarski-seidenberg give the
+theorem, which the second part above and @thm-cad-plane use. So no step
+assumes what it proves.
+
+```{python}
+#| include: false
+# theta_i: at least i roots in (-oo, t]. Test the section and sector formulas for
+# g = (x^2 + y^2 - 1)(y - x) over the point x = 1/2, roots -sqrt(3)/2 < 1/2 < sqrt(3)/2.
+ch10_g = sp.expand((x**2 + y**2 - 1) * (y - x)).subs(x, sp.Rational(1, 2))
+ch10_rts = sorted(sp.solve(ch10_g, y), key=float)
+check(len(ch10_rts) == 3, "three roots over x = 1/2")
+def ch10_theta(i, t):
+    return i == 0 or sum(1 for r in ch10_rts if r <= t) >= i
+ch10_bounds = [-sp.oo] + ch10_rts + [sp.oo]
+for ch10_t in ch10_rts + [sp.Rational(k, 4) for k in range(-6, 7)]:
+    for ch10_i in range(0, 4):
+        ch10_sec = ch10_g.subs(y, ch10_t) == 0 and ch10_theta(ch10_i, ch10_t) and not ch10_theta(ch10_i + 1, ch10_t)
+        if ch10_i >= 1:
+            check(ch10_sec == (ch10_t == ch10_rts[ch10_i - 1]), f"section formula, i = {ch10_i}, t = {ch10_t}")
+        ch10_sct = ch10_g.subs(y, ch10_t) != 0 and ch10_theta(ch10_i, ch10_t) and not ch10_theta(ch10_i + 1, ch10_t)
+        check(ch10_sct == (ch10_bounds[ch10_i] < ch10_t < ch10_bounds[ch10_i + 1]),
+              f"sector formula, i = {ch10_i}, t = {ch10_t}")
+```
 
 The proof is an algorithm when the coefficients are rational. The
 projection phase computes $\mathcal{F}_{n-1}, \dots, \mathcal{F}_1$; the
@@ -496,10 +601,12 @@ also bounds the number of cells.
 For every $n \ge 1$ there is a formula $\varphi_n(X, Y)$ with two free
 variables and $6n$ quantified variables, built from polynomials of
 degree at most $2$, that is true exactly at the $2^{2^n}$ points
-$(X, Y)$ with $(X + iY)^{2^{2^n}} = 1$. Every CAD of
-$\mathbb{R}^{6n+2}$, with $X$ and $Y$ as its first two variables, that
-is sign-invariant for the polynomials of $\varphi_n$ has at least
-$2^{2^n}$ cells.
+$(X, Y)$ with $(X + iY)^{2^{2^n}} = 1$. Order the variables of
+$\mathbb{R}^{6n+2}$ as $X$, $Y$ and then the quantified variables of
+$\varphi_n$ in the order in which $\varphi_n$ quantifies them, from the
+outermost quantifier in. Then every CAD of $\mathbb{R}^{6n+2}$ in this
+order of variables that is sign-invariant for the polynomials of
+$\varphi_n$ has at least $2^{2^n}$ cells.
 :::
 
 The formula is the one of @basu2006algorithms [p. 427]. With complex
@@ -522,10 +629,18 @@ $W = Z^{2^{2^n}}$, so $\varphi_n$ holds exactly at the $2^{2^n}$ complex
 roots of unity of that order, which are distinct points of the plane.
 
 Let $\mathcal{D}$ be a CAD of $\mathbb{R}^{6n+2}$ as in the
-statement. @sec-quantifier-elimination proves (@lem-qe-truth-invariant) that the
-CAD of the $(X, Y)$-plane it induces is truth-invariant for $\varphi_n$,
-so the finite set $S$ that $\varphi_n$ defines is a union of cells of
-that plane CAD. A cell inside $S$ is connected (@lem-cad-n-connected)
+statement. In $\psi_n$ the part before $\Rightarrow$ contains no
+quantifier, so the quantifiers of $\psi_{n-1}(A, B)$ can be moved to the
+front of the whole formula without changing its meaning; doing this at
+every level writes $\varphi_n$ as a string of $6n$ quantifiers, in the
+order of the variables of $\mathcal{D}$, followed by a quantifier-free
+formula in the polynomials of $\varphi_n$. That formula is
+truth-invariant on the cells of $\mathcal{D}$, which is sign-invariant
+for its polynomials. Removing one quantifier at a time from the inside
+out, @lem-qe-truth-invariant (proved in @sec-quantifier-elimination)
+shows that the CAD of the $(X, Y)$-plane that $\mathcal{D}$ induces is
+truth-invariant for $\varphi_n$. So the finite set $S$ that $\varphi_n$
+defines is a union of cells of that plane CAD. A cell inside $S$ is connected (@lem-cad-n-connected)
 and contains no path between two distinct points of the finite set $S$,
 so it is a single point. Each of the $2^{2^n}$ points of $S$ is therefore
 a cell of the plane CAD, and over each lies at least one cell of
