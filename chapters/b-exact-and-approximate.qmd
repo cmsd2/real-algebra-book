@@ -1,11 +1,386 @@
 # Exact and approximate computation {#sec-exact-approximate}
 
-::: {.callout-note}
-## Not yet written
+The algorithms of @sec-cad-plane and @sec-cad-n compute with real
+algebraic numbers exactly: an irrational sample coordinate is a root of
+a known polynomial in a known interval, and every sign is decided by
+Sturm sequences (@lem-sign-at-root). Exact arithmetic is slow when the
+degrees grow, and it is tempting to replace each algebraic number by a
+decimal with many digits. The author's companion notebooks, mentioned
+in the preface, contain a short teaching implementation of the plane
+CAD, called `cad2`, that does just that: it finds roots with 90
+significant digits,
+treats roots closer than $10^{-20}$ as equal and imaginary parts smaller
+than $10^{-20}$ as zero. This appendix asks when such a decomposition is
+right and how it goes wrong, and proves the guarantee that root
+separation gives.
 
-This chapter will cover:
+```{python}
+#| include: false
+import mpmath
+import sympy as sp
+from checks import check, close, maxima, sym_equal
+from checks.show import maxima_show
 
-- floating-point roots and clustering
-- when a decimal decomposition is correct: root separation
-- exact sample points in practice
+x, y = sp.symbols("x y")
+
+
+def sep_bound(f, v):
+    """The root separation bound of Basu, Pollack and Roy, Proposition 10.21:
+    sqrt(3) d^(-(d+2)/2) ||f||^(1-d) for f with integer coefficients."""
+    P = sp.Poly(f, v)
+    d = P.degree()
+    norm = sp.sqrt(sum(a**2 for a in P.all_coeffs()))
+    return sp.sqrt(3) * sp.Integer(d) ** (-sp.Rational(d + 2, 2)) * norm ** (1 - d)
+```
+
+## Floating-point roots and clustering {#sec-approx-clustering}
+
+A decimal method replaces each step of the lifting phase by a numerical
+one. Over a sample point $a$ of the axis it computes all complex roots
+of $f(a, y)$ for each basis polynomial $f$ to $90$ digits, keeps those
+with imaginary part below $10^{-20}$, sorts them, and merges any two that
+differ by less than $10^{-20}$. The merged list plays the role of the
+sections; sample points between them are rational, and the sign of a
+polynomial at a sample point is taken to be $0$ when its computed value
+is below $10^{-20}$ in absolute value. Each of these decisions can fail.
+The examples show three ways.
+
+::: {#exm-approx-cusp}
+## Agreement that proves nothing
+
+At the base point $\alpha \approx 0.7549$ of @exm-cusp-circle, the
+circle and the cusp give $f_1(\alpha, y) = y^2 + \alpha^2 - 1$ and
+$f_2(\alpha, y) = \alpha^3 - y^2$, with the same roots
+$\pm\sqrt{1 - \alpha^2} = \pm\sqrt{\alpha^3}$. Maxima's *bigfloats* are
+decimals with as many digits as the variable `fpprec` asks for. The
+listing sets `fpprec` to $90$, takes from the roots that `bfallroots`
+returns the one whose imaginary part is below $10^{-80}$ (written
+`1b-80`), and prints the difference $\sqrt{1 - \alpha^2} - \sqrt{\alpha^3}$
+and the value $\alpha^3 + \alpha^2 - 1$:
+
+```{python}
+#| echo: false
+maxima_show("fpprec : 90$\na : realpart(rhs(first(sublist(\n  bfallroots(x^3 + x^2 - 1),\n  lambda([e], abs(imagpart(rhs(e))) < 1b-80)))))$",
+            "[bfloat(sqrt(1 - a^2) - sqrt(a^3)), a^3 + a^2 - 1]")
+```
+
+The two roots agree to all $90$ digits, and merging them gives the right
+stack of five cells. But the computation would print the same if the
+roots differed in the $95$th digit. The agreement is evidence, not proof;
+the proof is the identity $f_1(\alpha, y) + f_2(\alpha, y) = 0$ in
+$\mathbb{Q}(\alpha)$ from @sec-cad-plane-algebraic.
+:::
+
+```{python}
+#| include: false
+SETUP_A = ("fpprec : 90$ a : realpart(rhs(first(sublist(bfallroots(x^3 + x^2 - 1), "
+           "lambda([e], abs(imagpart(rhs(e))) < 1b-80)))))$")
+check(maxima("[bfloat(sqrt(1 - a^2) - sqrt(a^3)), a^3 + a^2 - 1]", setup=SETUP_A) == "[0.0b0,0.0b0]",
+      "90-digit roots agree")
+check(maxima("is(abs(a - 0.7549) < 0.00005)", setup=SETUP_A) == "true", "a is about 0.7549")
+check(sp.rem(sp.expand(x**3 - (1 - x**2)), x**3 + x**2 - 1, x) == 0, "alpha^3 = 1 - alpha^2 exactly")
+```
+
+::: {#exm-approx-close}
+## Distinct roots merged
+
+The polynomials $g_1 = y - 1$ and $g_2 = 10^{25} y - 10^{25} - 1$ have
+the roots $1$ and $1 + 10^{-25}$. Their product has integer
+coefficients, and $90$-digit arithmetic finds both roots correctly:
+
+```{python}
+#| echo: false
+maxima_show("fpprec : 90$",
+            "map(rhs, bfallroots((y - 1)*(10^25*y - 10^25 - 1)))")
+```
+
+The two roots differ by $10^{-25} < 10^{-20}$, so clustering merges
+them. The decimal stack over any point then has three cells instead of
+five, and the thin strip $1 < y < 1 + 10^{-25}$, where $g_1 > 0$ and
+$g_2 < 0$, disappears: the sentence
+$(\exists y)(g_1 > 0 \wedge g_2 < 0)$ would be decided false, though
+$y = 1 + \tfrac12 10^{-25}$ satisfies it.
+:::
+
+```{python}
+#| include: false
+r_close = maxima("map(rhs, bfallroots((y - 1)*(10^25*y - 10^25 - 1)))", setup="fpprec : 90$")
+with mpmath.workdps(100):
+    vals = [mpmath.mpf(v.replace("b", "e")) for v in r_close.strip("[]").split(",")]
+    check(abs(vals[0] - 1) < mpmath.mpf(10) ** -60 and abs(vals[1] - 1 - mpmath.mpf(10) ** -25) < mpmath.mpf(10) ** -60,
+          "both roots found to 60 digits")
+    check(abs(vals[1] - vals[0]) < mpmath.mpf(10) ** -20, "they differ by less than 1e-20")
+g1, g2 = y - 1, 10**25 * y - 10**25 - 1
+ym = 1 + sp.Rational(1, 2) * sp.Rational(1, 10**25)
+check(g1.subs(y, ym) > 0 and g2.subs(y, ym) < 0, "the strip is nonempty")
+check(sp.solve(g2, y) == [1 + sp.Rational(1, 10**25)], "root of g2")
+```
+
+::: {#exm-approx-tangent}
+## A tangency lost
+
+The circle $x^2 + y^2 - 2$ has a vertical tangent at the base point
+$x = \sqrt 2$, where $y^2 + x^2 - 2$ has the double root $y = 0$. With
+$\sqrt 2$ rounded to $30$ digits, $x^2 - 2$ is not $0$ but a number of
+size $10^{-30}$, and the double root splits into two roots of size
+$10^{-15}$:
+
+```{python}
+#| echo: false
+maxima_show("fpprec : 30$\na : bfloat(sqrt(2))$",
+            "[a^2 - 2, map(rhs, bfallroots(y^2 + a^2 - 2))]")
+```
+
+Here the rounding made $x^2 - 2$ positive, so the roots are imaginary,
+with imaginary part about $9 \times 10^{-16}$, far above $10^{-20}$. The
+decimal method keeps no real root, gives the stack over $x = \sqrt 2$
+one cell instead of three, and loses the point $(\sqrt 2, 0)$ of the
+circle. Had the rounding gone the other way, it would have reported two
+real roots $10^{-15}$ apart and five cells. A root of multiplicity $m$
+moves by about $\eta^{1/m}$ when the coefficients move by $\eta$, so a
+tolerance must allow for the square root (or a higher root) of the
+working precision. With $90$ digits the same computation happens to give
+$x^2 - 2 = 0$ exactly, and the tangency survives.
+:::
+
+```{python}
+#| include: false
+t30 = maxima("[a^2 - 2, map(rhs, bfallroots(y^2 + a^2 - 2))]", setup="fpprec : 30$ a : bfloat(sqrt(2))$")
+check(t30.startswith("[7.88860905221011805411728565283b-31,[8.88178419700125232338905334473b-16*%i,"),
+      "30 digits: x^2 - 2 about 8e-31, imaginary roots about 9e-16")
+check(maxima("[a^2 - 2, map(rhs, bfallroots(y^2 + a^2 - 2))]", setup="fpprec : 90$ a : bfloat(sqrt(2))$")
+      == "[0.0b0,[0.0b0,0.0b0]]", "90 digits: the double root survives")
+check(sp.solve((y**2 + x**2 - 2).subs(x, sp.sqrt(2)), y) == [0], "double root y = 0 at x = sqrt 2")
+with mpmath.workdps(40):
+    eta = mpmath.mpf("7.88860905221011805411728565283e-31")
+    check(abs(mpmath.sqrt(eta) - mpmath.mpf("8.88178419700125232338905334473e-16")) < 1e-40,
+          "the roots are the square root of the perturbation")
+```
+
+## Clustering below the separation bound {#sec-approx-separation}
+
+Root separation turns numerical evidence into proof. For a polynomial
+$f$ with integer coefficients, @thm-root-separation gives a positive
+number $\delta$ such that any two distinct real roots of $f$ are at
+least $\delta$ apart. A decimal method also compares complex roots, for
+instance to decide whether a root is real, so we use a bound that
+covers them, that of @basu2006algorithms [Proposition 10.21, p. 359],
+which the book does not prove: if $f \in \mathbb{Z}[x]$
+has degree $d \ge 2$ and $\|f\|$ is the square root of the sum of the
+squares of its coefficients, any two distinct complex roots of $f$
+differ by at least
+$$
+\delta(f) = \sqrt 3\, d^{-(d+2)/2}\, \|f\|^{\,1 - d} .
+$$ {#eq-approx-sep}
+For $x^3 + x^2 - 1$ this is $\sqrt 3 \cdot 3^{-5/2} \cdot (\sqrt 3)^{-2} =
+\tfrac{1}{27}$.
+
+```{python}
+#| include: false
+check(sep_bound(x**3 + x**2 - 1, x) == sp.Rational(1, 27), "delta(x^3 + x^2 - 1) = 1/27")
+# the actual separation of x^3 + x^2 - 1 is larger than 1/27
+rts = sp.Poly(x**3 + x**2 - 1, x).nroots(n=30)
+check(min(abs(complex(a) - complex(b)) for i, a in enumerate(rts) for b in rts[i + 1:]) > 1 / 27,
+      "the roots of x^3 + x^2 - 1 are more than 1/27 apart")
+```
+
+::: {#thm-numerical-cluster}
+## Clustering below the separation bound
+
+Let $f$ be a nonzero polynomial with integer coefficients, and let
+$\delta > 0$ be such that any two distinct complex roots of $f$ differ
+by at least $\delta$; when $\deg f \ge 2$, the number $\delta(f)$
+of @eq-approx-sep is one. Let $r$ and $s$
+be roots of $f$, and $\tilde r$, $\tilde s$ complex numbers with
+$|\tilde r - r| \le \varepsilon$ and $|\tilde s - s| \le \varepsilon$.
+
+1. If $|\tilde r - \tilde s| < \delta - 2\varepsilon$, then $r = s$.
+2. If $|\tilde r - \tilde s| > 2\varepsilon$, then $r \ne s$.
+
+Consequently, if $4\varepsilon < \delta$ and $2\varepsilon < \tau \le
+\delta - 2\varepsilon$, then two approximations, each within
+$\varepsilon$ of a root of $f$, are less than $\tau$ apart exactly when
+they approximate the same root: clustering at tolerance $\tau$ is
+correct.
+:::
+
+::: {.proof}
+For part 1, the triangle inequality gives
+$|r - s| \le |r - \tilde r| + |\tilde r - \tilde s| + |\tilde s - s|
+< \varepsilon + (\delta - 2\varepsilon) + \varepsilon = \delta$. Two
+distinct roots are at least $\delta$ apart, so $r = s$. For part 2, if
+$r = s$ then $|\tilde r - \tilde s| \le |\tilde r - r| + |s - \tilde s|
+\le 2\varepsilon$. For the consequence, if $|\tilde r - \tilde s| < \tau$
+then $|\tilde r - \tilde s| < \delta - 2\varepsilon$ and part 1 applies;
+if $|\tilde r - \tilde s| \ge \tau$ then $|\tilde r - \tilde s| >
+2\varepsilon$ and part 2 applies.
+:::
+
+The theorem is about the roots of *one* polynomial, approximated within
+a *known* error. Each word matters for a CAD.
+
+*Roots of one polynomial.* On the $x$-axis this is the case: the base
+points are the roots of the product of the projection factors, a
+polynomial with integer coefficients. For @exm-cusp-circle that product
+is $(x - 1)(x + 1)\,x\,(x^3 + x^2 - 1)$, of degree $6$, whose
+bound @eq-approx-sep is $\sqrt 6 / 331776 \approx 7.4 \times 10^{-6}$. Roots
+computed to $90$ digits have errors far below $10^{-21}$, so clustering at
+$10^{-20}$ is correct there.
+
+*Roots of different polynomials.* Two roots from different polynomials
+$g_1$ and $g_2$ must be compared as roots of one polynomial divisible
+by both, such as their product. The bound shrinks as degrees and
+coefficients grow: for the product in @exm-approx-close it is about
+$1.8 \times 10^{-26}$, consistent with the gap of $10^{-25}$ and far below
+the tolerance $10^{-20}$, so the theorem does not license merging there.
+It helps to remove repeated factors first, since @eq-approx-sep
+applies to the squarefree part with a smaller degree and norm.
+
+*Roots over an approximate $x$.* Over a base point $\alpha$, a root
+$\beta$ of $f(\alpha, y)$ is a root of the resultant
+$R(y) = \operatorname{Res}_x(p(x), f(x, y))$, where $p$ is the minimal
+polynomial of $\alpha$, because $p$ and $f(x, \beta)$ have the common
+root $\alpha$ (@thm-resultant-specialisation, @thm-common-factor; the
+leading coefficient of $p$ does not involve $y$). $R$ has integer
+coefficients,
+so @eq-approx-sep bounds the separation of the roots of $f(\alpha, y)$.
+In @exm-cusp-circle the resultants for the circle and the cusp are
+$y^6 - 2y^4 + 3y^2 - 1$ and its negative; their product has bound about
+$5.6 \times 10^{-23}$, below $10^{-20}$, but its squarefree part
+$y^6 - 2y^4 + 3y^2 - 1$ has bound about $1.5 \times 10^{-6}$. The error
+$\varepsilon$ is the hard part. The program computes the roots of
+$f(\tilde\alpha, y)$, not of $f(\alpha, y)$, and nothing bounds the
+distance between them without more work: an estimate of how far roots
+move when coefficients move, which depends on the multiplicities,
+as @exm-approx-tangent showed. Interval arithmetic can supply such a
+bound; exact arithmetic avoids the question.
+
+```{python}
+#| include: false
+pa = x**3 + x**2 - 1
+base_prod = sp.expand((x - 1) * (x + 1) * x * pa)
+check(sep_bound(base_prod, x) == sp.sqrt(6) / 331776, "bound for the base product")
+check(abs(float(sp.sqrt(6) / 331776) - 7.4e-6) < 5e-8, "about 7.4e-6")
+close_prod = sp.expand(g1 * g2)
+check(abs(float(sep_bound(close_prod, y)) - 1.8e-26) < 5e-28, "bound for the close product about 1.8e-26")
+check(sep_bound(close_prod, y) < sp.Rational(1, 10**25), "consistent with the gap 1e-25")
+R1 = sp.resultant(pa, x**2 + y**2 - 1, x)
+R2 = sp.resultant(pa, x**3 - y**2, x)
+sym_equal(R1, y**6 - 2 * y**4 + 3 * y**2 - 1, "resultant for the circle")
+sym_equal(R2, -(y**6 - 2 * y**4 + 3 * y**2 - 1), "resultant for the cusp is its negative")
+check(abs(float(sep_bound(sp.expand(R1 * R2), y)) - 5.6e-23) < 5e-25, "product bound about 5.6e-23")
+check(abs(float(sep_bound(R1, y)) - 1.5e-6) < 5e-8, "squarefree part bound about 1.5e-6")
+al = sp.CRootOf(pa, 0)
+check(abs(sp.N(R1.subs(y, sp.sqrt(1 - al**2)), 50)) < 1e-40, "sqrt(1 - alpha^2) is a root of R1")
+```
+
+## When a decimal decomposition is correct {#sec-approx-correct}
+
+Putting the pieces together, a decimal CAD of the plane is correct when
+the following hold.
+
+- **Base points.** The real roots of the product $P$ of the projection
+  factors are computed with error $\varepsilon$ such that
+  $4\varepsilon < \delta(P)$, and clustered at a tolerance $\tau$ with
+  $2\varepsilon < \tau \le \delta(P) - 2\varepsilon$, as
+  in @thm-numerical-cluster. A non-real root and its conjugate are
+  distinct roots of $P$, so they are at least $\delta(P)$ apart and
+  the imaginary part of a non-real root is at least $\delta(P)/2$ in
+  absolute value. Computed imaginary parts below a threshold $\tau'$
+  with $\varepsilon < \tau' \le \delta(P)/2 - \varepsilon$ can therefore
+  be set to zero (@exr-apb-imag).
+- **Stacks.** Over each base sample point, the roots of the basis
+  polynomials are computed with a *proved* error bound $\varepsilon$, and
+  the tolerance satisfies the same inequalities for a separation bound
+  that covers all of them, such as that of the squarefree part of the
+  product of the resultants $\operatorname{Res}_x(p, f)$. Over a rational
+  sample point $p$ is linear and the resultant is just $f(a, y)$ with its
+  denominators cleared.
+- **Signs.** A sign computed at a sample point is right when the
+  computed value exceeds its error bound in absolute value. A zero sign
+  should never be decided by size: at a section, the polynomials that
+  vanish are those whose roots were clustered into it.
+
+`cad2` checks none of these, and in the small examples
+of @sec-cad-plane it gives the right answer because the roots are simple,
+the separations are large and $90$ digits leave a wide margin. The
+examples above show that each condition can fail on inputs of the same
+size.
+
+## Exact sample points in practice {#sec-approx-practice}
+
+The implementation of @sec-cad-plane-maxima never compares decimals. A
+base point is a polynomial with an isolating
+interval (@def-isolating-interval); arithmetic happens in $\mathbb{Q}(\alpha)$,
+where equal numbers are recognised as equal; and every sign comes from
+a Tarski query (@lem-sign-at-root). The price is speed. Each sign
+determination runs a Sturm sequence, and in more variables the field
+generated by the coordinates of a sample point can have a large degree,
+which is why Collins represents it with a single generator
+[@collins1998quantifier, p. 99].
+
+A mixed approach keeps most of the speed. Compute with decimals, and
+check each decision against a proved bound: a root count against the
+separation bound, a sign against the error bound. Fall back to exact
+arithmetic only for the decisions that the bounds cannot settle, which
+are usually the genuinely degenerate ones, such as two curves crossing
+over a base point or a vertical tangent. Those are exactly the places
+where a decomposition carries its information.
+
+## Notes and further reading {#sec-approx-notes}
+
+Section 10.1 of @basu2006algorithms proves the root separation bound
+used here and other bounds on roots; [Chapter 10] also treats exact
+root isolation. @collins1998quantifier [Section 4] analyses the cost of
+exact computation with algebraic sample points. That roots move
+continuously with the coefficients is @thm-continuity-roots; how far
+they move depends on their multiplicity, as @exr-apb-double shows for a
+double root. The Lean file `lean/RealAlgebraBook/AppB.lean`
+proves @thm-numerical-cluster in any normed space, which covers real and
+complex approximations alike.
+
+## Exercises {#sec-approx-exercises}
+
+::: {#exr-apb-sqrt2}
+Compute the bound @eq-approx-sep for $x^2 - 2$ and compare it with the
+actual distance between its roots.
+:::
+
+::: {#exr-apb-tolerance}
+Suppose the roots of the squarefree polynomial
+$y^6 - 2y^4 + 3y^2 - 1$ are computed with error at most
+$\varepsilon = 10^{-30}$. Using the bound of about $1.5 \times 10^{-6}$
+from @sec-approx-separation, which tolerances $\tau$
+does @thm-numerical-cluster allow?
+:::
+
+::: {#exr-apb-double}
+Show that the roots of $y^2 - \eta$ are $\pm\sqrt\eta$, and find their
+distance when $\eta = 10^{-40}$. What does this mean for a tolerance of
+$10^{-20}$ when a double root is computed from coefficients with errors
+of size $10^{-40}$?
+:::
+
+::: {#exr-apb-resultant}
+Let $\alpha$ be the real root of $x^3 + x^2 - 1$. Show that
+$\pm\sqrt{1 - \alpha^2}$ are roots of
+$\operatorname{Res}_x(x^3 + x^2 - 1,\ x^2 + y^2 - 1) = y^6 - 2y^4 + 3y^2 - 1$
+by substituting $y^2 = 1 - \alpha^2$.
+:::
+
+::: {#exr-apb-sign}
+A program evaluates $q = 3x - 2$ at $x = \tfrac{1}{\sqrt 2}$ using an
+approximation $\tilde x$ with $|\tilde x - \tfrac{1}{\sqrt 2}| \le 10^{-10}$
+and gets $3\tilde x - 2 \approx 0.1213$. Prove that the sign of
+$q(\tfrac{1}{\sqrt2})$ is positive.
+:::
+
+::: {#exr-apb-imag}
+Explain why a non-real root $z$ of a polynomial $P$ with real
+coefficients satisfies $|\operatorname{Im} z| \ge \delta(P)/2$. Suppose
+every root of $P$ is computed with error at most $\varepsilon$, where
+$4\varepsilon < \delta(P)$. Deduce that a computed root approximates a
+real root exactly when its imaginary part is below $\tau'$ in absolute
+value, for any $\tau'$ with
+$\varepsilon < \tau' \le \delta(P)/2 - \varepsilon$.
 :::

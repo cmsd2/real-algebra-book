@@ -1,0 +1,252 @@
+/* Cylindrical algebraic decomposition of the plane, with exact
+   arithmetic. Chapter 9 of the book explains each part; the
+   chapter displays the sections between the [name] markers. */
+
+/* [signs] */
+/* Sign changes in a list of signs; zeros are skipped */
+changes(sg) := block([nz : delete(0, sg), n : 0],
+  for i thru length(nz) - 1 do
+    if nz[i] # nz[i + 1] then n : n + 1,
+  n)$
+
+/* Sturm sequence of f and g in v: f, g, then the negated
+   remainders */
+sturm(f, g, v) := block([s : [f, g], r],
+  if g = 0 then return([f]),
+  while hipow(last(s), v) > 0 do (
+    r : -remainder(s[length(s) - 1], last(s), v),
+    if r = 0 then return(),
+    s : endcons(r, s)),
+  s)$
+
+/* The field of the current base point: false for Q, or
+   [q, a, b] for Q(t), t the only root of q in (a, b) */
+fld : false$
+
+/* Sign of an element of the current field */
+fsign(c) := block([e : ratdisrep(rat(c))],
+  if freeof(t, e) then signum(e)
+  else taq(subst(u, t, fld[1]), subst(u, t, e), u,
+           fld[2], fld[3]))$
+
+/* Signs of a Sturm sequence s at v = c (c may be minf, inf) */
+sturm_signs(s, v, c) := map(lambda([h],
+    if c = inf then fsign(ratcoef(h, v, hipow(h, v)))
+    elseif c = minf then
+      (-1)^hipow(h, v)*fsign(ratcoef(h, v, hipow(h, v)))
+    else fsign(subst(v = c, h))), s)$
+
+/* Tarski query: the sign of g at the only root of f in
+   (a, b), where f(a) and f(b) are not zero */
+taq(f, g, v, a, b) := block([s : sturm(f, diff(f, v)*g, v)],
+  changes(sturm_signs(s, v, a))
+  - changes(sturm_signs(s, v, b)))$
+
+/* [isolate] */
+/* Number of distinct roots in (a, b] of the squarefree
+   polynomial whose Sturm sequence is s */
+count_roots(s, v, a, b) :=
+  changes(sturm_signs(s, v, a))
+  - changes(sturm_signs(s, v, b))$
+
+/* Isolating intervals, left to right, for the real roots
+   of a squarefree f in v; no end point is a root */
+isolate(f, v) := block([s, n, B : 1, todo, out : [], I, k, m],
+  s : sturm(f, diff(f, v), v),
+  n : count_roots(s, v, minf, inf),
+  while count_roots(s, v, -B, B) < n
+        or fsign(subst(v = B, f)) = 0 do B : 2*B,
+  todo : [[-B, B]],
+  while todo # [] do (
+    I : first(todo), todo : rest(todo),
+    k : count_roots(s, v, I[1], I[2]),
+    if k = 1 then out : endcons(I, out)
+    elseif k > 1 then (
+      m : (I[1] + I[2])/2,
+      while fsign(subst(v = m, f)) = 0 do m : (I[1] + m)/2,
+      todo : append([[I[1], m], [m, I[2]]], todo))),
+  out)$
+
+/* Is c below (above) the only root of the squarefree f in
+   the isolating interval I? */
+below(c, I, f) := is(c <= I[1] or (c < I[2]
+  and fsign(subst(y_ = c, f)) = fsign(subst(y_ = I[1], f))))$
+above(c, I, f) := is(c >= I[2] or (c > I[1]
+  and fsign(subst(y_ = c, f)) = fsign(subst(y_ = I[2], f))))$
+
+/* A rational strictly between the roots in I and J, with
+   the least denominator */
+between(I, J, f) := block([q : 1, c : false],
+  while c = false do (
+    for k from ceiling(I[1]*q) thru floor(J[2]*q) do
+      if c = false and above(k/q, I, f) and below(k/q, J, f)
+      then c : k/q,
+    q : q + 1),
+  c)$
+
+/* The cells of the line cut out by the roots of f in v, with
+   isolating intervals I: a list of [kind, sample], where kind
+   is k[1] for an open interval and k[2] for a point */
+line_cells(f, v, I, root, k) := block([n, g, c, out],
+  n : length(I),
+  if n = 0 then return([[k[1], 0]]),
+  g : subst(v = y_, f),
+  c : ceiling(I[1][2]),
+  while not below(c, I[1], g) do c : c - 1,
+  out : [[k[1], c]],
+  for i thru n do (
+    out : endcons([k[2], root(I[i])], out),
+    if i < n then out : endcons([k[1],
+      between(I[i], I[i + 1], g)], out)),
+  c : floor(I[n][1]),
+  while not above(c, I[n], g) do c : c + 1,
+  endcons([k[1], c], out))$
+
+/* [proj] */
+/* The irreducible factors of f that are not constants */
+irr(f) := block([g : factor(f), inflag : true],
+  if not mapatom(g) and op(g) = "-" then g : -g,
+  g : if not mapatom(g) and op(g) = "*" then args(g)
+      else [g],
+  g : map(lambda([h], if not mapatom(h) and op(h) = "^"
+                      then first(h) else h), g),
+  sublist(g, lambda([h], not constantp(h))))$
+
+/* The list ps without repeats, up to sign */
+nub(ps) := block([out : []],
+  for p in ps do
+    if not member(p, out) and not member(expand(-p), out)
+    then out : endcons(expand(p), out),
+  out)$
+
+/* The coefficients of f in y that are not zero */
+ycoeffs(f) := sublist(makelist(ratcoef(f, y, k), k, 0,
+                hipow(expand(f), y)), lambda([c], c # 0))$
+
+/* McCallum's projection of polynomials fs in x and y:
+   returns [basis, projection factors] */
+projection(fs) := block([fs1, B, P],
+  fs1 : nub(apply(append, map(irr, fs))),
+  B : sublist(fs1, lambda([p], not freeof(y, p))),
+  P : sublist(fs1, lambda([p], freeof(y, p))),
+  for f in B do (
+    P : append(P, ycoeffs(f)),
+    if hipow(f, y) > 1 then
+      P : endcons(poly_discriminant(f, y), P)),
+  for i thru length(B) do
+    for j from i + 1 thru length(B) do
+      P : endcons(resultant(B[i], B[j], y), P),
+  [B, nub(apply(append, map(irr, P)))])$
+
+/* [base] */
+/* Cells of the x-axis for the projection factors P. A point
+   is a rational, or [p, a, b]: the root of p in (a, b) */
+base_cells(P) := block([fld : false, F, I],
+  F : expand(apply("*", P)),
+  I : isolate(F, x),
+  line_cells(F, x, I, lambda([J], block([p],
+    p : first(sublist(P, lambda([q], count_roots(
+          sturm(q, diff(q, x), x), x, J[1], J[2]) = 1))),
+    if hipow(p, x) = 1 then rhs(first(solve(p, x)))
+    else [p, J[1], J[2]])), ["interval", "point"]))$
+
+/* [lift] */
+/* Make Q(alpha) the current field for the base point al and
+   return the value to put for x: t/c, where t = c*alpha is a
+   root of a monic polynomial with integer coefficients */
+enter(al) := block([p, c, d],
+  if not listp(al) then (fld : false, return(al)),
+  p : al[1], d : hipow(p, x), c : ratcoef(p, x, d),
+  tellrat(expand(c^(d - 1)*subst(x = t/c, p))),
+  fld : [expand(c^(d - 1)*subst(x = t/c, p)),
+         c*al[2], c*al[3]],
+  t/c)$
+
+leave() := (if fld # false then untellrat(t), fld : false)$
+
+/* The stack over the base point al for the basis B: a list
+   of [kind, sample, signs of the polynomials fs] */
+stack(B, fs, al) := block([algebraic : true, xv, H, I, cs],
+  xv : enter(al),
+  H : rat(apply("*", map(lambda([f], subst(x = xv, f)), B))),
+  H : quotient(H, gcd(H, diff(H, y)), y),
+  I : isolate(H, y),
+  cs : line_cells(H, y, I, lambda([J], [H, J[1], J[2]]),
+                  ["sector", "section"]),
+  cs : map(lambda([c], [c[1], c[2], map(lambda([f],
+      block([g : rat(subst(x = xv, f))],
+        if c[1] = "sector" then fsign(subst(y = c[2], g))
+        else taq(H, g, y, c[2][2], c[2][3]))), fs),
+      if c[1] = "sector" then c[2]
+      else show_root(H, rest(c[2]))]), cs),
+  leave(),
+  cs)$
+
+/* The root of H in the interval J for display: radicals
+   when it has degree at most 2 over Q, else a decimal */
+show_root(H, J) := block([q, a : J[1], b : J[2], m, sa],
+  if freeof(t, ratdisrep(H)) then (
+    q : first(sublist(irr(ratdisrep(H)), lambda([h],
+      count_roots(sturm(h, diff(h, y), y), y, a, b) = 1))),
+    if hipow(q, y) <= 2 then return(first(sublist(
+      map(rhs, solve(q, y)), lambda([r], a < r and r < b))))),
+  sa : fsign(subst(y = a, H)),
+  thru 40 do (
+    m : (a + b)/2,
+    if fsign(subst(y = m, H)) = sa then a : m else b : m),
+  float((a + b)/2))$
+
+/* [cad] */
+/* A CAD of the plane adapted to fs: a list of
+   [base cell, stack over it] */
+cad_plane(fs) := block([pr : projection(fs)],
+  map(lambda([c], [c, stack(pr[1], fs, c[2])]),
+      base_cells(pr[2])))$
+
+/* Number of cells in each stack */
+stack_sizes(D) := map(lambda([s], length(s[2])), D)$
+
+/* [show] */
+/* A real algebraic number as radicals when it has degree
+   at most 2, otherwise as a decimal */
+show_alg(al) := if not listp(al) then al
+  elseif hipow(al[1], x) = 2 then first(sublist(
+    map(rhs, solve(al[1], x)),
+    lambda([r], al[2] < r and r < al[3])))
+  else float(rhs(first(sublist(realroots(al[1], 1e-12),
+    lambda([r], al[2] < rhs(r) and rhs(r) < al[3])))))$
+
+/* One row per base cell: kind, sample point, stack size */
+base_table(D) := apply(matrix, map(lambda([s],
+  [s[1][1], show_alg(s[1][2]), length(s[2])]), D))$
+
+/* The stack over the i-th base cell: kind, y, signs */
+stack_table(D, i) := apply(matrix, map(lambda([c],
+  [c[1], c[4], c[3]]), D[i][2]))$
+
+/* [qe] */
+/* Base cells over which some (every) cell of the stack has
+   signs that pass the test ok */
+exists_y(D, ok) := sublist(D, lambda([s],
+  some(lambda([c], ok(c[3])), s[2])))$
+forall_y(D, ok) := sublist(D, lambda([s],
+  every(lambda([c], ok(c[3])), s[2])))$
+
+/* The base cells of D as [kind, sample point] */
+base_list(D) := map(lambda([s],
+  [s[1][1], show_alg(s[1][2])]), D)$
+
+/* Signs of the polynomials P in x at the base point al */
+base_signs(P, al) := block([algebraic : true, xv, out],
+  xv : enter(al),
+  out : map(lambda([p], fsign(subst(x = xv, p))), P),
+  leave(),
+  out)$
+
+/* One row per base cell: its sample point, the signs of the
+   projection factors P there, and whether some (q = exists)
+   or every (q = forall) cell above it passes the test ok */
+qe_table(D, P, ok, q) := apply(matrix, map(lambda([s], [
+  show_alg(s[1][2]), base_signs(P, s[1][2]),
+  if q = exists then some(lambda([c], ok(c[3])), s[2])
+  else every(lambda([c], ok(c[3])), s[2])]), D))$

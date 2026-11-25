@@ -1,0 +1,160 @@
+## Chapter 9 {#sec-solutions-9}
+
+```{python}
+#| include: false
+from checks.ch09 import mx as ch9_mx, projection as ch9_projection, stack_sizes as ch9_stack_sizes
+
+ch9_x, ch9_y = sp.symbols("x y", real=True)
+```
+
+**@exr-ch9-parabola.** The basis is $\{y^2 - x\}$. Its nonzero
+coefficients in $y$ are $1$ and $-x$, and its discriminant is $4x$, so
+$\operatorname{Proj} = \{x\}$ and the only base point is $0$. Over
+$(-\infty, 0)$ the polynomial $y^2 - a$ has no real root, over $\{0\}$ it
+has the root $0$, and over $(0, \infty)$ the two roots $\pm\sqrt a$. The
+stacks have $1$, $3$ and $5$ cells, $9$ in all.
+
+```{python}
+#| include: false
+ch9_b, ch9_p = ch9_projection([ch9_y**2 - ch9_x])
+check(ch9_p == {ch9_x}, "projection of y^2 - x")
+sym_equal(sp.discriminant(ch9_y**2 - ch9_x, ch9_y), 4 * ch9_x, "discriminant 4x")
+check(ch9_mx("stack_sizes(cad_plane([y^2 - x]))") == "[1,3,5]", "stacks 1, 3, 5 (Maxima)")
+check(ch9_stack_sizes([ch9_y**2 - ch9_x]) == [1, 3, 5], "stacks 1, 3, 5 (SymPy)")
+```
+
+**@exr-ch9-hyperbola.** The coefficients of $xy - 1$ in $y$ are $x$ and
+$-1$, and there is no discriminant since the degree in $y$ is $1$, so
+$\operatorname{Proj} = \{x\}$. Over $(-\infty, 0)$ and $(0, \infty)$
+there is one root, $y = 1/a$, and over $\{0\}$ none: the stacks have
+$3$, $1$ and $3$ cells, $7$ in all. Without the leading coefficient the
+projection would be empty and the whole axis would be one base cell $C$.
+If $\{xy - 1\}$ were delineable on $C$, there would be continuous
+functions $\xi_1 < \dots < \xi_k$ on $C$ whose values at each $a$ are the
+real roots of $ay - 1$. At $a = 1$ there is one root, so $k = 1$; at
+$a = 0$ there is none, so $k = 0$. This contradiction shows that
+$\{xy - 1\}$ is not delineable on $\mathbb{R}$.
+
+```{python}
+#| include: false
+check(ch9_projection([ch9_x * ch9_y - 1])[1] == {ch9_x}, "projection of xy - 1")
+check(ch9_mx("stack_sizes(cad_plane([x*y - 1]))") == "[3,1,3]", "stacks 3, 1, 3")
+check(sp.solve(ch9_x * ch9_y - 1, ch9_y) == [1 / ch9_x], "root 1/a")
+```
+
+**@exr-ch9-two-circles.** Write $f_2 = y^2 + x^2 - 2x$. The coefficients
+give $x - 1$, $x + 1$, $x$ and $x - 2$; the discriminants
+$-4(x^2 - 1)$ and $-4(x^2 - 2x)$ give nothing new; and since both are
+$y^2$ plus a polynomial in $x$,
+$\operatorname{Res}_y(f_1, f_2) = \big((x^2 - 1) - (x^2 - 2x)\big)^2 =
+(2x - 1)^2$. So $\operatorname{Proj} = \{x - 1, x + 1, x, x - 2,
+2x - 1\}$, with roots $-1, 0, \tfrac12, 1, 2$. Counting the crossings of
+the two circles over each of the $11$ base cells gives stacks of
+$1, 3, 5, 7, 9, 5, 9, 7, 5, 3, 1$ cells, $55$ in all. Over $\{\tfrac12\}$
+the circles meet at $y = \pm\tfrac{\sqrt3}{2}$, which is why that stack
+has only five cells.
+
+```{python}
+#| include: false
+ch9_f1 = ch9_x**2 + ch9_y**2 - 1
+ch9_f2 = (ch9_x - 1)**2 + ch9_y**2 - 1
+check(ch9_projection([ch9_f1, ch9_f2])[1] == {ch9_x - 1, ch9_x + 1, ch9_x, ch9_x - 2, 2 * ch9_x - 1},
+      "projection of two circles")
+sym_equal(sp.resultant(ch9_f1, ch9_f2, ch9_y), (2 * ch9_x - 1)**2, "resultant (2x - 1)^2")
+ch9_tc = [1, 3, 5, 7, 9, 5, 9, 7, 5, 3, 1]
+check(ch9_mx("stack_sizes(cad_plane([x^2 + y^2 - 1, (x - 1)^2 + y^2 - 1]))") == str(ch9_tc).replace(" ", ""),
+      "stack sizes for two circles (Maxima)")
+check(ch9_stack_sizes([ch9_f1, ch9_f2]) == ch9_tc and sum(ch9_tc) == 55, "stack sizes, 55 cells (SymPy)")
+check(sorted(sp.solve([ch9_f1, ch9_f2], [ch9_x, ch9_y])) ==
+      sorted([(sp.Rational(1, 2), -sp.sqrt(3) / 2), (sp.Rational(1, 2), sp.sqrt(3) / 2)]), "crossing points")
+```
+
+**@exr-ch9-odd.** A CAD has $m$ base points and so $2m + 1$ base cells.
+The stack over a base cell $C$ has $2k_C + 1$ cells, an odd number. The
+total is a sum of $2m + 1$ odd numbers. A sum of an odd number of odd
+numbers is odd, because each odd number is $1$ more than an even one,
+so the sum is an even number plus $2m + 1$.
+
+**@exr-ch9-arc.** Searching the $61$ cells for the signs $(0, 1)$ gives
+seven cells: the point $(-1, 0)$; both arcs of the circle over
+$(-1, -\tfrac{1}{\sqrt2})$; the point $(-\tfrac{1}{\sqrt2},
+\tfrac{1}{\sqrt2})$; the upper arc over $(-\tfrac{1}{\sqrt2}, 0)$; the
+point $(0, 1)$; and the upper arc over $(0, \tfrac{1}{\sqrt2})$. Their
+union is the open arc of the circle that runs anticlockwise from
+$(\tfrac{1}{\sqrt2}, \tfrac{1}{\sqrt2})$ to
+$(-\tfrac{1}{\sqrt2}, -\tfrac{1}{\sqrt2})$, the part of the circle
+above the line.
+
+```{python}
+#| include: false
+check(ch9_mx("map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [0, 1])))), D)",
+             setup="D : cad_plane([x^2 + y^2 - 1, y - x])$") == "[0,1,2,1,1,1,1,0,0,0,0]",
+      "seven cells with signs (0, 1)")
+# on the circle (cos t, sin t), y - x > 0 exactly for pi/4 < t < 5 pi/4
+ch9_t = sp.symbols("t", real=True)
+check(sp.solve_univariate_inequality(sp.sin(ch9_t) - sp.cos(ch9_t) > 0, ch9_t, relational=False,
+                                     domain=sp.Interval(0, 2 * sp.pi))
+      == sp.Interval.open(sp.pi / 4, 5 * sp.pi / 4), "the arc from angle pi/4 to 5pi/4")
+```
+
+**@exr-ch9-vanishing.** $f = x(y - 1)(y + 1)$, so $f(a, y)$ is the zero
+polynomial exactly when $a = 0$. The basis is $\{y - 1, y + 1\}$ and the
+factor $x$ goes into the projection by item 1. The coefficients of the
+basis are constants and $\operatorname{Res}_y(y - 1, y + 1) = 2$ is a
+constant, so $\operatorname{Proj} = \{x\}$. There are three base cells,
+and over each the basis has the two roots $\pm 1$, so each stack has
+five cells, $15$ in all. Over $\{0\}$, $f$ is zero on all five cells,
+which is sign-invariance with sign $0$.
+
+```{python}
+#| include: false
+ch9_fv = ch9_x * ch9_y**2 - ch9_x
+check(sp.factor(ch9_fv) == ch9_x * (ch9_y - 1) * (ch9_y + 1), "factorisation")
+check(ch9_projection([ch9_fv]) == ({ch9_y - 1, ch9_y + 1}, {ch9_x}), "basis and projection")
+check(sp.resultant(ch9_y - 1, ch9_y + 1, ch9_y) == 2, "constant resultant")
+check(ch9_mx("stack_sizes(cad_plane([x*y^2 - x]))") == "[5,5,5]", "three stacks of five cells")
+check(ch9_mx("map(lambda([c], c[3]), D[2][2])", setup="D : cad_plane([x*y^2 - x])$") == "[[0],[0],[0],[0],[0]]",
+      "f is zero on the stack over 0")
+```
+
+**@exr-ch9-field.** From $\alpha^3 + \alpha^2 = 1$,
+$\alpha(\alpha^2 + \alpha) = 1$, so $1/\alpha = \alpha^2 + \alpha$. For
+the second, Euclid's algorithm or a direct search for
+$(\alpha^2 + 1)(c_0 + c_1\alpha + c_2\alpha^2) = 1$ gives
+$$
+\frac{1}{\alpha^2 + 1} = \frac{3 + \alpha - \alpha^2}{5}.
+$$
+To check: $(\alpha^2 + 1)(3 + \alpha - \alpha^2) = 3 + \alpha + 2\alpha^2
++ \alpha^3 - \alpha^4$, and with $\alpha^3 = 1 - \alpha^2$ and
+$\alpha^4 = \alpha^2 + \alpha - 1$ this is $5$.
+
+```{python}
+#| include: false
+ch9_p = ch9_x**3 + ch9_x**2 - 1
+check(sp.rem(ch9_x * (ch9_x**2 + ch9_x) - 1, ch9_p, ch9_x) == 0, "1/alpha = alpha^2 + alpha")
+check(sp.rem(sp.expand((ch9_x**2 + 1) * (3 + ch9_x - ch9_x**2) - 5), ch9_p, ch9_x) == 0, "1/(alpha^2 + 1)")
+check(maxima("[rat(1/t), rat(1/(t^2 + 1))]", setup="tellrat(t^3 + t^2 - 1)$ algebraic : true$")
+      == "[t^2+t,-((t^2-t-3)/5)]", "Maxima agrees")
+```
+
+**@exr-ch9-sign.** With $p = 2x^2 - 1$ and $q = 3x - 2$, the Sturm
+sequence of $p$ and $p'q = 12x^2 - 8x$ is
+$$
+2x^2 - 1,\quad 12x^2 - 8x,\quad -\tfrac43 x + 1,\quad -\tfrac34 ,
+$$
+since $2x^2 - 1 = \tfrac16(12x^2 - 8x) + \tfrac43 x - 1$ and
+$12x^2 - 8x = (-9x - \tfrac34)(-\tfrac43 x + 1) + \tfrac34$. At $0$
+the signs are $-, 0, +, -$, with $2$ variations; at $1$ they are
+$+, +, -, -$, with $1$. By @lem-sign-at-root the sign of $q(\alpha)$ is
+$2 - 1 = 1$: $q(\tfrac{1}{\sqrt 2}) = \tfrac{3}{\sqrt 2} - 2 \approx 0.121$
+is positive.
+
+```{python}
+#| include: false
+ch9_s0, ch9_s1, ch9_s2, ch9_s3 = (2 * ch9_x**2 - 1, 12 * ch9_x**2 - 8 * ch9_x,
+                                  -sp.Rational(4, 3) * ch9_x + 1, -sp.Rational(3, 4))
+check(sp.rem(ch9_s0, ch9_s1, ch9_x) == -ch9_s2 and sp.rem(ch9_s1, ch9_s2, ch9_x) == -ch9_s3, "Sturm sequence")
+sym_equal(ch9_s1, (-9 * ch9_x - sp.Rational(3, 4)) * ch9_s2 + sp.Rational(3, 4), "second division")
+check(ch9_mx("taq(2*x^2 - 1, 3*x - 2, x, 0, 1)") == "1", "Tarski query gives 1 (Maxima)")
+check(3 / sp.sqrt(2) - 2 > 0 and abs(float(3 / sp.sqrt(2) - 2) - 0.121) < 5e-4, "q(1/sqrt 2) > 0")
+```

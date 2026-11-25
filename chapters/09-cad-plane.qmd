@@ -1,13 +1,935 @@
 # Cylindrical decomposition of the plane {#sec-cad-plane}
 
-::: {.callout-note}
-## Not yet written
+For polynomials in one variable, @sec-signs answered questions about
+their signs by cutting the line at their roots and testing one point
+from each piece. This chapter does the same in the plane. Now some pieces are
+arcs of curves or regions of the plane, and they are built in two stages: first the
+$x$-axis is cut at finitely many special values, then each vertical
+line over a piece is cut where it meets the curves. The special values
+are the real roots of a few polynomials in $x$ alone, the *projection*,
+built from the coefficients, discriminants and resultants
+of @sec-resultants.
 
-This chapter will cover:
+The condition under which the curves over a piece of the axis neither
+appear nor cross is delineability, which @sec-delineability supplied. The
+work here is to show that the projection forces that condition, to
+compute sample points exactly when they are irrational, and to carry
+the method out in Maxima on two examples. The result is a *cylindrical
+algebraic decomposition* of the plane, the object that @sec-cad-n
+builds in any number of variables and that @sec-quantifier-elimination
+uses to eliminate quantifiers.
 
-- the projection in two variables: coefficients, discriminants and resultants
-- proof that the projection makes the inputs delineable
-- base phase and lifting with algebraic sample points
-- worked examples: a circle and a line; a cusp and a circle
-- a Maxima implementation for two variables
+```{python}
+#| include: false
+import matplotlib.pyplot as plt
+import numpy as np
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.show import maxima_show
+from checks.ch09 import CAD_LOAD, mx, projection, show_mac, stack_sizes
+
+x, y = sp.symbols("x y", real=True)
+f_circ = x**2 + y**2 - 1
+f_line = y - x
+f_cusp = x**3 - y**2
+```
+
+## From the plane to the line {#sec-cad-plane-idea}
+
+Take the unit circle $x^2 + y^2 - 1 = 0$ and the line $y - x = 0$. Where
+is $y - x = 0$ and $x^2 + y^2 - 1 < 0$? The answer is the chord of the
+circle cut off by the line, but we want a procedure that finds it
+without a picture.
+
+Fix $x$ and look along the vertical line through $(x, 0)$. At
+$x = \tfrac12$ the circle meets it at $y = \pm\tfrac{\sqrt3}{2}$ and the
+line at $y = \tfrac12$. These three numbers cut the vertical line into
+three points and four open intervals, seven pieces in all, and on each
+piece both polynomials keep their signs by @thm-cells-sign-invariant.
+For $x$ a little larger or smaller nothing changes: the three crossing
+points move, but they stay in the same order. The count changes only
+at special values of $x$:
+
+- at $x = \pm 1$, where the circle has a vertical tangent and its two
+  crossings merge into one;
+- at $x = \pm \tfrac{1}{\sqrt2}$, where the line meets the circle and
+  two of the three crossings coincide.
+
+Beyond $|x| > 1$ the circle has no crossings at all. At
+$x = \tfrac{1}{\sqrt 2}$ the circle crossings are
+$\pm\tfrac{1}{\sqrt2}$ and the line crossing is $\tfrac{1}{\sqrt 2}$,
+so only two distinct points remain and the vertical line has five
+pieces.
+
+```{python}
+#| include: false
+check(sp.solve(f_circ.subs(x, sp.Rational(1, 2)), y) == [-sp.sqrt(3) / 2, sp.sqrt(3) / 2],
+      "circle crossings at x = 1/2")
+check(sp.solve(f_line.subs(x, sp.Rational(1, 2)), y) == [sp.Rational(1, 2)], "line crossing at x = 1/2")
+check(-sp.sqrt(3) / 2 < sp.Rational(1, 2) < sp.sqrt(3) / 2, "three distinct crossings, so seven pieces")
+a2 = 1 / sp.sqrt(2)
+check(set(sp.solve(f_circ.subs(x, a2), y)) == {-a2, a2}, "circle crossings at 1/sqrt 2")
+check(sp.solve(f_line.subs(x, a2), y) == [a2], "line crossing at 1/sqrt 2")
+check(len({-a2, a2} | {a2}) == 2, "two distinct crossings, so five pieces")
+check(sp.solve(f_circ.subs(x, 2), y) == [], "no circle crossings for |x| > 1")
+```
+
+```{python}
+#| label: fig-cad-circle-line
+#| fig-cap: "The circle $x^2 + y^2 = 1$ and the line $y = x$. Dashed lines mark the four special values $\\pm 1$, $\\pm 1/\\sqrt{2}$ and the value $0$ that the projection adds; the dots mark where the vertical line at $x = 1/2$ meets the curves."
+t = np.linspace(0, 2 * np.pi, 400)
+fig, ax = plt.subplots(figsize=(5, 4.2))
+ax.plot(np.cos(t), np.sin(t), color="#1f4e79", lw=1.6)
+ax.plot([-1.6, 1.6], [-1.6, 1.6], color="#b5452c", lw=1.6)
+for v in (-1, -1 / np.sqrt(2), 0, 1 / np.sqrt(2), 1):
+    ax.axvline(v, color="0.55", ls="--", lw=0.8)
+ax.plot([0.5] * 3, [-np.sqrt(3) / 2, 0.5, np.sqrt(3) / 2], "o", color="black", ms=4)
+ax.set_xlim(-1.6, 1.6)
+ax.set_ylim(-1.6, 1.6)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+The plan has three steps. First find a finite set of polynomials in $x$
+whose real roots include every special value. Then cut the $x$-axis at
+those roots, as in @def-cell-line. Finally, over each cell of the axis,
+cut each vertical line at the curves. The cells of the axis come
+from @sec-signs; the vertical structure over them comes
+from @sec-delineability. Recall from @def-section-sector and @def-stack that
+continuous functions $\xi_1 < \dots < \xi_k$ on a set $C$ define
+*sections* (their graphs) and *sectors* (the regions between consecutive
+graphs, with $\xi_0 = -\infty$ and $\xi_{k+1} = +\infty$), and that
+these $2k + 1$ sets form a *stack* over $C$ that fills the cylinder
+$C \times \mathbb{R}$. A finite set $\mathcal{F}$ of polynomials is
+*delineable* on $C$ (@def-delineable) when no $f(a, y)$ with
+$f \in \mathcal{F}$ and $a \in C$ is the zero polynomial and three
+counts are the same for every $a \in C$: the degree of each $f(a, y)$,
+the number of its distinct complex roots, and, for each pair $f \ne g$,
+the degree of $\gcd(f(a, y), g(a, y))$. Three facts
+from @sec-delineability do the rest. If $\mathcal{F}$ is delineable on a
+connected set $C$, such as an interval (@thm-proj-intervals-connected),
+then there are continuous functions $\xi_1 < \dots < \xi_k$ on $C$
+whose values at each $a$ are exactly the real roots of the members of
+$\mathcal{F}$ over $a$, each with a multiplicity that does not depend on
+$a$ (@thm-delineable-root-count); the sections and sectors of their stack
+are connected (@lem-del-stack-connected); and every member of
+$\mathcal{F}$ has one sign on each of them (@cor-del-sign-invariant).
+
+## The projection {#sec-cad-plane-projection}
+
+The special values of the example have algebraic descriptions. A
+vertical tangent of the circle is a repeated root of
+$y^2 + (x^2 - 1)$ in $y$, so it is a root of the discriminant
+$\operatorname{disc}_y(x^2 + y^2 - 1) = -4(x^2 - 1)$. A crossing of the
+circle and the line is a common root in $y$, so it is a root of the
+resultant
+$\operatorname{Res}_y(x^2 + y^2 - 1,\ y - x) = 2x^2 - 1$ (@def-discriminant, @def-resultant). A third kind of special value
+appears when a leading coefficient vanishes. For $f = xy - 1$ the
+vertical line at $x = a$ meets the hyperbola at $y = 1/a$ when
+$a \ne 0$ and nowhere when $a = 0$: the root runs off to infinity as
+$a$ approaches $0$, and nothing but the leading coefficient $x$ detects
+that.
+
+```{python}
+#| include: false
+sym_equal(sp.discriminant(f_circ, y), -4 * (x**2 - 1), "discriminant of the circle")
+sym_equal(sp.resultant(f_circ, f_line, y), 2 * x**2 - 1, "resultant of circle and line")
+hyp = x * y - 1
+check(sp.solve(hyp.subs(x, 2), y) == [sp.Rational(1, 2)], "xy - 1 has root 1/a at a = 2")
+check(sp.solve(hyp.subs(x, 0), y) == [], "xy - 1 has no root at a = 0")
+check(sp.Poly(hyp, y).LC() == x, "leading coefficient of xy - 1 is x")
+```
+
+The projection works with irreducible polynomials, so that each curve
+is counted once and two different curves share only finitely many
+points. A polynomial in $\mathbb{Q}[x, y]$ is *irreducible* if it is
+not constant and is not a product of two non-constant polynomials in
+$\mathbb{Q}[x, y]$. Every non-constant polynomial in $\mathbb{Q}[x, y]$
+is a nonzero constant times a product of irreducible polynomials,
+uniquely up to the order of the factors and nonzero constant multiples,
+as in one variable (@thm-unique-factorisation); Maxima's `factor`
+computes the factorisation. The proof for several variables is
+in @mishra1993algorithmic [Section 6.5].
+
+::: {#def-projection-plane}
+## Projection in the plane
+
+Let $\mathcal{F}$ be a finite set of nonzero polynomials in
+$\mathbb{Q}[x, y]$, with $y$ the main variable. Its *basis*
+$\mathcal{B}$ is the set of irreducible factors of the members of
+$\mathcal{F}$ that have positive degree in $y$, one from each class of
+constant multiples. The *projection* $\operatorname{Proj}(\mathcal{F})$
+is the set of polynomials in $\mathbb{Q}[x]$ consisting of
+
+1. every irreducible factor of a member of $\mathcal{F}$ that does not
+   involve $y$;
+2. every nonzero coefficient, as a polynomial in $y$, of every
+   $f \in \mathcal{B}$;
+3. $\operatorname{disc}_y(f)$ for every $f \in \mathcal{B}$ with
+   $\deg_y f \ge 2$;
+4. $\operatorname{Res}_y(f, g)$ for every pair of distinct
+   $f, g \in \mathcal{B}$.
+
+In practice we keep only the irreducible factors of these polynomials,
+since they have the same real roots.
+:::
+
+The members of the basis have positive degree in $y$, and none has a
+repeated factor or a factor in common with another. After each member
+is multiplied by a rational number so that its coefficients become
+integers with no common factor, the basis is a *squarefree basis* in
+the sense of McCallum [@mccallum1998improved, p. 244], which @sec-cad-n
+recalls. Items 2 to 4 are McCallum's projection of the basis; item 1
+keeps the factors of the inputs that the basis leaves out.
+
+::: {#exm-cad-plane-projection-circle}
+For $\mathcal{F} = \{x^2 + y^2 - 1,\ y - x\}$ both polynomials are
+irreducible, so $\mathcal{B} = \mathcal{F}$. The nonzero coefficients
+are $1$ and $x^2 - 1$ for the circle and $1$ and $-x$ for the line; the
+discriminant of the circle is $-4(x^2 - 1)$ and the resultant is
+$2x^2 - 1$. Keeping irreducible factors,
+$$
+\operatorname{Proj}(\mathcal{F}) = \{x - 1,\ x + 1,\ x,\ 2x^2 - 1\}.
+$$
+The factor $x$ comes from the constant coefficient of $y - x$. It marks
+no special value of the picture, and it costs a few extra cells but no
+errors: by the second part of @thm-cells-sign-invariant, extra points on
+the axis do no harm. The function `projection`
+of @sec-cad-plane-maxima returns the basis and the projection factors:
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD, "projection([x^2 + y^2 - 1, y - x])")
+```
+:::
+
+```{python}
+#| include: false
+b1, p1 = projection([f_circ, f_line])
+check(b1 == {f_circ, y - x}, "basis of circle and line")
+check(p1 == {x - 1, x + 1, x, 2 * x**2 - 1}, "projection of circle and line (SymPy)")
+check(mx("projection([x^2 + y^2 - 1, y - x])") == "[[y^2+x^2-1,y-x],[x-1,x+1,x,2*x^2-1]]",
+      "projection of circle and line (Maxima)")
+check(sp.Poly(f_line, y).all_coeffs() == [1, -x], "coefficients of y - x")
+check(sp.Poly(f_circ, y).all_coeffs() == [1, 0, x**2 - 1], "coefficients of the circle")
+```
+
+Two facts about irreducible polynomials make the projection work. The
+first concerns a single vertical line.
+
+::: {#lem-cad-plane-no-vanishing}
+Let $f \in \mathbb{Q}[x, y]$ be irreducible with $\deg_y f \ge 1$. Then
+for every complex number $a$, the polynomial $f(a, y)$ is not the zero
+polynomial.
+:::
+
+::: {.proof}
+Write $f = c_d(x)\,y^d + \dots + c_1(x)\,y + c_0(x)$ and let $g$ be the
+monic greatest common divisor in $\mathbb{Q}[x]$ of the nonzero
+coefficients $c_i$ (@def-gcd-poly). Then $g$ divides $f$ in
+$\mathbb{Q}[x, y]$. Since $f$ is irreducible and has positive degree in
+$y$ while $g$ does not involve $y$, $g$ is not a non-constant factor of
+$f$, so $g = 1$. Bézout's identity (@thm-bezout-poly), applied
+repeatedly, gives polynomials $u_i \in \mathbb{Q}[x]$ with
+$\sum_i u_i c_i = 1$: for two coefficients this is the theorem itself,
+and for more we use
+$\gcd(c_0, \dots, c_{j}) = \gcd(\gcd(c_0, \dots, c_{j-1}), c_j)$ one
+coefficient at a time. Putting $x = a$ gives
+$\sum_i u_i(a)\,c_i(a) = 1$, so some $c_i(a)$ is not zero.
+:::
+
+The irreducibility matters. The polynomial $x y - x = x(y - 1)$ is not
+irreducible, and $f(0, y)$ is the zero polynomial: the whole vertical
+line $x = 0$ lies in its zero set. The projection deals with such a
+polynomial by splitting it: the factor $x$ goes into
+$\operatorname{Proj}(\mathcal{F})$ by item 1, and the factor $y - 1$
+into the basis.
+
+The second fact says that the discriminants and resultants of the
+projection are not the zero polynomial, so they have finitely many
+roots. Its proof treats $x$ as part of the coefficients. Write
+$\mathbb{Q}(x)$ for the field of *rational functions* $u/v$ with
+$u, v \in \mathbb{Q}[x]$ and $v \ne 0$, added and multiplied like
+fractions; a polynomial in $\mathbb{Q}[x, y] = \mathbb{Q}[x][y]$ is then
+also a polynomial in $y$ over the field $\mathbb{Q}(x)$, and the results
+of @sec-polynomials and @sec-resultants for polynomials over a field
+apply to it. Dividing in $\mathbb{Q}(x)[y]$ allows more than dividing
+in $\mathbb{Q}[x][y]$: $y - x$ divides $xy - x^2$ in both, while $x$
+divides $y$ in $\mathbb{Q}(x)[y]$, with quotient $y/x$, but not in
+$\mathbb{Q}[x][y]$. *Gauss's lemma* says that for an irreducible
+divisor of positive degree in $y$ the two notions agree: if
+$h \in \mathbb{Q}[x][y]$ has positive degree in $y$, is irreducible in
+$\mathbb{Q}[x, y]$, and divides $f \in \mathbb{Q}[x][y]$ in
+$\mathbb{Q}(x)[y]$, then $h$ already divides $f$ in $\mathbb{Q}[x][y]$.
+A proof is in @mishra1993algorithmic [Section 6.5, in the proof of
+Lemma 6.5.1].
+
+```{python}
+#| include: false
+check(sp.expand((y - x) * x) == x * y - x**2, "y - x divides xy - x^2 in Q[x][y]")
+QX = sp.QQ.frac_field(x)
+q_gl, r_gl = sp.div(sp.Poly(y, y, domain=QX), sp.Poly(x, y, domain=QX))
+check(r_gl.is_zero and q_gl == sp.Poly(y / x, y, domain=QX), "x divides y in Q(x)[y], quotient y/x")
+check(sp.div(y, x, y, x)[1] != 0, "x does not divide y in Q[x][y]")
+```
+
+::: {#lem-cad-plane-nonzero}
+Let $f$ and $g$ be irreducible polynomials in $\mathbb{Q}[x, y]$ of
+positive degree in $y$ that are not constant multiples of each other.
+Then $\operatorname{Res}_y(f, g)$ is not the zero polynomial, and if
+$\deg_y f \ge 2$ then $\operatorname{disc}_y(f)$ is not the zero
+polynomial.
+:::
+
+::: {.proof}
+Regard $f$ and $g$ as polynomials in $y$ over the field
+$\mathbb{Q}(x)$. Suppose
+$\operatorname{Res}_y(f, g) = 0$. By @thm-common-factor, applied over
+$\mathbb{Q}(x)$, $f$ and $g$ have a common factor of positive degree in
+$\mathbb{Q}(x)[y]$, and so a common factor $h$ that is irreducible in
+$\mathbb{Q}(x)[y]$. Multiplying $h$ by a suitable element of
+$\mathbb{Q}(x)$, we may take its coefficients to be polynomials in $x$
+with no common factor. Then $h$ is irreducible in $\mathbb{Q}[x, y]$: a
+factorisation $h = h_1 h_2$ there would have one factor of degree $0$
+in $y$, a polynomial in $x$ dividing every coefficient of $h$, hence a
+constant. Gauss's lemma now says that $h$ divides $f$ in
+$\mathbb{Q}[x, y]$. Since $f$ is irreducible and $\deg_y h \ge 1$, $h$
+is a constant multiple of $f$; in the same way it is a constant
+multiple of $g$. Then $f$ and $g$ are constant multiples of each other,
+which we excluded.
+
+For the discriminant, @def-discriminant expresses
+$\operatorname{disc}_y(f)$ as a nonzero constant times
+$\operatorname{Res}_y(f, \partial f/\partial y)$ divided by the leading
+coefficient of $f$. If it were zero, the argument above would give a
+common factor of $f$ and $\partial f / \partial y$ that is a constant
+multiple of $f$. But $\partial f/\partial y$ is not zero and has smaller
+degree in $y$ than $f$, so $f$ does not divide it.
+:::
+
+## Delineability over the cells of the line {#sec-cad-plane-delineable}
+
+We can now prove that the projection detects every special value. The
+statement is a two-variable form of a theorem of McCallum
+[@mccallum1998improved, Theorem 1, p. 245], which @sec-cad-n quotes in
+full; in two variables the proof needs only the results
+of @sec-resultants and @sec-delineability.
+
+::: {#thm-projection-plane}
+## The projection suffices in the plane
+
+Let $\mathcal{F}$ be a finite set of nonzero polynomials in
+$\mathbb{Q}[x, y]$, with basis $\mathcal{B}$ and projection
+$\operatorname{Proj}(\mathcal{F})$, and let $C$ be a cell of the
+decomposition of the $x$-axis by the real roots of the members of
+$\operatorname{Proj}(\mathcal{F})$. Then:
+
+1. for every $a \in C$ and $f \in \mathcal{B}$, $f(a, y)$ is not the zero
+   polynomial;
+2. there are continuous functions $\xi_1 < \dots < \xi_k$ on $C$, with
+   $k \ge 0$, such that for every $a \in C$ the real roots of
+   $\prod_{f \in \mathcal{B}} f(a, y)$ are exactly
+   $\xi_1(a), \dots, \xi_k(a)$;
+3. for each $i$ and each $f \in \mathcal{B}$, either
+   $f(a, \xi_i(a)) = 0$ for every $a \in C$ or
+   $f(a, \xi_i(a)) \ne 0$ for every $a \in C$.
+
+In other words, $\mathcal{B}$ is delineable on $C$.
+:::
+
+::: {.proof}
+Part 1 is @lem-cad-plane-no-vanishing. We show that $\mathcal{B}$ is
+delineable on $C$ in the sense of @def-delineable;
+then @thm-delineable-root-count, applied to the connected set $C$, gives
+functions $\xi_1 < \dots < \xi_k$ as in part 2, and the constant
+multiplicities it provides give part 3. If $C$ is a point there is
+nothing more to show, since the three counts of @def-delineable are
+taken at a single point.
+
+Now let $C$ be an open interval. It contains no root of any member of
+$\operatorname{Proj}(\mathcal{F})$, so no polynomial whose irreducible
+factors lie in $\operatorname{Proj}(\mathcal{F})$ vanishes on $C$.
+
+*Degrees.* Let $f \in \mathcal{B}$ have degree $d \ge 1$ in $y$ and
+leading coefficient $c_d(x)$. Since $c_d$ is a nonzero coefficient,
+$c_d(a) \ne 0$ for $a \in C$, so $f(a, y)$ has degree $d$ for every
+$a \in C$.
+
+*Distinct roots.* If $d = 1$, $f(a, y)$ has exactly one complex root. If
+$d \ge 2$, $\operatorname{disc}_y(f)$ is not the zero polynomial
+by @lem-cad-plane-nonzero, so its value at $a$ is not zero. Because
+$c_d(a) \ne 0$, the degrees of $f$ and $\partial f / \partial y$ do not
+drop at $a$, and @thm-resultant-specialisation shows that this value is
+the discriminant of $f(a, y)$; @thm-discriminant-repeated then says that
+$f(a, y)$ has $d$ distinct complex roots. Either way the number of
+distinct complex roots is $d$ throughout $C$.
+
+*Common roots.* Let $f \ne g$ in $\mathcal{B}$.
+By @lem-cad-plane-nonzero, $\operatorname{Res}_y(f, g)$ is not the zero
+polynomial, so it is nonzero at each $a \in C$; the leading coefficients
+are nonzero too, so by @thm-resultant-specialisation
+and @thm-common-factor the polynomials $f(a, y)$ and $g(a, y)$ have no common
+root, and their greatest common divisor has degree $0$ throughout $C$.
+
+So all three counts are constant on $C$, and $\mathcal{B}$ is
+delineable there.
+:::
+
+The proof used only the leading coefficients from item 2
+of @def-projection-plane. The other coefficients matter in more variables,
+where a polynomial can vanish identically over a whole curve of
+points (@sec-cad-n); in the plane they only add points to the axis.
+
+A stack is useful only if the polynomials keep their signs on its
+cells. Over a point cell, @thm-sign-between-roots does this on each
+vertical interval. Over an interval cell a sector is a region of the
+plane, and @cor-del-sign-invariant does it: the sections and sectors are
+connected (@lem-del-stack-connected), and a polynomial with no zero on a
+connected set has one sign there (@cor-proj-sign-connected).
+
+## Cylindrical algebraic decompositions {#sec-cad-plane-cad}
+
+For the circle and the line of @fig-cad-circle-line, the five real
+roots of the projection in @exm-cad-plane-projection-circle cut the
+$x$-axis into eleven cells, and over each cell the
+curves cut the vertical lines into a stack. The stacks together cover
+the plane. The next definition names this structure; the word
+*cylindrical* refers to the stacks, which fill the cylinders
+$C \times \mathbb{R}$ over the cells $C$ of the axis, and *algebraic*
+to the requirement that every piece be a semi-algebraic set.
+
+::: {#def-cad}
+## Cylindrical algebraic decomposition of the plane
+
+A *cylindrical algebraic decomposition* (CAD) of $\mathbb{R}^2$
+consists of
+
+1. a decomposition of the $x$-axis by finitely many real algebraic
+   numbers $r_1 < \dots < r_m$ (@def-cell-line), whose cells are the
+   *base cells*, and
+2. for each base cell $C$, continuous functions
+   $\xi_{C,1} < \dots < \xi_{C,k_C}$ on $C$, defining a stack over $C$,
+
+such that every section and sector of every stack, which we call a
+*cell* of the CAD, is a semi-algebraic set (@def-semialgebraic). A CAD
+is *sign-invariant* for a finite set $\mathcal{F}$ of polynomials in $x$
+and $y$ if each $f \in \mathcal{F}$ has constant sign on each cell, as
+in @def-sign-invariant.
+:::
+
+The cells do not overlap and their union is the plane: the base cells
+partition the axis, and each stack partitions the cylinder over its
+base cell. A CAD with $m$ base points has $2m + 1$ base cells, and the
+stack over a base cell $C$ has $2k_C + 1$ cells, so the decomposition
+has $\sum_C (2k_C + 1)$ cells.
+
+The cells our construction produces are semi-algebraic because each one
+is defined by a formula (@def-formula) with quantifiers. For example,
+the section of the second smallest root of $g$ over an interval
+$(r, r')$ is defined by
+$$
+r < x < r' \;\wedge\; g(x, y) = 0 \;\wedge\; (\exists z)\big(z < y \wedge g(x, z) = 0\big)
+\;\wedge\; (\forall z)(\forall w)\big(z < w < y \wedge g(x, z) = 0 \Rightarrow g(x, w) \ne 0\big),
+$$
+which says that $y$ is a root of $g(x, \cdot)$, that some root lies
+below it, and that no two roots do; here $\Phi \Rightarrow \Psi$
+abbreviates $\neg\Phi \vee \Psi$. The Tarski–Seidenberg
+theorem (@thm-tarski-seidenberg) says that every set defined by a formula is
+semi-algebraic. The book proves that theorem in @sec-quantifier-elimination
+with the cylindrical decompositions of @sec-cad-n, which extend those
+of this chapter, so the order of the argument needs care. The proof there (@thm-qe-cad
+and @cor-qe-tarski-seidenberg) uses only two properties of the
+decompositions: they are cylindrical, and the polynomials keep one sign
+on each cell. It never uses that the cells are semi-algebraic, which is
+the only point at which this chapter and @sec-cad-n appeal to the
+theorem. The argument is therefore not circular, and the proof
+in @sec-quantifier-elimination also describes the cells by sign
+conditions alone, once derivatives are added to the projection.
+
+```{python}
+#| include: false
+# The formula for the second root, tested for g = (x^2 + y^2 - 1)(y - x) at x = 1/2,
+# where the roots in y are -sqrt(3)/2 < 1/2 < sqrt(3)/2 and the second is 1/2.
+g_sec = sp.expand(f_circ * f_line).subs(x, sp.Rational(1, 2))
+roots_sec = sorted(sp.solve(g_sec, y), key=float)
+check(roots_sec == [-sp.sqrt(3) / 2, sp.Rational(1, 2), sp.sqrt(3) / 2], "roots at x = 1/2")
+for yv in roots_sec + [sp.Rational(k, 4) for k in range(-5, 6)]:
+    is_root = g_sec.subs(y, yv) == 0
+    some_below = any(r < yv for r in roots_sec)
+    no_two_below = not any(r1 < r2 < yv for r1 in roots_sec for r2 in roots_sec)
+    check((is_root and some_below and no_two_below) == (yv == roots_sec[1]),
+          f"second-root formula at y = {yv}")
+```
+
+The algorithm has three phases.
+
+- **Projection.** Factor the inputs, form the basis $\mathcal{B}$ and
+  compute $\operatorname{Proj}(\mathcal{F})$.
+- **Base phase.** Isolate the real roots of the members of
+  $\operatorname{Proj}(\mathcal{F})$ (@thm-root-isolation), sort them
+  and choose a sample point in each base cell: each root itself, and a
+  rational number in each open interval.
+- **Lifting.** Over the sample point $a$ of each base cell, isolate the
+  real roots of $\prod_{f \in \mathcal{B}} f(a, y)$ and choose a sample
+  point in each cell of the vertical line $x = a$ in the same way. The
+  pair $(a, b)$ is the sample point $\mathbf{s}_C$ of the corresponding
+  cell $C$ of the plane. Record the sign of every $f \in \mathcal{F}$ at
+  it.
+
+::: {#thm-cad-plane}
+## CAD of the plane
+
+Let $\mathcal{F}$ be a finite set of nonzero polynomials in
+$\mathbb{Q}[x, y]$. The three phases produce a CAD of $\mathbb{R}^2$
+that is sign-invariant for $\mathcal{F}$, with one sample point in each
+cell. The signs recorded at the sample point of a cell are the signs of
+the members of $\mathcal{F}$ at every point of that cell.
+:::
+
+::: {.proof}
+The base cells form the decomposition of the axis by the real roots of
+$\operatorname{Proj}(\mathcal{F})$, which are real algebraic numbers.
+By @thm-projection-plane, over each base cell $C$ there are continuous
+functions $\xi_1 < \dots < \xi_k$ whose values at $a$ are the real roots
+of $\prod_{f\in\mathcal{B}} f(a, y)$, given by @thm-delineable-root-count. These
+functions define the stack over $C$, and the lifting phase finds its
+cells: at the sample point $a$ the roots of the product are
+$\xi_1(a) < \dots < \xi_k(a)$, in order, so the $i$-th root found and the
+$i$-th interval between roots lie in the $i$-th section and sector. The
+cells are semi-algebraic, as explained before the theorem.
+
+Since $\mathcal{B}$ is delineable on the connected set $C$ and the
+$\xi_i$ are the functions of @thm-delineable-root-count, each
+$f \in \mathcal{B}$ is sign-invariant on every cell of the stack
+by @cor-del-sign-invariant. A factor $p$ of an input that does not involve $y$
+lies in $\operatorname{Proj}(\mathcal{F})$, so it has constant sign on
+the base cell $C$ (@thm-cells-sign-invariant) and therefore on the whole
+cylinder $C \times \mathbb{R}$. Each $f \in \mathcal{F}$ is a nonzero
+constant times a product of powers of members of $\mathcal{B}$ and of
+such factors $p$. The sign of a product is the product of the signs, so
+$f$ is sign-invariant on each cell, and its sign at the sample point is
+its sign on the whole cell.
+:::
+
+The proof shows why the sample points must be exact. The lifting phase
+needs the number of distinct real roots of $\prod_f f(a, y)$ and their
+order. If two roots coincide and a numerical method reports them as two
+nearby numbers, the stack gains a section that does not exist, and a
+sign recorded there can be wrong. The next section shows how to compute
+exactly when $a$ is irrational, and @sec-exact-approximate examines when
+decimals are safe.
+
+## Computing with algebraic sample points {#sec-cad-plane-algebraic}
+
+Over a base cell that is an open interval, the sample point $a$ is
+rational, $f(a, y)$ has rational coefficients, and the tools
+of @sec-counting-roots apply directly. Over a base point the sample point
+is a root $\alpha$ of the projection, often irrational. Let $p$ be its
+minimal polynomial (@def-minimal-polynomial) and $d = \deg p$. Then
+$f(\alpha, y)$ has coefficients in
+$$
+\mathbb{Q}(\alpha) = \{\, c_0 + c_1\alpha + \dots + c_{d-1}\alpha^{d-1} :
+c_i \in \mathbb{Q} \,\}.
+$$
+Every polynomial expression in $\alpha$ reduces to this form, by
+dividing by $p$ and keeping the remainder, since $p(\alpha) = 0$. Every
+nonzero element $q(\alpha)$ has an inverse in the same form: $p$ is
+irreducible and does not divide $q$, so $\gcd(p, q) = 1$, and Bézout's
+identity $u p + v q = 1$ (@thm-bezout-poly) gives $v(\alpha)\,q(\alpha) = 1$.
+So $\mathbb{Q}(\alpha)$ is a field, and Euclid's algorithm and Sturm
+sequences work in
+$\mathbb{Q}(\alpha)[y]$ exactly as in $\mathbb{Q}[y]$.
+
+::: {#exm-cad-plane-field}
+Let $\alpha \approx 0.7549$ be the real root of $p = x^3 + x^2 - 1$,
+which is irreducible because a factorisation of a cubic would have a
+linear factor, hence a rational root, and the only candidates $\pm 1$
+are not roots. From $\alpha^3 + \alpha^2 = 1$ we get
+$\alpha^2(\alpha + 1) = 1$, so $1/(1 + \alpha) = \alpha^2$, and
+$$
+\alpha^4 = \alpha \cdot \alpha^3 = \alpha(1 - \alpha^2) = \alpha - \alpha^3
+         = \alpha - (1 - \alpha^2) = \alpha^2 + \alpha - 1 .
+$$
+Maxima does this reduction once it is told the minimal polynomial with
+`tellrat` and the flag `algebraic` is set; here it calls the number `t`.
+
+```{python}
+#| echo: false
+maxima_show("tellrat(t^3 + t^2 - 1)$\nalgebraic : true$",
+            "[rat(t^4), rat(1/(1 + t))]")
+```
+:::
+
+```{python}
+#| include: false
+pa = x**3 + x**2 - 1
+alpha = sp.CRootOf(pa, 0)
+check(sp.real_roots(sp.Poly(pa, x)) == [alpha], "one real root")
+check(abs(float(alpha) - 0.7549) < 5e-5, "alpha is about 0.7549")
+check(pa.subs(x, 1) != 0 and pa.subs(x, -1) != 0, "no rational root, so irreducible")
+check(sp.Poly(pa, x).is_irreducible, "x^3 + x^2 - 1 is irreducible")
+check(sp.rem(x**2 * (x + 1) - 1, pa, x) == 0, "alpha^2 (alpha + 1) = 1")
+check(sp.rem(x**4 - (x**2 + x - 1), pa, x) == 0, "alpha^4 = alpha^2 + alpha - 1")
+check(maxima("[rat(t^4), rat(1/(1 + t))]", setup="tellrat(t^3 + t^2 - 1)$ algebraic : true$")
+      == "[t^2+t-1,t^2]", "Maxima reduces t^4 and 1/(1 + t)")
+```
+
+Exact arithmetic leaves one question: the sign of an element
+$c = q(\alpha)$ of $\mathbb{Q}(\alpha)$, where $q$ is a polynomial of
+degree less than $d$. Decimals cannot answer it when $c = 0$,
+and @sec-counting-roots answers it without decimals: if the interval
+$(u, v)$ isolates $\alpha$ as a root of $p$ in the sense
+of @def-isolating-interval, then @lem-sign-at-root gives the sign of $q(\alpha)$ from the sign variations
+of the Sturm sequence of $p$ and $p'q$ at $u$ and $v$. Every sign the
+algorithm needs is of this kind: the sign of a Sturm sequence entry at a
+rational point, of a leading coefficient, or of an input polynomial at a
+sample point.
+
+Exactness matters in the second example of @sec-cad-plane-examples. At
+$x = \alpha$ the circle $f_1 = x^2 + y^2 - 1$ and the cusp
+$f_2 = x^3 - y^2$ give
+$$
+f_1(\alpha, y) = y^2 + \alpha^2 - 1, \qquad
+f_2(\alpha, y) = \alpha^3 - y^2 = -f_1(\alpha, y),
+$$
+because $f_1(\alpha, y) + f_2(\alpha, y) = \alpha^3 + \alpha^2 - 1 = 0$.
+The two curves cross the vertical line at the same two points, and the
+stack has five cells, not nine. In $\mathbb{Q}(\alpha)$ this is an
+identity; with decimals it is two lists of roots that agree to the
+working precision, which proves nothing.
+
+```{python}
+#| include: false
+check(sp.rem(sp.expand((y**2 + x**2 - 1) + (x**3 - y**2)), pa, x) == 0,
+      "f1(alpha, y) + f2(alpha, y) = 0")
+```
+
+When $\alpha$ has degree $2$ there is a shortcut: then
+$\alpha = (u + \sqrt{w})/v$ with rational $u, v, w$, and Maxima's
+arithmetic with square roots is exact. The implementation below uses
+this only to display such numbers; all its decisions go through
+$\mathbb{Q}(\alpha)$ and @lem-sign-at-root.
+
+## A Maxima implementation {#sec-cad-plane-maxima}
+
+The file `checks/cad_plane.mac` in the book's repository carries out
+the three phases with exact arithmetic. This section shows the parts
+that compute the decomposition; the rest of the file only arranges
+results as tables (`base_table`, `stack_table` and,
+in @sec-quantifier-elimination, `qe_table`), and the examples that follow
+load it. The first part counts sign changes,
+builds Sturm sequences (@def-sturm-sequence) and computes the sign of a
+field element. The global variable `fld` holds the current field: `false`
+for $\mathbb{Q}$, or a list `[q, a, b]` for $\mathbb{Q}(t)$, where $t$
+is the only root of the polynomial $q$ in $(a, b)$. The function `taq`
+is @lem-sign-at-root, and `fsign` uses it, in a fresh variable `u`, for
+elements that involve $t$. At $\pm\infty$ the entries of a Sturm
+sequence take the signs of their leading coefficients, changed by the
+parity of the degree at $-\infty$.
+
+```{python}
+#| echo: false
+show_mac("signs")
+```
+
+The second part isolates roots (@thm-root-isolation). It doubles a
+bound $B$ until $(-B, B]$ holds every root, then bisects until each
+interval holds one; a midpoint that is a root is moved towards the left
+end. The function `line_cells` then lists the cells of the line with
+their sample points: the largest integer below the smallest root, the
+smallest integer above the largest, and between two roots the rational
+number with the least denominator, which `between` finds. The functions
+`below` and `above` decide whether a rational $c$ lies below or above a
+root from the sign of $f$ at $c$ and at the ends of the isolating
+interval, which is safe because a squarefree polynomial changes sign at
+each of its real roots.
+
+```{python}
+#| echo: false
+show_mac("isolate")
+```
+
+The third part is @def-projection-plane. The function `irr` lists
+irreducible factors, `nub` removes repeats, `ycoeffs` lists the nonzero
+coefficients in $y$, and `projection` returns the basis and the
+irreducible factors of the projection.
+
+```{python}
+#| echo: false
+show_mac("proj")
+```
+
+The base phase isolates the roots of the product of the projection
+factors, which is squarefree because the factors are distinct and
+irreducible, and records each irrational root as its minimal polynomial
+with an isolating interval.
+
+```{python}
+#| echo: false
+show_mac("base")
+```
+
+Lifting over a base point $\alpha$ with minimal polynomial
+$p = c x^d + \dots$ needs `tellrat`, which accepts only monic
+polynomials with integer coefficients. The number $t = c\alpha$ is a root
+of the monic polynomial $c^{d-1} p(t/c)$, so the function `enter`
+announces that polynomial and puts $x = t/c$; `leave` withdraws it
+when the stack is finished. The stack is built from
+the squarefree part of $\prod_{f\in\mathcal{B}} f(\alpha, y)$, computed
+with a greatest common divisor in $\mathbb{Q}(t)[y]$ as
+in @thm-squarefree-part. The sign of an input at a section is a Tarski
+query in $\mathbb{Q}(t)[y]$, and at a sector it is the sign of an
+element of $\mathbb{Q}(t)$. The function `show_root` only prepares
+numbers for display.
+
+```{python}
+#| echo: false
+show_mac("lift")
+```
+
+Finally `cad_plane` runs the three phases. Each cell of the result is a
+list `[kind, sample, signs, shown]`, grouped by base cell.
+
+```{python}
+#| echo: false
+show_mac("cad")
+```
+
+## Two worked examples {#sec-cad-plane-examples}
+
+::: {#exm-circle-line}
+## A circle and a line
+
+Let $\mathcal{F} = \{f_1, f_2\}$ with $f_1 = x^2 + y^2 - 1$ and
+$f_2 = y - x$. By @exm-cad-plane-projection-circle the projection
+factors are $x - 1$, $x + 1$, $x$ and $2x^2 - 1$, whose real roots
+$-1 < -\tfrac{1}{\sqrt2} < 0 < \tfrac{1}{\sqrt2} < 1$ cut the axis into
+$11$ base cells. For each base cell the table below lists its kind, its
+sample point and the number of cells in the stack over it.
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nD : cad_plane([x^2 + y^2 - 1, y - x])$",
+            "base_table(D)")
+```
+
+The stacks have $3, 5, 7, 5, 7, 7, 7, 5, 7, 5, 3$ cells, $61$ in all.
+Over the base cell $(0, \tfrac{1}{\sqrt2})$, with sample point
+$\tfrac12$, the stack has seven cells. Each row gives the kind of cell,
+its $y$-coordinate at the sample point and the signs of $f_1$ and $f_2$:
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nD : cad_plane([x^2 + y^2 - 1, y - x])$",
+            "stack_table(D, 7)")
+```
+
+Over the base point $\tfrac{1}{\sqrt2}$ the line passes through a
+crossing of the circle, and the stack has five cells; the section at
+$y = \tfrac{1}{\sqrt 2}$ has signs $0, 0$.
+
+The chord is the set where $f_2 = 0$ and $f_1 < 0$. Searching the
+$61$ cells for the signs $(-1, 0)$ finds three, the sections of the line
+over the base cells $(-\tfrac{1}{\sqrt2}, 0)$, $\{0\}$ and
+$(0, \tfrac{1}{\sqrt2})$. Their union is
+$\{(x, x) : -\tfrac{1}{\sqrt2} < x < \tfrac{1}{\sqrt2}\}$, the open chord.
+:::
+
+```{python}
+#| include: false
+cl_sizes = [3, 5, 7, 5, 7, 7, 7, 5, 7, 5, 3]
+D_CL = "D : cad_plane([x^2 + y^2 - 1, y - x])$"
+check(mx("stack_sizes(D)", setup=D_CL) == str(cl_sizes).replace(" ", ""),
+      "stack sizes for circle and line (Maxima)")
+check(stack_sizes([f_circ, f_line]) == cl_sizes, "stack sizes for circle and line (SymPy, mpmath)")
+check(sum(cl_sizes) == 61 and len(cl_sizes) == 11, "61 cells over 11 base cells")
+check(sorted(sp.solve((x - 1) * (x + 1) * x * (2 * x**2 - 1), x), key=float)
+      == [-1, -1 / sp.sqrt(2), 0, 1 / sp.sqrt(2), 1], "the five base points")
+check(mx("map(second, base_list(D))", setup=D_CL)
+      == "[-2,-1,-(3/4),-(1/sqrt(2)),-(1/2),0,1/2,1/sqrt(2),3/4,1,2]", "base sample points")
+check(mx("stack_table(D, 7)", setup=D_CL)
+      == 'matrix(["sector",-1,[1,-1]],["section",-(sqrt(3)/2),[0,-1]],["sector",0,[-1,-1]],'
+         '["section",1/2,[-1,0]],["sector",2/3,[-1,1]],["section",sqrt(3)/2,[0,1]],'
+         '["sector",1,[1,1]])', "stack over the sample point 1/2")
+check(mx("stack_table(D, 8)", setup=D_CL)
+      == 'matrix(["sector",-1,[1,-1]],["section",-(1/sqrt(2)),[0,-1]],["sector",0,[-1,-1]],'
+         '["section",1/sqrt(2),[0,0]],["sector",1,[1,1]])', "stack over 1/sqrt 2")
+check(mx("map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [-1, 0])))), D)", setup=D_CL)
+      == "[0,0,0,0,1,1,1,0,0,0,0]", "the chord: one cell over each of the three middle base cells")
+check(mx("map(first, base_list(D))", setup=D_CL)
+      == '["interval","point","interval","point","interval","point","interval","point",'
+         '"interval","point","interval"]', "kinds of the base cells")
+# SymPy: on the line y = x the circle is negative exactly for 2x^2 < 1
+check(sp.solve_univariate_inequality(f_circ.subs(y, x) < 0, x, relational=False)
+      == sp.Interval.open(-1 / sp.sqrt(2), 1 / sp.sqrt(2)), "the open chord")
+```
+
+The next example is Example 2.1 of @jirstrand1995cylindrical, which
+presents the same computation in tables.
+
+::: {#exm-cusp-circle}
+## A cusp and a circle
+
+Let $f_1 = x^2 + y^2 - 1$ and $f_2 = x^3 - y^2$, whose zero set is a
+cuspidal cubic: the two branches $y = \pm x^{3/2}$ for $x \ge 0$, which
+meet at the origin. Both are irreducible. The coefficients in $y$ give
+the factors $x - 1$, $x + 1$ (from $x^2 - 1$) and $x$ (from $x^3$); the
+discriminants are $-4(x^2 - 1)$ and $4x^3$; and
+$$
+\operatorname{Res}_y(f_1, f_2) = (x^3 + x^2 - 1)^2 .
+$$
+So $\operatorname{Proj}(\mathcal{F}) = \{x - 1, x + 1, x, x^3 + x^2 - 1\}$,
+with real roots $-1 < 0 < \alpha < 1$, where $\alpha \approx 0.7549$ is
+the real root of $x^3 + x^2 - 1$ from @exm-cad-plane-field. There are
+nine base cells.
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nD : cad_plane([x^2 + y^2 - 1, x^3 - y^2])$",
+            "base_table(D)")
+```
+
+The number of points where a vertical line over each base cell meets
+the two curves is $0, 1, 2, 3, 4, 2, 4, 3, 2$, as in Table 1
+of @jirstrand1995cylindrical, so the stacks have
+$1, 3, 5, 7, 9, 5, 9, 7, 5$ cells, $51$ in all. Over the base point
+$\alpha$ the two curves meet at
+$y = \pm\sqrt{1 - \alpha^2} \approx \pm 0.6559$, and the stack has the
+five cells shown here, with the signs of $f_1$ and $f_2$:
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nD : cad_plane([x^2 + y^2 - 1, x^3 - y^2])$",
+            "stack_table(D, 6)")
+```
+
+The set where $f_1 < 0$ and $f_2 = 0$ is made of the cells with signs
+$(-1, 0)$: the origin, which is the single such cell over the base point
+$0$, and the two branches of the cusp over the base cell $(0, \alpha)$.
+No other stack contains such a cell. So the solution set is the part of
+the cusp with $0 \le x < \alpha$, three cells in all, which is the
+answer that @jirstrand1995cylindrical [eq. (2)] reads off the same
+decomposition.
+:::
+
+```{python}
+#| include: false
+cc_sizes = [1, 3, 5, 7, 9, 5, 9, 7, 5]
+D_CC = "D : cad_plane([x^2 + y^2 - 1, x^3 - y^2])$"
+b2, p2 = projection([f_circ, f_cusp])
+check(p2 == {x - 1, x + 1, x, x**3 + x**2 - 1}, "projection of cusp and circle (SymPy)")
+check(mx("projection([x^2 + y^2 - 1, x^3 - y^2])")
+      == "[[y^2+x^2-1,y^2-x^3],[x-1,x+1,x,x^3+x^2-1]]", "projection of cusp and circle (Maxima)")
+sym_equal(sp.resultant(f_circ, f_cusp, y), (x**3 + x**2 - 1)**2, "resultant of circle and cusp")
+sym_equal(sp.discriminant(f_cusp, y), 4 * x**3, "discriminant of the cusp")
+check(sp.Poly(f_cusp, y).all_coeffs() == [-1, 0, x**3], "coefficients of the cusp")
+check(mx("stack_sizes(D)", setup=D_CC) == str(cc_sizes).replace(" ", ""),
+      "stack sizes for cusp and circle (Maxima)")
+check(stack_sizes([f_circ, f_cusp]) == cc_sizes, "stack sizes for cusp and circle (SymPy, mpmath)")
+check([(s - 1) // 2 for s in cc_sizes] == [0, 1, 2, 3, 4, 2, 4, 3, 2], "crossing counts, Jirstrand Table 1")
+check(sum(cc_sizes) == 51 and len(cc_sizes) == 9, "51 cells over nine base cells")
+check(abs(float(sp.sqrt(1 - alpha**2)) - 0.6559) < 5e-5, "the crossing height at alpha")
+check(mx("stack_table(D, 6)", setup=D_CC)
+      == 'matrix(["sector",-1,[1,-1]],["section",-0.655865618097323,[0,0]],["sector",0,[-1,1]],'
+         '["section",0.655865618097323,[0,0]],["sector",1,[1,-1]])', "stack over alpha")
+check(mx("map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [-1, 0])))), D)", setup=D_CC)
+      == "[0,0,0,1,2,0,0,0,0]", "f1 < 0, f2 = 0: one cell over 0, two over (0, alpha)")
+check(mx("base_list(D)[4]", setup=D_CC) == '["point",0]', "the fourth base cell is the point 0")
+check(mx("base_list(D)[5]", setup=D_CC) == '["interval",1/2]', "the fifth base cell is (0, alpha)")
+# SymPy: on the cusp, x^2 + y^2 - 1 = x^2 + x^3 - 1 < 0 exactly for x < alpha
+check(sp.real_roots(sp.Poly(pa, x)) == [alpha] and sp.LC(pa, x) > 0 and pa.subs(x, 0) < 0,
+      "x^3 + x^2 - 1 < 0 exactly for x < alpha")
+```
+
+```{python}
+#| label: fig-cad-cusp
+#| fig-cap: "The circle $x^2 + y^2 = 1$ and the cusp $y^2 = x^3$, with the base points $-1$, $0$, $\\alpha$ and $1$. The solution set of $f_1 < 0$, $f_2 = 0$ is the thick part of the cusp."
+fig, ax = plt.subplots(figsize=(5, 4.2))
+ax.plot(np.cos(t), np.sin(t), color="#1f4e79", lw=1.6)
+u = np.linspace(0, 1.3, 300)
+ax.plot(u, u**1.5, color="#b5452c", lw=1.2)
+ax.plot(u, -u**1.5, color="#b5452c", lw=1.2)
+al = float(alpha)
+w = np.linspace(0, al, 200)
+ax.plot(w, w**1.5, color="#b5452c", lw=3.2)
+ax.plot(w, -w**1.5, color="#b5452c", lw=3.2)
+for v in (-1, 0, al, 1):
+    ax.axvline(v, color="0.55", ls="--", lw=0.8)
+ax.set_xlim(-1.4, 1.4)
+ax.set_ylim(-1.4, 1.4)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+## Notes and further reading {#sec-cad-plane-notes}
+
+Cylindrical algebraic decomposition was introduced by Collins
+[@collins1975quantifier], who observed that in two variables the leading coefficients,
+discriminants and resultants of a squarefree basis suffice
+[@mccallum1998improved, p. 242]; McCallum's chapter in the collection
+edited by @caviness1998quantifier extends this to any number of
+variables under a condition quoted in @sec-cad-n. The report
+of @jirstrand1995cylindrical is a short introduction with the cusp example
+and further examples in the plane, and @basu2006algorithms [Section 5.1]
+gives the general construction with full proofs. The arithmetic in
+$\mathbb{Q}(\alpha)$ and the representation of real algebraic numbers by
+isolating intervals follow @sec-algebraic-numbers; Collins's algorithm
+works in the same way, with one algebraic number generating the field
+of the coordinates of each sample point [@collins1998quantifier, p. 99].
+
+The Lean file `lean/RealAlgebraBook/Ch09.lean` proves against Mathlib
+the heart of @lem-cad-plane-no-vanishing (a polynomial in $y$ whose
+coefficients have no common factor does not vanish identically at any
+real $a$) and the odd number of cells of @exr-ch9-odd.
+
+## Exercises {#sec-cad-plane-exercises}
+
+::: {#exr-ch9-parabola}
+Compute the projection of $\{y^2 - x\}$ and the number of cells in each
+stack of the resulting CAD. How many cells are there in all?
+:::
+
+::: {#exr-ch9-hyperbola}
+For $\mathcal{F} = \{xy - 1\}$, compute $\operatorname{Proj}(\mathcal{F})$
+and the number of cells in each stack. Then show that if the leading
+coefficient were left out of the projection, the $x$-axis would be a
+single base cell over which $\mathcal{F}$ is not delineable.
+:::
+
+::: {#exr-ch9-two-circles}
+Let $f_1 = x^2 + y^2 - 1$ and $f_2 = (x - 1)^2 + y^2 - 1$. Compute
+$\operatorname{Proj}(\{f_1, f_2\})$, its real roots, and the number of
+cells in each stack.
+:::
+
+::: {#exr-ch9-odd}
+Prove that every CAD of $\mathbb{R}^2$ has an odd number of cells.
+:::
+
+::: {#exr-ch9-arc}
+In the CAD of @exm-circle-line, list the cells on which $f_1 = 0$ and
+$f_2 > 0$, and describe their union.
+:::
+
+::: {#exr-ch9-vanishing}
+Let $f = x y^2 - x$. Find every real $a$ for which $f(a, y)$ is the zero
+polynomial, and explain how the basis and projection
+of @def-projection-plane handle $f$. How many cells does the CAD for
+$\{f\}$ have?
+:::
+
+::: {#exr-ch9-field}
+Let $\alpha$ be the real root of $x^3 + x^2 - 1$. Write $1/\alpha$ and
+$1/(\alpha^2 + 1)$ in the form $c_0 + c_1\alpha + c_2\alpha^2$ with
+rational $c_i$.
+:::
+
+::: {#exr-ch9-sign}
+Let $\alpha = \tfrac{1}{\sqrt 2}$, the root of $2x^2 - 1$ in $(0, 1)$.
+Use @lem-sign-at-root with the interval $(0, 1)$ to find the sign of
+$q(\alpha)$ for $q = 3x - 2$.
 :::

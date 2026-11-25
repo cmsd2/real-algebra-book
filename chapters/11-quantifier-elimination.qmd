@@ -1,13 +1,686 @@
 # Quantifier elimination {#sec-quantifier-elimination}
 
-::: {.callout-note}
-## Not yet written
+A question such as "for which $x$ is there a $y$ with $x^2 + y^2 < 1$
+and $y > x$?" contains a quantifier, "there is a $y$", and asks for the
+condition on $x$ that it hides. The answer, $-1 < x < \tfrac{1}{\sqrt2}$,
+is a formula without quantifiers. *Quantifier elimination* turns every
+formula about real numbers into an equivalent one without quantifiers,
+and a *sentence*, a formula with no free variables at all, into "true"
+or "false".
 
-This chapter will cover:
+Cylindrical algebraic decomposition does this. A sign-invariant CAD
+makes every formula built from its polynomials true on a whole cell or
+false on it, and the cylindrical structure turns "there is a $y$" into
+"some cell of the stack" and "for all $y$" into "every cell of the
+stack". What remains is to write the union of the true cells of the
+lower space as a formula, which needs a little more than the projection
+supplies. The construction proves the Tarski–Seidenberg theorem
+that @sec-projection stated (@thm-tarski-seidenberg). The chapter ends
+with Kahan's problem about an ellipse inside a circle. The full problem
+has four parameters and lies beyond the plane CAD of this book, which
+decides one slice of it, with the axes and the height of the centre
+fixed.
 
-- formulas, sentences and truth-invariant decompositions
-- deciding sentences by sample points
-- eliminating quantifiers: building a quantifier-free formula
-- a proof of the Tarski-Seidenberg theorem
-- worked examples from geometry
+```{python}
+#| include: false
+import matplotlib.pyplot as plt
+import numpy as np
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.show import maxima_show
+from checks.ch09 import CAD_LOAD, mx, projection
+
+x, y, c = sp.symbols("x y c", real=True)
+f_circ = x**2 + y**2 - 1
+f_line = y - x
+```
+
+## Formulas and truth-invariance {#sec-qe-formulas}
+
+Recall from @def-formula that a formula is built from sign conditions on
+polynomials with "and", "or", "not" and the quantifiers $\exists$ and
+$\forall$, and that its *free variables* are those not bound by a
+quantifier. A formula is in *prenex form* if all its quantifiers come
+first:
+$$
+(Q_{k+1} x_{k+1}) \cdots (Q_n x_n)\; \Psi(x_1, \dots, x_n),
+$$ {#eq-qe-prenex}
+with each $Q_i$ one of $\exists$, $\forall$ and $\Psi$ quantifier-free.
+Every formula is equivalent to one in prenex form, obtained by renaming
+bound variables and moving the quantifiers outwards
+[@basu2006algorithms, p. 59]; for example
+$(\exists y)\, f > 0 \wedge \neg(\forall z)\, g \ge 0$ becomes
+$(\exists y)(\exists z)\,(f > 0 \wedge g < 0)$. From now on formulas are
+in prenex form, with the free variables $x_1, \dots, x_k$ first. Two
+formulas with the same free variables are *equivalent* if they are true
+at the same points.
+
+::: {#def-truth-invariant}
+## Truth-invariant
+
+A formula $\Phi$ with free variables $x_1, \dots, x_k$ is
+*truth-invariant* on a set $S \subseteq \mathbb{R}^k$ if it is true at
+every point of $S$ or false at every point of $S$. A decomposition of
+$\mathbb{R}^k$ is truth-invariant for $\Phi$ if $\Phi$ is
+truth-invariant on each of its cells.
+:::
+
+A quantifier-free formula is truth-invariant wherever its polynomials
+are sign-invariant, because its truth at a point depends only on their
+signs there. Quantifiers keep truth-invariance in a cylindrical
+decomposition, one variable at a time. This is Theorem 7
+of @collins1998quantifier [p. 102].
+
+::: {#lem-qe-truth-invariant}
+Let $\mathcal{D}$ be a cylindrical decomposition of $\mathbb{R}^k$,
+$k \ge 2$, inducing $\mathcal{D}'$ on $\mathbb{R}^{k-1}$, and let
+$\Phi(x_1, \dots, x_k)$ be a formula that is truth-invariant for
+$\mathcal{D}$. Then $(\exists x_k)\Phi$ and $(\forall x_k)\Phi$ are
+truth-invariant for $\mathcal{D}'$. On a cell $C$ of $\mathcal{D}'$,
+$(\exists x_k)\Phi$ is true if and only if $\Phi$ is true on some cell
+of the stack over $C$, and $(\forall x_k)\Phi$ is true if and only if
+$\Phi$ is true on every cell of the stack over $C$.
+:::
+
+::: {.proof}
+Let $C$ be a cell of $\mathcal{D}'$ and $\mathbf{a} \in C$. The stack
+over $C$ covers the cylinder $C \times \mathbb{R}$, and every cell $S$ of
+the stack meets the vertical line over $\mathbf{a}$: a section at
+$(\mathbf{a}, \xi_i(\mathbf{a}))$, a sector in an interval. So
+$(\exists x_k)\Phi$ is true at $\mathbf{a}$ if and only if $\Phi$ is
+true at some point $(\mathbf{a}, b)$; that point lies in some cell $S$ of
+the stack, and by truth-invariance $\Phi$ is then true on all of $S$.
+Conversely, if $\Phi$ is true on a cell $S$ of the stack, it is true at
+the point where $S$ meets the line over $\mathbf{a}$. Hence
+$(\exists x_k)\Phi$ is true at $\mathbf{a}$ exactly when $\Phi$ is true
+on some cell of the stack over $C$, a condition that does not depend on
+$\mathbf{a}$. The same argument with "every" for "some" gives the
+statement for $(\forall x_k)\Phi$.
+:::
+
+```{python}
+#| include: false
+# The prenex example: (exists y) f > 0 and not (forall z) g >= 0 holds exactly when
+# (exists y)(exists z)(f > 0 and g < 0), checked on a grid for f = x - y, g = z - x.
+pts = [sp.Rational(k, 2) for k in range(-4, 5)]
+lhs = [any(xx - yy > 0 for yy in pts) and not all(zz - xx >= 0 for zz in pts) for xx in pts]
+rhs = [any(xx - yy > 0 and zz - xx < 0 for yy in pts for zz in pts) for xx in pts]
+check(lhs == rhs, "prenex form example agrees on a grid")
+```
+
+## Deciding sentences {#sec-qe-decide}
+
+For a sentence, @lem-qe-truth-invariant reduces the question to finitely
+many sample points, just as @thm-decide-one-variable did in one
+variable. A *cylindrical sample* for a cylindrical decomposition of
+$\mathbb{R}^n$ is a choice of sample point $\mathbf{s}_S$ in every cell
+$S$ such that the sample point of a cell over $C$ extends the sample
+point of $C$: $\pi(\mathbf{s}_S) = \mathbf{s}_C$. The lifting phase
+of @sec-cad-plane produces exactly this.
+
+::: {#thm-decide-sentence}
+## Deciding a sentence by sample points
+
+Let $\Phi = (Q_1 x_1) \cdots (Q_n x_n)\, \Psi(x_1, \dots, x_n)$ be a
+sentence, with $\Psi$ quantifier-free and built from sign conditions on
+the polynomials of a finite set $\mathcal{F}$. Let $\mathcal{D}$ be a
+cylindrical decomposition of $\mathbb{R}^n$ that is sign-invariant for
+$\mathcal{F}$, with a cylindrical sample. Give each cell $S$ of
+$\mathcal{D}$ the value $v(S)$ of $\Psi$ at $\mathbf{s}_S$; and, going
+down, give each cell $C$ of the decomposition induced on
+$\mathbb{R}^{k-1}$ the value $v(C)$ that is the "or" of the values on
+the stack over $C$ if $Q_k = \exists$, and their "and" if
+$Q_k = \forall$. Then $\Phi$ is true if and only if the value on
+$\mathbb{R}^0$, the "or" or "and" over the cells of the line, is true.
+In particular, a sentence with only existential quantifiers is true if
+and only if $\Psi$ holds at some sample point, and one with only
+universal quantifiers if and only if $\Psi$ holds at every sample point.
+:::
+
+::: {.proof}
+Write $\Phi_k = (Q_{k+1} x_{k+1}) \cdots (Q_n x_n) \Psi$, a formula in
+$x_1, \dots, x_k$. We show by downward induction on $k$ that $\Phi_k$ is
+truth-invariant on each cell $C$ of the decomposition induced on
+$\mathbb{R}^k$ and that its truth value there is $v(C)$. For $k = n$,
+$\Phi_n = \Psi$ is truth-invariant because $\mathcal{F}$ is
+sign-invariant, and its value is its value at the sample point. The
+step from $k$ to $k - 1$ is @lem-qe-truth-invariant. For the last step,
+from the line to $\Phi_0 = \Phi$, a cell of the line meets
+$\mathbb{R}$ in itself, and $(\exists x_1)\Phi_1$ is true if and only if
+$\Phi_1$ is true on some cell of the line, $(\forall x_1)\Phi_1$ if and
+only if on every cell.
+:::
+
+The chosen sample points are all the algorithm ever evaluates; the rest
+of each cell is covered by sign-invariance.
+
+::: {#exm-qe-decide-cusp}
+Use the CAD of @exm-cusp-circle, with $f_1 = x^2 + y^2 - 1$ and
+$f_2 = x^3 - y^2$. The sentence
+$(\exists x)(\exists y)(f_1 < 0 \wedge f_2 = 0)$ is true, since three of
+the $51$ cells have the signs $(-1, 0)$. The sentence
+$(\forall x)(\exists y)(f_1 < 0 \wedge y - x > 0)$, read on the CAD
+of @exm-circle-line, is false: over the base cell $(1, \infty)$, with sample
+point $2$, no cell has $f_1 < 0$. A sentence can be decided only from a
+CAD that is sign-invariant for its own polynomials. To decide
+$(\exists x)(\exists y)(f_1 = 0 \wedge f_2 = 0 \wedge x < \tfrac34)$,
+which asks whether the circle meets the cusp to the left of
+$x = \tfrac34$, we add $4x - 3$ to $\mathcal{F}$. The new CAD has $69$
+cells, and none of them has the signs $(0, 0, -1)$, so the sentence is
+false: the curves meet only at $x = \alpha \approx 0.7549$, and
+$\alpha > \tfrac34$ because $\alpha^3 + \alpha^2 - 1$ is $0$ while
+$x^3 + x^2 - 1$ is negative at $\tfrac34$ and increasing for $x > 0$.
+:::
+
+```{python}
+#| include: false
+D_CC = "D : cad_plane([x^2 + y^2 - 1, x^3 - y^2])$"
+check(mx("apply(\"+\", map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [-1, 0])))), D))",
+         setup=D_CC) == "3", "three cells with signs (-1, 0)")
+D_CL = "D : cad_plane([x^2 + y^2 - 1, y - x])$"
+check(mx("map(second, base_list(forall_y(D, lambda([s], is(s[1] >= 0)))))", setup=D_CL)
+      == "[-2,-1,1,2]", "no cell with f1 < 0 over the cells with samples -2, -1, 1, 2")
+check(mx("last(base_list(D))", setup=D_CL) == '["interval",2]', "the last base cell has sample 2")
+D3 = "D : cad_plane([x^2 + y^2 - 1, x^3 - y^2, 4*x - 3])$"
+check(mx("apply(\"+\", stack_sizes(D))", setup=D3) == "69", "69 cells with 4x - 3 added")
+check(mx("apply(\"+\", map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [0, 0, -1])))), D))",
+         setup=D3) == "0", "no cell with signs (0, 0, -1)")
+pa = x**3 + x**2 - 1
+check(pa.subs(x, sp.Rational(3, 4)) == sp.Rational(-1, 64), "p(3/4) = -1/64 < 0")
+check(sp.diff(pa, x).subs(x, 0) == 0 and all(sp.diff(pa, x).subs(x, t) > 0 for t in (sp.Rational(1, 10), 1, 10)),
+      "p' = 3x^2 + 2x > 0 for x > 0")
+check(sp.CRootOf(pa, 0) > sp.Rational(3, 4), "alpha > 3/4")
+```
+
+## Eliminating quantifiers {#sec-qe-eliminate}
+
+When the formula has free variables, @lem-qe-truth-invariant applied
+$n - k$ times shows that the formula @eq-qe-prenex is truth-invariant on
+the cells of the decomposition induced on $\mathbb{R}^k$, so the set
+where it holds is a union of cells, found by testing sample points. The
+remaining task is to write that union as a quantifier-free formula.
+
+::: {#exm-qe-disc-line}
+## A disc and a half-plane
+
+For which $x$ is there a $y$ with $x^2 + y^2 < 1$ and $y > x$? The CAD
+of @exm-circle-line is sign-invariant for both polynomials. For each
+base cell the listing gives its sample point, the signs there of the
+projection factors $x - 1$, $x + 1$, $x$, $2x^2 - 1$, and whether some
+cell of the stack has $f_1 < 0$ and $f_2 > 0$:
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nfs : [x^2 + y^2 - 1, y - x]$\nP : projection(fs)[2]$",
+            "qe_table(cad_plane(fs), P,\n  lambda([s], is(s[1] < 0 and s[2] > 0)),\n  exists)")
+```
+
+The formula is true on the five base cells from $(-1, -\tfrac{1}{\sqrt2})$
+to $(0, \tfrac{1}{\sqrt2})$, whose union is
+$(-1, \tfrac{1}{\sqrt2})$. Their sign vectors differ from those of the
+six false cells, so the disjunction of the true sign conditions is an
+equivalent quantifier-free formula, and it simplifies to
+$$
+x + 1 > 0 \;\wedge\; \big(x \le 0 \,\vee\, 2x^2 - 1 < 0\big).
+$$
+The answer agrees with a direct argument: the $y$ with $y > x$ and
+$x^2 + y^2 < 1$ form the interval $(x, \infty) \cap
+(-\sqrt{1 - x^2}, \sqrt{1 - x^2})$ when $|x| < 1$, which is nonempty
+exactly when $x < \sqrt{1 - x^2}$.
+:::
+
+```{python}
+#| include: false
+QE1 = "fs : [x^2 + y^2 - 1, y - x]$ P : projection(fs)[2]$ T : qe_table(cad_plane(fs), P, lambda([s], is(s[1] < 0 and s[2] > 0)), exists)$"
+check(mx("T", setup=QE1)
+      == "matrix([-2,[-1,-1,-1,1],false],[-1,[-1,0,-1,1],false],[-(3/4),[-1,1,-1,1],true],"
+         "[-(1/sqrt(2)),[-1,1,-1,0],true],[-(1/2),[-1,1,-1,-1],true],[0,[-1,1,0,-1],true],"
+         "[1/2,[-1,1,1,-1],true],[1/sqrt(2),[-1,1,1,0],false],[3/4,[-1,1,1,1],false],"
+         "[1,[0,1,1,1],false],[2,[1,1,1,1],false])", "QE table for the disc and the half-plane")
+sigs = [((-1, -1, -1, 1), False), ((-1, 0, -1, 1), False), ((-1, 1, -1, 1), True), ((-1, 1, -1, 0), True),
+        ((-1, 1, -1, -1), True), ((-1, 1, 0, -1), True), ((-1, 1, 1, -1), True), ((-1, 1, 1, 0), False),
+        ((-1, 1, 1, 1), False), ((0, 1, 1, 1), False), ((1, 1, 1, 1), False)]
+check(not ({s for s, t in sigs if t} & {s for s, t in sigs if not t}), "true and false signatures differ")
+# the simplified formula agrees with the true signatures: x + 1 > 0 and (x <= 0 or 2x^2 - 1 < 0)
+check(all((s[1] > 0 and (s[2] <= 0 or s[3] < 0)) == t for s, t in sigs), "simplified formula")
+ans1 = sp.Interval.open(-1, 1 / sp.sqrt(2))
+check(sp.solve_univariate_inequality(x + 1 > 0, x, relational=False).intersect(
+      sp.solve_univariate_inequality(x <= 0, x, relational=False).union(
+      sp.solve_univariate_inequality(2 * x**2 - 1 < 0, x, relational=False))) == ans1,
+      "the formula defines (-1, 1/sqrt 2)")
+# direct argument: for -1 < x <= 0, x < sqrt(1 - x^2) always; for 0 < x < 1 it means 2x^2 < 1
+check(sp.solve_univariate_inequality(2 * x**2 < 1, x, relational=False).intersect(sp.Interval.open(0, 1))
+      == sp.Interval.open(0, 1 / sp.sqrt(2)), "for 0 < x < 1: x < sqrt(1 - x^2) iff x < 1/sqrt 2")
+check(all((t < sp.sqrt(1 - t**2)) == (t < 1 / sp.sqrt(2)) for t in [sp.Rational(k, 10) for k in range(-9, 10)]),
+      "x < sqrt(1 - x^2) iff x < 1/sqrt 2 on a grid in (-1, 1)")
+```
+
+The method of the example, taking the disjunction of the sign
+conditions on the projection factors that hold on the true cells, is
+Hong's construction of *solution formulas*
+[@hong1998simple, Theorem 1, p. 204]. A solution formula for $\Phi$ is a
+quantifier-free formula equivalent to it, and the list of signs of the
+projection factors on a cell is the cell's *signature*. Each signature
+states a conjunction of sign conditions, and Hong's formula is the
+disjunction of these conjunctions over the true cells. This works whenever no
+true cell and false cell have the same signature, and Hong reports that
+this is almost always the case in practice. When it fails, more
+polynomials are needed, and derivatives are the right ones to add.
+
+::: {#exm-qe-signatures}
+The formula $(\exists y)(y^2 - 2 = 0 \wedge y - x < 0)$ says that one
+of $\pm\sqrt 2$ lies below $x$, that is, $x > -\sqrt 2$. Its projection
+consists of $x^2 - 2$, the resultant, and $x$, a coefficient of
+$y - x$:
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nfs : [y^2 - 2, y - x]$\nP : projection(fs)[2]$",
+            "qe_table(cad_plane(fs), P,\n  lambda([s], is(s[1] = 0 and s[2] < 0)),\n  exists)")
+```
+
+The true cells are those with $x^2 - 2 < 0$ or $x > 0$, and that
+formula is equivalent to $x > -\sqrt 2$. The factor $x$ is needed:
+the cells $(-\infty, -\sqrt 2)$ and $(\sqrt 2, \infty)$ both have
+$x^2 - 2 > 0$, but the formula is false on the first and true on the
+second, and so are the two points $\pm\sqrt 2$. Collins's original
+projection [@collins1998quantifier, p. 91] omits the coefficient of
+degree $0$ and would give $x^2 - 2$ alone, and then no formula in
+$x^2 - 2$ alone would do. Here $x$ is, up to a constant, the derivative
+of $x^2 - 2$, and that is no accident.
+:::
+
+```{python}
+#| include: false
+QE2 = "fs : [y^2 - 2, y - x]$ P : projection(fs)[2]$"
+check(mx("P", setup=QE2) == "[x,x^2-2]", "projection is x, x^2 - 2")
+check(mx("qe_table(cad_plane(fs), P, lambda([s], is(s[1] = 0 and s[2] < 0)), exists)", setup=QE2)
+      == "matrix([-2,[-1,1],false],[-sqrt(2),[-1,0],false],[-1,[-1,-1],true],[0,[0,-1],true],"
+         "[1,[1,-1],true],[sqrt(2),[1,0],true],[2,[1,1],true])", "QE table for the sqrt 2 example")
+ex2 = sp.solve_univariate_inequality(x**2 - 2 < 0, x, relational=False).union(sp.Interval.open(0, sp.oo))
+check(ex2 == sp.Interval.open(-sp.sqrt(2), sp.oo), "x^2 - 2 < 0 or x > 0 means x > -sqrt 2")
+check(sp.sign((x**2 - 2).subs(x, -2)) == sp.sign((x**2 - 2).subs(x, 2)) == 1, "same sign of x^2 - 2 at -2 and 2")
+check(sp.diff(x**2 - 2, x) == 2 * x, "x is the derivative up to a constant")
+```
+
+Thom's lemma explains why derivatives suffice. Recall
+from @thm-thom-lemma that for a nonzero real polynomial $f$ of degree $n$,
+the set of real numbers at which $f, f', \dots, f^{(n)}$ have prescribed
+signs is empty, a single point or an open interval. A finite set
+$\mathcal{G}$ of nonzero polynomials in one variable is *closed under
+differentiation* if the derivative of every member of positive degree
+is again a member; then $\mathcal{G}$ contains all the nonzero
+derivatives of each of its members. Prescribing a sign for every member
+of $\mathcal{G}$ prescribes, for each $f \in \mathcal{G}$, the signs of
+$f, f', \dots, f^{(\deg f)}$, so the set where the prescribed signs hold
+is an intersection of finitely many sets, each empty, a point or an open
+interval. Such an intersection is again empty, a point or an open
+interval: if one of the sets is empty or a point, the intersection is
+empty or that point, and the intersection of finitely many open
+intervals $(u_j, v_j)$ is the open interval from the largest $u_j$ to the
+smallest $v_j$, or empty. So signs on a set
+closed under differentiation tell the cells of the line apart.
+
+::: {#lem-qe-thom-line}
+Let $\mathcal{G}$ be a finite set of nonzero polynomials in
+$\mathbb{R}[x]$ closed under differentiation, and let $C$ be a cell of
+the decomposition of $\mathbb{R}$ by the real roots of the members of
+$\mathcal{G}$. Let $\sigma_C$ be the sign condition that the members of
+$\mathcal{G}$ satisfy on $C$. Then $C$ is exactly the set of real
+numbers at which $\sigma_C$ holds.
+:::
+
+::: {.proof}
+By @thm-cells-sign-invariant, $\sigma_C$ holds on $C$. Let $R$ be the
+set where it holds and suppose $R$ contains a point $p \notin C$.
+By the remark before the lemma, $R$ is a point or an open interval; it contains $p$ and
+the points of $C$, so it is an open interval $J$, and $J$ contains every
+number between $p$ and $C$. If $C = \{r\}$ is a point, $r$ is a root of
+some $g \in \mathcal{G}$, so $\sigma_C$ requires $g = 0$, and $g$
+vanishes on the open interval $J$; then $g$ has infinitely many roots
+and is the zero polynomial (@lem-signs-root-count), which we excluded.
+If $C$ is an open interval, the end point $r$ of $C$ on the side of $p$
+lies between $p$ and $C$, so $r \in J$, and $r$ is a root of some
+$g \in \mathcal{G}$. But $g$ has no root in $C$, so $\sigma_C$ requires
+$g \ne 0$, and $g(r) = 0$ contradicts $r \in R$.
+:::
+
+::: {#thm-qe-cad}
+## Quantifier elimination by CAD
+
+Let $\Phi = (Q_{k+1} x_{k+1}) \cdots (Q_n x_n)\, \Psi(x_1, \dots, x_n)$,
+with $1 \le k < n$, where $\Psi$ is quantifier-free and built from sign
+conditions on a finite set $\mathcal{F}$ of polynomials in
+$\mathbb{R}[x_1, \dots, x_n]$. Let $\mathcal{G}_n$ be $\mathcal{F}$
+together with all the nonzero partial derivatives, of every order, of
+its members with respect to $x_n$, and for $i = n, \dots, 2$ let
+$\mathcal{G}_{i-1}$ be the set of nonzero members of
+$\operatorname{PROJ}(\mathcal{G}_i)$ together with all their nonzero
+partial derivatives, of every order, with respect to $x_{i-1}$. Then
+$\Phi$ is equivalent to a quantifier-free formula in
+$x_1, \dots, x_k$ built from sign conditions on the members of
+$\mathcal{G}_1 \cup \dots \cup \mathcal{G}_k$.
+:::
+
+::: {.proof}
+Each $\mathcal{G}_i$ is finite, because a polynomial has finitely many
+nonzero derivatives with respect to one variable, and it is closed under
+differentiation with respect to $x_i$. Run the first part of the proof
+of @thm-cad-exists with $\mathcal{G}_i$ in place of $\mathcal{F}_i$:
+since $\mathcal{G}_{i-1}$ contains the nonzero members of
+$\operatorname{PROJ}(\mathcal{G}_i)$, and the zero polynomial is
+sign-invariant everywhere, a decomposition sign-invariant for
+$\mathcal{G}_{i-1}$ is sign-invariant for
+$\operatorname{PROJ}(\mathcal{G}_i)$, and the induction goes through.
+This gives cylindrical decompositions $\mathcal{D}_1, \dots, \mathcal{D}_n$
+of $\mathbb{R}^1, \dots, \mathbb{R}^n$, each inducing the previous one,
+with $\mathcal{D}_i$ sign-invariant for $\mathcal{G}_i$. Each
+$\mathcal{G}_j$ with $j < i$ is sign-invariant on the cells of
+$\mathcal{D}_i$ too, since a cell of $\mathcal{D}_i$ lies over a cell of
+$\mathcal{D}_j$.
+
+*Each cell is defined by its signs.* For a cell $S$ of $\mathcal{D}_i$
+let $\sigma_S$ be the sign condition that the members of
+$\mathcal{G}_1 \cup \dots \cup \mathcal{G}_i$ satisfy on $S$. We show by
+induction on $i$ that $S$ is exactly the set of points of
+$\mathbb{R}^i$ satisfying $\sigma_S$. For $i = 1$ this
+is @lem-qe-thom-line. Let $i \ge 2$, let $S$ lie over the cell $C$ of
+$\mathcal{D}_{i-1}$, and let $(\mathbf{a}, b)$ satisfy $\sigma_S$. Its
+part on $\mathcal{G}_1, \dots, \mathcal{G}_{i-1}$ is $\sigma_C$, so
+$\mathbf{a} \in C$ by induction. By @thm-collins-projection, each member
+of $\mathcal{G}_i$ vanishes identically over every point of $C$ or over
+none, and the rest are delineable on $C$; the stack over $C$ is cut out
+by their roots. On the line over $\mathbf{a}$ consider the set
+$\mathcal{G}_{\mathbf{a}}$ of polynomials $g(\mathbf{a}, x_i)$ for the
+members $g$ that do not vanish identically. It is closed under
+differentiation, because the derivative of $g(\mathbf{a}, x_i)$ is
+$(\partial g/\partial x_i)(\mathbf{a}, x_i)$, and if that is the zero
+polynomial then $g(\mathbf{a}, x_i)$ is constant. The stack meets the
+line over $\mathbf{a}$ in the cells of the decomposition of the line by
+the roots of $\mathcal{G}_{\mathbf{a}}$, and $S$ meets it in one of
+them, $S_{\mathbf{a}}$. The number $b$ satisfies the part of $\sigma_S$
+on $\mathcal{G}_{\mathbf{a}}$, which is the sign condition that
+$\mathcal{G}_{\mathbf{a}}$ satisfies on $S_{\mathbf{a}}$,
+so @lem-qe-thom-line gives $b \in S_{\mathbf{a}}$, that is,
+$(\mathbf{a}, b) \in S$. Hence $S$ is the set where $\sigma_S$ holds.
+Writing $\sigma_S$ as a conjunction of conditions $g > 0$, $g = 0$ or
+$g < 0$ gives a quantifier-free formula $\Delta_S$ that defines $S$.
+
+*Elimination.* $\Psi$ is truth-invariant for $\mathcal{D}_n$, because
+$\mathcal{F} \subseteq \mathcal{G}_n$.
+Applying @lem-qe-truth-invariant $n - k$ times, $\Phi$ is truth-invariant for
+$\mathcal{D}_k$, so the set where $\Phi$ holds is the union of the cells
+$C$ of $\mathcal{D}_k$ on which it is true. The disjunction of the
+formulas $\Delta_C$ over those cells is quantifier-free, is built from
+sign conditions on $\mathcal{G}_1 \cup \dots \cup \mathcal{G}_k$, and
+is equivalent to $\Phi$. If no cell is true, $0 > 1$ will do.
+:::
+
+Collins's own construction adds derivatives in the same way, as the
+*augmented projection* [@collins1998quantifier, p. 92], at the levels of
+the free variables. @basu2006algorithms [Theorem 5.34, p. 174] proves
+the description of cells by sign conditions in the form used here, and
+[Theorem 2.77, p. 69] gives a different proof of quantifier elimination
+that does not use cylindrical decomposition. Hong's signature-based
+method uses only the projection polynomials; when a true cell and a
+false cell have the same signs it returns a necessary condition and a
+sufficient condition instead, and adding polynomials that separate the
+two cells, which is the idea of the augmented projection, gives a
+solution formula [@hong1998simple, p. 204].
+
+## A proof of the Tarski–Seidenberg theorem {#sec-qe-tarski}
+
+The Tarski–Seidenberg theorem of @sec-projection, which
+is @thm-tarski-seidenberg, says: (a) the projection of a semi-algebraic set is
+semi-algebraic, and (b) every formula is equivalent to a quantifier-free
+one, with rational coefficients if the formula has them. We can now
+prove both parts.
+
+::: {#cor-qe-tarski-seidenberg}
+## Tarski–Seidenberg
+
+Every formula $\Phi(x_1, \dots, x_k)$ is equivalent to a quantifier-free
+formula in $x_1, \dots, x_k$, with rational coefficients if the
+polynomials of $\Phi$ have rational coefficients. In particular every
+set defined by a formula is semi-algebraic, and the projection of a
+semi-algebraic subset of $\mathbb{R}^{k+1}$ to $\mathbb{R}^k$ is
+semi-algebraic.
+:::
+
+::: {.proof}
+Put the formula in prenex form. If it has no quantifiers there is
+nothing to prove. If $k = 0$ it is a sentence,
+which @thm-decide-sentence decides, and it is equivalent to $0 = 0$ or
+$0 > 1$. Otherwise it has the form of @thm-qe-cad, which gives an
+equivalent quantifier-free formula built from the members of
+$\mathcal{G}_1 \cup \dots \cup \mathcal{G}_k$. Differentiation and the
+determinants that make up $\operatorname{PROJ}$ only add and multiply
+coefficients, so these polynomials have rational coefficients when
+$\mathcal{F}$ does. For the projection, let $\Psi$ be a quantifier-free
+formula defining $S \subseteq \mathbb{R}^{k+1}$; the projection is
+defined by $(\exists x_{k+1})\Psi$, which is equivalent to a
+quantifier-free formula.
+:::
+
+The proof uses @thm-collins-projection, the first part of the proof
+of @thm-cad-exists, @lem-cad-n-connected, the results
+of @sec-delineability and @thm-thom-lemma. None of them uses the
+theorem being proved, and none uses that the cells of a decomposition
+are semi-algebraic: @thm-qe-cad works with cylindrical
+decompositions, whose definition (@def-cylindrical-decomposition)
+does not ask for semi-algebraic cells, and its step "each cell is
+defined by its signs" proves that their cells are
+semi-algebraic without appeal to the theorem. The order of the whole
+argument is therefore: @sec-delineability and the first part of the
+proof of @thm-cad-exists give sign-invariant cylindrical
+decompositions; @thm-qe-cad and @cor-qe-tarski-seidenberg prove the
+Tarski–Seidenberg theorem from them; and only then does the theorem
+show that the cells of @thm-cad-plane and @thm-cad-exists are
+semi-algebraic, as @sec-cad-plane and @sec-cad-n claim.
+
+## Examples from geometry {#sec-qe-geometry}
+
+::: {#exm-qe-quadratic}
+For which $b$ is $x^2 + bx + 1 > 0$ for every $x$? This is the
+introductory example of @england2024recent [p. 2]. Writing $b$ as the
+first variable and $x$ as the second, the CAD of $\{x^2 + bx + 1\}$ has
+the projection factors $b$, $b - 2$ and $b + 2$. In Maxima's names the
+first variable is `x` and the second `y`:
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nfs : [y^2 + x*y + 1]$\nP : projection(fs)[2]$",
+            "qe_table(cad_plane(fs), P,\n  lambda([s], is(s[1] > 0)), forall)")
+```
+
+The true cells are $(-2, 0)$, $\{0\}$ and $(0, 2)$, so the answer is
+$b + 2 > 0 \wedge b - 2 < 0$, that is, $-2 < b < 2$: the discriminant
+$b^2 - 4$ must be negative.
+:::
+
+```{python}
+#| include: false
+QE3 = "fs : [y^2 + x*y + 1]$ P : projection(fs)[2]$"
+check(mx("P", setup=QE3) == "[x,x-2,x+2]", "projection factors b, b - 2, b + 2")
+check(mx("qe_table(cad_plane(fs), P, lambda([s], is(s[1] > 0)), forall)", setup=QE3)
+      == "matrix([-3,[-1,-1,-1],false],[-2,[-1,-1,0],false],[-1,[-1,-1,1],true],[0,[0,-1,1],true],"
+         "[1,[1,-1,1],true],[2,[1,0,1],false],[3,[1,1,1],false])", "QE table for x^2 + bx + 1")
+b = sp.symbols("b", real=True)
+check(sp.solve_univariate_inequality(b**2 - 4 < 0, b, relational=False) == sp.Interval.open(-2, 2),
+      "negative discriminant means -2 < b < 2")
+```
+
+The last example is a problem of Kahan, quoted in the introduction
+to @caviness1998quantifier [pp. 1–2] as one that had defied unaided
+solution by any quantifier elimination method. We do not solve it. With
+its four parameters it needs a CAD of $\mathbb{R}^6$, and the Maxima
+implementation of @sec-cad-plane-maxima decomposes only the plane. What
+the plane CAD can do is decide one slice of the problem, in which three
+of the four parameters are fixed numbers and one remains free.
+
+::: {#exm-ellipse-in-circle}
+## An ellipse inside a circle
+
+When does the ellipse with centre $(c, d)$ and semi-axes $a$ and $b$
+parallel to the coordinate axes lie inside the unit circle? As a formula,
+$$
+a > 0 \wedge b > 0 \wedge (\forall x)(\forall y)\Big(b^2 (x - c)^2 +
+a^2 (y - d)^2 = a^2 b^2 \Rightarrow x^2 + y^2 \le 1\Big)
+$$
+[@caviness1998quantifier, p. 2], with four free variables. Lazard showed
+that any quantifier-free equivalent must contain a polynomial of total
+degree $12$ in $a, b, c, d$ with $104$ terms
+[@caviness1998quantifier, p. 2]. We settle only the slice with
+$d = 0$, $a = \tfrac12$ and $b = \tfrac34$: an ellipse centred on the
+$x$-axis, half as wide and three quarters as tall as the circle, with
+the horizontal position $c$ of its centre free.
+
+The inner quantifier goes by hand. For a fixed $x$ the equation
+$b^2 (x - c)^2 + a^2 y^2 = a^2 b^2$ has a real solution $y$ exactly when
+$a^2 - (x - c)^2 \ge 0$, and then $y^2 = b^2 (a^2 - (x - c)^2)/a^2$, the
+same for both solutions. So $x^2 + y^2 \le 1$ for all of them exactly
+when $a^2 x^2 + b^2 (a^2 - (x - c)^2) - a^2 \le 0$. With $a = \tfrac12$,
+$b = \tfrac34$, and after multiplying by positive constants, the formula
+becomes
+$$
+(\forall x)\big(g_1 < 0 \vee g_2 \le 0\big), \qquad
+g_1 = 1 - 4(x - c)^2, \quad g_2 = 16x^2 - 36(x - c)^2 - 7 .
+$$
+This has one free variable, $c$, and one bound variable, $x$. In the
+listing $c$ is the first variable (`x`) and $x$ the second (`y`):
+
+```{python}
+#| echo: false
+maxima_show(CAD_LOAD + "\nfs : [1 - 4*(y - x)^2,\n      16*y^2 - 36*(y - x)^2 - 7]$\nP : projection(fs)[2]$",
+            "[P, map(first, sublist(args(qe_table(cad_plane(fs), P,\n  lambda([s], is(s[1] < 0 or s[2] <= 0)), forall)),\n  lambda([r], r[3])))]")
+```
+
+The first list is the projection, with factors in $c$. The second lists
+the sample points of the true base cells: the points
+$\pm\tfrac{\sqrt{35}}{12}$ and the cells between them. The factor
+$144c^2 - 35$ is negative or zero on exactly these cells and positive on
+the others, so the ellipse lies inside the circle exactly when
+$$
+144c^2 - 35 \le 0, \qquad |c| \le \tfrac{\sqrt{35}}{12} \approx 0.493 .
+$$
+At $|c| = \tfrac{\sqrt{35}}{12}$ the ellipse touches the circle at two
+points with $x = \tfrac{9c}{5}$, not at the end of its horizontal axis;
+the bound from the horizontal axis alone would be $|c| \le \tfrac12$.
+:::
+
+```{python}
+#| include: false
+QE4 = "fs : [1 - 4*(y - x)^2, 16*y^2 - 36*(y - x)^2 - 7]$ P : projection(fs)[2]$"
+check(mx("P", setup=QE4) == "[2*x+1,2*x-1,36*x^2+7,x,144*x^2-35,2*x+3,2*x-3]", "ellipse projection")
+check(mx("map(first, sublist(args(qe_table(cad_plane(fs), P, lambda([s], is(s[1] < 0 or s[2] <= 0)), forall)), lambda([r], r[3])))",
+         setup=QE4) == "[-(sqrt(35)/12),-(1/3),0,1/3,sqrt(35)/12]", "true cells of the ellipse problem")
+check(mx("map(lambda([r], [r[2][5], r[3]]), args(qe_table(cad_plane(fs), P, lambda([s], is(s[1] < 0 or s[2] <= 0)), forall)))",
+         setup=QE4) == "[[1,false],[1,false],[1,false],[1,false],[1,false],[0,true],[-1,true],[-1,true],"
+                       "[-1,true],[0,true],[1,false],[1,false],[1,false],[1,false],[1,false]]",
+      "144c^2 - 35 <= 0 exactly on the true cells")
+# The reduction: with a = 1/2, b = 3/4, a^2 x^2 + b^2 (a^2 - (x - c)^2) - a^2 = g2 / 64, and a^2 - (x-c)^2 = g1 / 4.
+A, B = sp.Rational(1, 2), sp.Rational(3, 4)
+g1 = 1 - 4 * (x - c)**2
+g2 = 16 * x**2 - 36 * (x - c)**2 - 7
+sym_equal(A**2 * x**2 + B**2 * (A**2 - (x - c)**2) - A**2, g2 / 64, "g2 is 64 times the reduced condition")
+sym_equal(A**2 - (x - c)**2, g1 / 4, "g1 is 4 times a^2 - (x - c)^2")
+# On the ellipse, y^2 = b^2 (a^2 - (x - c)^2) / a^2.
+yy = sp.solve(B**2 * (x - c)**2 + A**2 * y**2 - A**2 * B**2, y)
+check(len(yy) == 2 and sp.simplify(yy[0]**2 - B**2 * (A**2 - (x - c)**2) / A**2) == 0, "y^2 on the ellipse")
+# Maximum of g2 over x: at x = 9c/5, value (9/20 c^2 - 7/64) * 64.
+xs = sp.solve(sp.diff(g2, x), x)
+check(xs == [sp.Rational(9, 5) * c], "the maximum is at x = 9c/5")
+sym_equal(g2.subs(x, xs[0]) / 64, sp.Rational(9, 20) * c**2 - sp.Rational(7, 64), "maximum value")
+check(sp.solve(sp.Rational(9, 20) * c**2 - sp.Rational(7, 64), c) == [-sp.sqrt(35) / 12, sp.sqrt(35) / 12],
+      "touching at c = +-sqrt(35)/12")
+cb = sp.sqrt(35) / 12
+check(sp.Abs(sp.Rational(9, 5) * cb - cb) <= A, "x = 9c/5 lies on the ellipse's x-range at the bound")
+check(abs(float(cb) - 0.493) < 5e-4 and cb < sp.Rational(1, 2), "sqrt(35)/12 is about 0.493, below 1/2")
+```
+
+```{python}
+#| label: fig-qe-ellipse
+#| fig-cap: "The ellipse with semi-axes $1/2$ and $3/4$ centred at $(c, 0)$ with $c = \\sqrt{35}/12$, touching the unit circle at the two points with $x = 9c/5$."
+cb_f = np.sqrt(35) / 12
+t = np.linspace(0, 2 * np.pi, 400)
+fig, ax = plt.subplots(figsize=(4.6, 4.2))
+ax.plot(np.cos(t), np.sin(t), color="#1f4e79", lw=1.6)
+ax.plot(cb_f + 0.5 * np.cos(t), 0.75 * np.sin(t), color="#b5452c", lw=1.6)
+xt = 9 * cb_f / 5
+yt = np.sqrt(1 - xt**2)
+ax.plot([xt, xt], [yt, -yt], "o", color="black", ms=4)
+ax.set_xlim(-1.2, 1.2)
+ax.set_ylim(-1.2, 1.2)
+ax.set_aspect("equal")
+ax.set_xlabel("$x$")
+ax.set_ylabel("$y$")
+plt.show()
+```
+
+## Notes and further reading {#sec-qe-notes}
+
+Tarski proved that the theory of real closed fields admits quantifier
+elimination; his monograph is reprinted in the collection
+of @caviness1998quantifier. Collins [@collins1975quantifier] gave the first method whose cost is not a tower
+of exponentials, based on cylindrical algebraic decomposition; the
+reprint @collins1998quantifier contains Theorems 7 and 8 [pp. 102–103],
+which are @lem-qe-truth-invariant and @thm-decide-sentence, and the
+augmented projection. @hong1998simple constructs solution formulas from
+signatures, and partial CAD, which lifts only the cells a question needs,
+is in the same collection. @basu2006algorithms [Chapter 14] gives
+algorithms whose cost is doubly exponential only in the number of
+alternations of quantifiers. @england2024recent surveys recent
+developments, including the use of CAD inside satisfiability solvers.
+
+The Lean file `lean/RealAlgebraBook/Ch11.lean`
+proves @thm-decide-sentence in an abstract form (a predicate that is constant
+on the cells of a finite partition holds somewhere, or everywhere,
+exactly when it holds at some, or every, sample point) and the
+equivalence of @exm-qe-disc-line:
+$(\exists y)(x^2 + y^2 < 1 \wedge y > x)$ holds exactly when
+$x > -1$ and ($x < 0$ or $2x^2 < 1$).
+
+## Exercises {#sec-qe-exercises}
+
+::: {#exr-ch11-arc}
+Use the CAD of @exm-circle-line to eliminate the quantifier from
+$(\exists y)(x^2 + y^2 - 1 = 0 \wedge y - x < 0)$, and describe the
+answer geometrically.
+:::
+
+::: {#exr-ch11-positive-root}
+Eliminate the quantifier from $(\exists y)(y^2 + xy + 1 = 0 \wedge y > 0)$.
+:::
+
+::: {#exr-ch11-qf}
+Let $\Psi$ be a quantifier-free formula built from sign conditions on
+the polynomials of $\mathcal{F}$. Prove, by induction on the
+construction of $\Psi$, that $\Psi$ is truth-invariant on every set on
+which $\mathcal{F}$ is sign-invariant.
+:::
+
+::: {#exr-ch11-vertical}
+For which $x$ does every $y$ satisfy $x^2 + y^2 \ge 1$? Find the answer
+from the CAD of @exm-circle-line and give a quantifier-free formula.
+:::
+
+::: {#exr-ch11-ellipse}
+With $a = \tfrac12$, $b = \tfrac34$ and $d = 0$ as
+in @exm-ellipse-in-circle, show that the ellipse centred at
+$(\tfrac12, 0)$ does not lie inside the unit circle by finding a point
+of it outside.
+:::
+
+::: {#exr-ch11-psi}
+In the formula $\psi_n$ of @thm-cad-cost, show directly that
+$\psi_1(W, Z)$ holds exactly when $W = Z^4$.
+:::
+
+::: {#exr-ch11-signs}
+The decomposition of the line by the roots of $x^3 - x$ has seven cells.
+Show that the signs of $x^3 - x$ alone do not tell them apart. Then let
+$\mathcal{G} = \{x^3 - x,\ 3x^2 - 1,\ 6x,\ 6\}$, which is closed under
+differentiation, list the cells of the decomposition by the roots of
+its members, and check that different cells have different sign
+conditions on $\mathcal{G}$, as @lem-qe-thom-line predicts.
 :::

@@ -1,0 +1,100 @@
+## Appendix B {#sec-solutions-b}
+
+```{python}
+#| include: false
+apb_x, apb_y = sp.symbols("x y")
+
+
+def apb_sep(f, v):
+    P = sp.Poly(f, v)
+    d = P.degree()
+    norm = sp.sqrt(sum(a**2 for a in P.all_coeffs()))
+    return sp.sqrt(3) * sp.Integer(d) ** (-sp.Rational(d + 2, 2)) * norm ** (1 - d)
+```
+
+**@exr-apb-sqrt2.** Here $d = 2$ and $\|x^2 - 2\| = \sqrt{1 + 4} =
+\sqrt 5$, so
+$\delta = \sqrt3 \cdot 2^{-2} \cdot 5^{-1/2} = \tfrac{\sqrt{15}}{20}
+\approx 0.194$. The roots $\pm\sqrt2$ are $2\sqrt2 \approx 2.83$ apart,
+well above the bound.
+
+```{python}
+#| include: false
+check(sp.simplify(apb_sep(apb_x**2 - 2, apb_x) - sp.sqrt(15) / 20) == 0, "delta = sqrt(15)/20")
+check(abs(float(sp.sqrt(15) / 20) - 0.194) < 5e-4 and abs(float(2 * sp.sqrt(2)) - 2.83) < 5e-3, "values")
+```
+
+**@exr-apb-tolerance.** The theorem needs $4\varepsilon < \delta$, which
+holds, and allows any $\tau$ with
+$2 \times 10^{-30} < \tau \le \delta - 2 \times 10^{-30}$, that is,
+roughly $2 \times 10^{-30} < \tau \le 1.5 \times 10^{-6}$. The tolerance
+$10^{-20}$ of `cad2` lies in this range.
+
+```{python}
+#| include: false
+apb_d = apb_sep(apb_y**6 - 2 * apb_y**4 + 3 * apb_y**2 - 1, apb_y)
+check(4 * sp.Rational(1, 10**30) < apb_d, "4 eps < delta")
+check(2 * sp.Rational(1, 10**30) < sp.Rational(1, 10**20) <= apb_d - 2 * sp.Rational(1, 10**30), "1e-20 allowed")
+check(abs(float(apb_d) - 1.5e-6) < 5e-8, "delta about 1.5e-6")
+```
+
+**@exr-apb-double.** $y^2 - \eta = (y - \sqrt\eta)(y + \sqrt\eta)$, so
+the roots are $\pm\sqrt\eta$, at distance $2\sqrt\eta$. For
+$\eta = 10^{-40}$ this is $2 \times 10^{-20}$, larger than the tolerance
+$10^{-20}$. A double root computed from coefficients with errors of size
+$10^{-40}$ can therefore appear as two roots that clustering at
+$10^{-20}$ keeps apart (or, if $\eta < 0$, as a pair of non-real roots
+with imaginary part $10^{-20}$, at the threshold for discarding). The
+tolerance has to exceed the square root of the coefficient error, not
+the error itself.
+
+```{python}
+#| include: false
+apb_eta = sp.Rational(1, 10**40)
+check(sp.solve(apb_y**2 - apb_eta, apb_y) == [-sp.sqrt(apb_eta), sp.sqrt(apb_eta)], "roots +-sqrt(eta)")
+check(2 * sp.sqrt(apb_eta) == 2 * sp.Rational(1, 10**20), "distance 2e-20")
+```
+
+**@exr-apb-resultant.** Put $u = y^2$, so that
+$y^6 - 2y^4 + 3y^2 - 1 = u^3 - 2u^2 + 3u - 1$; we must show that this
+vanishes at $u = 1 - \alpha^2$. From $\alpha^3 + \alpha^2 = 1$ we get
+$v := 1 - \alpha^2 = \alpha^3$. Then $\alpha^6 = v^2$, and also
+$\alpha^6 = (\alpha^2)^3 = (1 - v)^3$. So
+$v^2 = (1 - v)^3 = 1 - 3v + 3v^2 - v^3$, that is,
+$v^3 - 2v^2 + 3v - 1 = 0$, which is the claim.
+
+```{python}
+#| include: false
+apb_p = apb_x**3 + apb_x**2 - 1
+apb_R = apb_y**6 - 2 * apb_y**4 + 3 * apb_y**2 - 1
+check(sp.rem(sp.expand(apb_R.subs(apb_y**2, 1 - apb_x**2)), apb_p, apb_x) == 0, "R(+-sqrt(1 - alpha^2)) = 0")
+apb_v = sp.symbols("v")
+sym_equal(sp.expand(apb_v**2 - (1 - apb_v)**3), apb_v**3 - 2 * apb_v**2 + 3 * apb_v - 1, "v^2 = (1 - v)^3")
+sym_equal(sp.resultant(apb_p, apb_x**2 + apb_y**2 - 1, apb_x), apb_R, "the resultant")
+```
+
+**@exr-apb-sign.** Let $v = 3\tilde x - 2$ be the computed value, with
+$v \ge 0.1212$. Then
+$q(\tfrac{1}{\sqrt2}) = v + 3\big(\tfrac{1}{\sqrt2} - \tilde x\big) \ge
+0.1212 - 3 \times 10^{-10} > 0$. The error in $x$ is multiplied by the
+coefficient $3$ and stays far below the computed value, so the sign is
+proved.
+
+```{python}
+#| include: false
+check(abs(float(3 / sp.sqrt(2) - 2) - 0.1213) < 5e-5, "q(1/sqrt 2) is about 0.1213")
+check(sp.Rational(1212, 10000) - 3 * sp.Rational(1, 10**10) > 0, "the bound is positive")
+```
+
+**@exr-apb-imag.** If $z$ is a non-real root of $P$, its conjugate
+$\bar z$ is also a root, because the coefficients are real, and
+$\bar z \ne z$. So $|z - \bar z| = 2|\operatorname{Im} z| \ge \delta(P)$.
+An approximation $\tilde z$ within $\varepsilon$ of $z$ has
+$|\operatorname{Im}\tilde z| \ge \delta(P)/2 - \varepsilon$, while an
+approximation of a real root has $|\operatorname{Im}\tilde z| \le
+\varepsilon$. When $4\varepsilon < \delta(P)$, any threshold $\tau'$
+with $\varepsilon < \tau' \le \delta(P)/2 - \varepsilon$ separates the
+two cases: $|\operatorname{Im}\tilde z| < \tau'$ exactly when $\tilde z$
+approximates a real root. So setting those imaginary parts to zero and
+discarding the approximations with $|\operatorname{Im}\tilde z| \ge \tau'$
+keeps the real roots and only them.
