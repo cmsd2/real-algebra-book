@@ -3,8 +3,8 @@
 The procedure of @sec-signs-deciding needs the real roots of the
 polynomials involved, and it found them with Maxima's `solve`. That
 works for $(x - 1)(x - 3)$ and for $x^2 - 2$, but for $x^5 - x - 1$
-`solve` returns the equation unchanged: no formula in radicals exists
-for its roots. A decision procedure cannot depend on formulas.
+`solve` returns the equation unchanged, because it has no formula for
+the roots. A decision procedure cannot depend on formulas.
 
 This chapter counts the real roots of a polynomial in an interval
 using nothing but arithmetic with its coefficients, and then traps each
@@ -62,23 +62,56 @@ check(var(sp.Poly(x**5 - x - 1, x).all_coeffs()) == 1, "Var of the quintic is 1"
 check(var([-3 * c for c in [1, -1, 2, 0, 0, 3, 4, -5, -2, 0, 3]]) == 4, "scaling keeps Var")
 ```
 
-The proof of Descartes' rule uses Rolle's theorem, which this book
-quotes.
+The proof of Descartes' rule uses two theorems of calculus, which this
+book quotes without proof. For a real polynomial $f$, the formal
+derivative $f'$ of @def-poly-derivative is the derivative of calculus,
+and $f$ is continuous and differentiable at every real number, so the
+theorems apply to it. Take $f = x^3 - 3x$ on $[-\sqrt3, \sqrt3]$, where
+$f(-\sqrt3) = f(\sqrt3) = 0$: between two points where $f$ takes equal
+values its graph must turn, and indeed $f' = 3x^2 - 3$ vanishes at
+$-1$ and $1$, inside the interval.
+
+```{python}
+#| include: false
+fr3 = x**3 - 3 * x
+check(fr3.subs(x, -sp.sqrt(3)) == 0 and fr3.subs(x, sp.sqrt(3)) == 0, "x^3 - 3x vanishes at -sqrt 3 and sqrt 3")
+check(sp.solve(sp.diff(fr3, x), x) == [-1, 1], "f' = 3x^2 - 3 vanishes at -1 and 1")
+```
 
 ::: {#thm-count-rolle}
 ## Rolle's theorem
 
-Let $f$ be a real polynomial and $a < b$ with $f(a) = f(b)$. Then
-$f'(c) = 0$ for some $c \in (a, b)$.
+Let $f$ be a real polynomial and $a < b$ real numbers with
+$f(a) = f(b)$. Then $f'(c) = 0$ for some $c \in (a, b)$.
 :::
 
-A proof, for every function continuous on $[a, b]$ and differentiable
-on $(a, b)$, is in @abbott2015understanding [Theorem 5.3.1]. The same
-book derives the mean value theorem from it [Theorem 5.3.2]: for $s < t$
-there is a $c \in (s, t)$ with $f(t) - f(s) = f'(c)\,(t - s)$. So if
-$f' > 0$ at every point of an interval, then $f(s) < f(t)$ whenever
-$s < t$ lie in it, and $f$ is strictly increasing
-there; @sec-algebraic-numbers uses this.
+::: {#thm-count-mvt}
+## Mean value theorem
+
+Let $f$ be a real polynomial and $s < t$ real numbers. Then there is a
+$c \in (s, t)$ with $f(t) - f(s) = f'(c)\,(t - s)$.
+:::
+
+Proofs, for every function continuous on the closed interval and
+differentiable on the open one, are in @abbott2015understanding
+[Theorems 5.3.1 and 5.3.2]; the second follows from the first. A
+function $f$ is *strictly increasing* on a set $I$ if $f(s) < f(t)$
+whenever $s < t$ are in $I$, and *strictly decreasing* if
+$f(s) > f(t)$ whenever $s < t$ are in $I$.
+
+::: {#lem-count-increasing}
+Let $f$ be a real polynomial and $I$ an interval such that $f'(c) > 0$
+for every $c \in I$. Then $f$ is strictly increasing on $I$. If
+instead $f'(c) < 0$ for every $c \in I$, then $f$ is strictly
+decreasing on $I$.
+:::
+
+::: {.proof}
+Let $s < t$ be in $I$. By @thm-count-mvt,
+$f(t) - f(s) = f'(c)\,(t - s)$ for some $c \in (s, t)$. Since $I$ is an
+interval, $c \in I$, so $f'(c) > 0$, and $t - s > 0$; hence
+$f(t) > f(s)$. The second statement is the first applied to $-f$.
+:::
 
 For a real polynomial $f$ we write $\operatorname{pos}(f)$ for the
 number of positive roots of $f$, each counted as many times as its
@@ -171,8 +204,14 @@ check(len(rq) == 1 and rq[0] > 0, "one real root, positive")
 Euclid's algorithm applied to $f$ and $f'$ produces a sequence of
 polynomials. Sturm discovered that if each remainder is negated, the
 signs of the sequence at a point $t$ record how many roots of $f$ lie
-to the right of $t$. We define the sequence for any pair $f, g$,
-because @sec-count-tarski needs the general case.
+to the right of $t$. For $f = x^3 - 2x$, with $f' = 3x^2 - 2$, the
+negated remainders are $\tfrac43 x$ and then $2$. At $t = -2$ the four
+polynomials $x^3 - 2x$, $3x^2 - 2$, $\tfrac43 x$, $2$ have the signs
+$-, +, -, +$, which change sign three times; at $t = 2$ the signs are
+$+, +, +, +$, with no change. The difference, $3$, is the number of
+roots of $f$ between $-2$ and $2$, namely $-\sqrt2$, $0$ and $\sqrt2$.
+We define the sequence for any pair $f, g$, because @sec-count-tarski
+needs the general case.
 
 ::: {#def-sturm-sequence}
 ## Sturm sequence
@@ -279,8 +318,10 @@ number of distinct real roots of $f$ in $(a, b)$ is $V(a) - V(b)$.
 :::
 
 The theorem does not ask $f$ to be squarefree, and it allows $a$ and
-$b$ to be roots of the other polynomials in the sequence. Its proof is
-in @sec-count-tarski, as the case $g = 1$ of a more general theorem.
+$b$ to be roots of the other polynomials in the sequence. We use it
+from now on, but prove it only in @sec-count-tarski, as the case
+$g = 1$ of the Sturm–Tarski theorem (@thm-sturm-tarski). That proof
+does not use @thm-sturm, so the order involves no circularity.
 
 ::: {#exm-count-sturm-quintic}
 For $f = x^5 - x - 1$, Cauchy's bound (@thm-cauchy-bound) puts every
@@ -496,21 +537,23 @@ V(a) - V(b) = W(t_0) - W(t_m) = \sum_{j=1}^{m} \big(W(t_{j-1}) - W(t_j)\big)
 $$
 :::
 
-Sturm's theorem is the special case $g = 1$.
+We can now prove Sturm's theorem, @thm-sturm, stated
+in @sec-count-sturm: it is the special case $g = 1$.
 
 ::: {.proof}
-In @thm-sturm, take $g = 1$ in @thm-sturm-tarski. Then
+Take $g = 1$ in @thm-sturm-tarski. Then
 $\operatorname{Sturm}(f, f'g) = \operatorname{Sturm}(f, f')$, and
 $\operatorname{TaQ}(1, f; a, b)$ adds $1$ for each distinct root of $f$
 in $(a, b)$.
 :::
 
-The proof shows how repeated roots are handled. Dividing the whole
+Neither proof assumed that $f$ is squarefree. Dividing the whole
 sequence by $h_k$, a constant times $\gcd(f, f'g)$, does not change $V$
 at $a$ or $b$, and leaves a sequence in which each root of $f$ with
-$g(c) \ne 0$ is a simple root of $\tilde h_0$. For $g = 1$ this
-quotient $\tilde h_0$ is the squarefree part of
-$f$ (@thm-squarefree-part).
+$g(c) \ne 0$ is a simple root of $\tilde h_0$, whatever its
+multiplicity in $f$ (@lem-sturm-jump). For $g = 1$ the quotient
+$\tilde h_0 = f / h_k$ is a constant multiple of the squarefree part
+of $f$ (@thm-squarefree-part).
 
 ::: {#exm-count-tarski-zero}
 Let $f = x^3 - 2x$ and $g = x$. Then $f'g = 3x^3 - 2x$ and
@@ -625,9 +668,9 @@ counting again traps each root in its own interval.
 ::: {#thm-root-isolation}
 ## Root isolation
 
-Let $f$ be a real polynomial of degree at least $1$ with rational
-coefficients, and let $B = 1 + \max_{i < n} |a_i / a_n|$ be its Cauchy
-bound. Start with the list $L$ holding the single interval $(-B, B)$,
+Let $f = a_n x^n + \dots + a_0$ be a polynomial of degree $n \ge 1$
+with rational coefficients, and let $B = 1 + \max_{i < n} |a_i / a_n|$
+be its Cauchy bound (@thm-cauchy-bound). Start with the list $L$ holding the single interval $(-B, B)$,
 and repeat the following until $L$ is empty. Remove an interval
 $(u, v)$ from $L$ and compute $N = V(u) - V(v)$ for
 $\operatorname{Sturm}(f, f')$.
@@ -674,7 +717,15 @@ at most one real root, no interval is split at all.
 :::
 
 The Maxima function `isolate` below implements the procedure, with
-`cauchy_bound` computing $B$ and `split_point` choosing $w$.
+`cauchy_bound` computing $B$ and `split_point` choosing $w$. It writes
+the interval $(u, v)$ as the two-element list `[u, v]`. The list
+`todo` plays the role of $L$: each pass of the `while` loop removes its
+first interval (`first` and `rest` split a list into its first element
+and the others) and counts the roots in it. An interval with one root
+goes to the output list `out`, an interval with more is split and its
+two halves go to the front of `todo`, and an interval with none is
+dropped. The listing uses `sturm_seq` and `v_at`
+from @sec-count-sturm.
 
 ```{python}
 #| echo: false
@@ -726,7 +777,9 @@ root and $m = \tfrac{u+v}{2}$, either $f(m) = 0$ and the root is the
 rational number $m$, or exactly one of $(u, m)$ and $(m, v)$ has
 endpoints with values of opposite sign, and it holds the root
 by @lem-count-simple-sign-change and @thm-ivt. The function `refine`
-below performs $n$ such halvings.
+below performs $n$ such halvings of the interval $(u, v)$, choosing the
+half by the sign of $f(u) f(m)$. If it meets a midpoint $m$ with
+$f(m) = 0$, it returns `[m, m]`, which records the root $m$ exactly.
 
 ```{python}
 #| echo: false
@@ -756,7 +809,11 @@ Every step compared rational numbers exactly.
 Section 2.2 of @basu2006algorithms proves Descartes' rule (Theorem 2.33)
 as a case of the Budan–Fourier theorem, and Sturm's theorem
 (Theorem 2.50) and Tarski's theorem (Theorem 2.61) through Cauchy
-indices of rational functions. @mishra1993algorithmic [Section 8.4]
+indices of rational functions. The Cauchy index of a rational function
+$p/q$ on an interval counts the poles where its value jumps from
+$-\infty$ to $+\infty$, minus those where it jumps from $+\infty$ to
+$-\infty$, and the Tarski query of $g$ for $f$ is the Cauchy index of
+$f'g/f$. @mishra1993algorithmic [Section 8.4]
 defines sign variations and Sturm sequences (Definitions 8.4.1 and
 8.4.2) and proves the Sturm–Tarski theorem (Theorem 8.4.3) from two
 lemmas, Lemma 8.4.1 on intervals without roots of $f$ and Lemma 8.4.2,

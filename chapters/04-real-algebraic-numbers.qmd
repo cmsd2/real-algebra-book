@@ -3,7 +3,8 @@
 The sample points of @sec-signs-deciding include the roots of the
 input polynomials. Some are rational, but most are numbers such as
 $\sqrt 2$ or the real root of $x^5 - x - 1$, which have no finite
-decimal expansion and, in the second case, no formula in radicals. A
+decimal expansion and, in the second case, no formula that Maxima's
+`solve` can find (@sec-counting-roots). A
 decision procedure must still compute with them exactly: evaluate the
 sign of another polynomial at them, and compare them with each other.
 In the plane (@sec-cad-plane) these numbers become the coordinates of
@@ -119,15 +120,33 @@ check(sp.factor_list(x**3 - 2) == (1, [(x**3 - 2, 1)]), "x^3 - 2 irreducible ove
 ```
 
 An algebraic number is a root of many polynomials: if $f(\alpha) = 0$
-then $(fg)(\alpha) = 0$ for every $g$. One of them is smallest.
+then $(fg)(\alpha) = 0$ for every $g$. The number $\sqrt 2$ is a root
+of $x^2 - 2$, of $x^4 - 4 = (x^2 - 2)(x^2 + 2)$ and of
+$x^3 - 2x = x(x^2 - 2)$, but of no monic rational polynomial of
+degree $1$, since $x - \sqrt 2$ does not have rational coefficients.
+The polynomials of least degree carry the most information.
+
+```{python}
+#| include: false
+sym_equal(x**4 - 4, (x**2 - 2) * (x**2 + 2), "x^4 - 4 factors")
+sym_equal(x**3 - 2 * x, x * (x**2 - 2), "x^3 - 2x factors")
+check(all(sp.expand(p.subs(x, sp.sqrt(2))) == 0 for p in (x**2 - 2, x**4 - 4, x**3 - 2 * x)), "sqrt 2 is a root of all three")
+```
 
 ::: {#def-minimal-polynomial}
 ## Minimal polynomial
 
-Let $\alpha$ be algebraic. The *minimal polynomial* of $\alpha$ is a
+Let $\alpha$ be algebraic. A *minimal polynomial* of $\alpha$ is a
 monic polynomial $m \in \mathbb{Q}[x]$ of least degree with
-$m(\alpha) = 0$. Its degree is the *degree* of $\alpha$.
+$m(\alpha) = 0$.
 :::
+
+One exists: some nonzero $f \in \mathbb{Q}[x]$ has root $\alpha$, and
+$f / \operatorname{lc}(f)$ is monic, so the degrees of the monic
+rational polynomials with root $\alpha$ form a nonempty set of
+nonnegative integers, which has a least element. The next theorem shows
+that there is only one minimal polynomial, so we call it *the* minimal
+polynomial of $\alpha$, and its degree the *degree* of $\alpha$.
 
 ::: {#thm-alg-minpoly}
 Let $\alpha$ be algebraic, and let $m$ be a minimal polynomial of
@@ -175,8 +194,8 @@ $x^3 - 2$, which are monic, irreducible over $\mathbb{Q}$ and have these
 roots. The polynomial $x^4 - 10x^2 + 1$ is irreducible over
 $\mathbb{Q}$ (@exr-ch4-quartic-minpoly), so it is the minimal polynomial of
 $\sqrt 2 + \sqrt 3$, which has degree $4$. Maxima's `factor`, which
-factorises over the integers, returns both $x^5 - x - 1$ and
-$x^4 - 10x^2 + 1$ unchanged.
+factorises polynomials with rational coefficients, returns both
+$x^5 - x - 1$ and $x^4 - 10x^2 + 1$ unchanged.
 
 ```{python}
 #| include: false
@@ -184,6 +203,91 @@ check(maxima("factor(x^5 - x - 1)") == "x^5-x-1" and maxima("factor(x^4 - 10*x^2
       "Maxima's factor leaves both unchanged")
 check(sp.minimal_polynomial(sp.sqrt(2) + sp.sqrt(3), x) == x**4 - 10 * x**2 + 1, "minimal polynomial of sqrt 2 + sqrt 3")
 check(sp.minimal_polynomial(sp.cbrt(2), x) == x**3 - 2, "minimal polynomial of the cube root of 2")
+```
+
+The book does not rely on that computation. For $x^4 - 10x^2 + 1$ the
+exercise proves irreducibility by comparing coefficients, and the same
+method works for $x^5 - x - 1$, the book's running example. Comparing
+coefficients is easiest when the unknown coefficients are integers,
+and for monic polynomials with integer coefficients that comes free.
+
+::: {#lem-alg-gauss}
+## Gauss's lemma for monic polynomials
+
+Let $f$ be a monic polynomial with integer coefficients, and suppose
+$f = gh$ with $g, h \in \mathbb{Q}[x]$ monic. Then $g$ and $h$ have
+integer coefficients.
+:::
+
+::: {.proof}
+Let $a$ be the least positive integer such that $ag$ has integer
+coefficients (a common denominator of the coefficients of $g$ has this
+property, so $a$ exists), and let $b$ be the least such integer for
+$h$. Then $(ag)(bh) = ab\, f$. Suppose $ab > 1$, and let $p$ be a prime
+dividing $ab$. Reduce every coefficient of $ag$ and of $bh$ modulo $p$,
+giving polynomials $G$ and $H$ over the field $\mathbb{F}_p$
+of @sec-poly-fields. Each coefficient of a product is a sum of products
+of coefficients of the factors, and congruences modulo $p$ respect sums
+and products, so $GH$ is the reduction of $ab\, f$, which is $0$
+because $p$ divides $ab$. By @lem-poly-degree-product over
+$\mathbb{F}_p$, $G = 0$ or $H = 0$. If $G = 0$, then $p$ divides every
+coefficient of $ag$, among them its leading coefficient $a$ (as $g$ is
+monic). Then $a/p$ is a positive integer and $(a/p)\, g = (ag)/p$ has
+integer coefficients, contradicting the choice of $a$. The case
+$H = 0$ contradicts the choice of $b$ in the same way. So $ab = 1$,
+hence $a = b = 1$, and $g$ and $h$ have integer coefficients.
+:::
+
+::: {#exm-alg-quintic-irreducible}
+Let $f = x^5 - x - 1$, and suppose $f = gh$ with $g, h \in \mathbb{Q}[x]$
+of degree at least $1$. Dividing $g$ by $\operatorname{lc}(g)$ and
+multiplying $h$ by it, we may take $g$ and $h$ monic. Their degrees add
+up to $5$, so one of them has degree $1$ or $2$.
+
+A factor $x - r$ of degree $1$ makes $r$ a rational root, and
+by @lem-rational-root $r = \pm 1$; but $f(1) = f(-1) = -1$.
+
+A factor of degree $2$ gives
+$$
+x^5 - x - 1 = (x^2 + ax + b)(x^3 + cx^2 + dx + e)
+$$
+with $a, b, c, d, e$ integers, by @lem-alg-gauss. Comparing the
+coefficients of $x^4, x^3, x^2, x$ and $1$,
+$$
+a + c = 0, \quad b + ac + d = 0, \quad ad + bc + e = 0, \quad
+ae + bd = -1, \quad be = -1 .
+$$
+The first two give $c = -a$ and $d = a^2 - b$, and then the third and
+fourth become $a^3 - 2ab + e = 0$ and $ae + a^2 b - b^2 = -1$. Since
+$be = -1$ with integers, $(b, e)$ is $(1, -1)$ or $(-1, 1)$, so
+$b^2 = 1$ and the fourth equation says $a(e + ab) = 0$.
+
+- If $(b, e) = (1, -1)$, then $a(a - 1) = 0$, so $a$ is $0$ or $1$, and
+  $a^3 - 2a - 1$ is $-1$ or $-2$, never $0$.
+- If $(b, e) = (-1, 1)$, then $a(1 - a) = 0$, so $a$ is $0$ or $1$, and
+  $a^3 + 2a + 1$ is $1$ or $4$, never $0$.
+
+So $f$ has no factorisation, and it is irreducible over $\mathbb{Q}$.
+By @thm-alg-minpoly it is the minimal polynomial of its real root,
+which therefore has degree $5$.
+:::
+
+```{python}
+#| include: false
+qa_, qb_, qc_, qd_, qe_ = sp.symbols("a b c d e")
+prod_ = sp.Poly(sp.expand((x**2 + qa_ * x + qb_) * (x**3 + qc_ * x**2 + qd_ * x + qe_)), x).all_coeffs()
+check(prod_ == [1, qa_ + qc_, qb_ + qa_ * qc_ + qd_, qa_ * qd_ + qb_ * qc_ + qe_, qa_ * qe_ + qb_ * qd_, qb_ * qe_],
+      "coefficients of the quadratic times the cubic")
+sub_ = {qc_: -qa_, qd_: qa_**2 - qb_}
+check(sp.expand(prod_[3].subs(sub_)) == qa_**3 - 2 * qa_ * qb_ + qe_, "third equation after substitution")
+check(sp.expand(prod_[4].subs(sub_)) == qa_ * qe_ + qa_**2 * qb_ - qb_**2, "fourth equation after substitution")
+check((x**5 - x - 1).subs(x, 1) == -1 and (x**5 - x - 1).subs(x, -1) == -1, "f(1) = f(-1) = -1")
+check([t**3 - 2 * t - 1 for t in (0, 1)] == [-1, -2] and [t**3 + 2 * t + 1 for t in (0, 1)] == [1, 4], "the four cases")
+sols_ = [(a_, b_, e_) for b_, e_ in ((1, -1), (-1, 1)) for a_ in range(-20, 21)
+         if a_**3 - 2 * a_ * b_ + e_ == 0 and a_ * e_ + a_**2 * b_ - b_**2 == -1]
+check(sols_ == [], "no integer solution, searching a in [-20, 20]")
+check(sp.factor_list(x**5 - x - 1) == (1, [(x**5 - x - 1, 1)]), "x^5 - x - 1 irreducible over Q")
+check(sp.minimal_polynomial(distinct_real_roots(x**5 - x - 1)[0], x) == x**5 - x - 1, "minimal polynomial of the quintic's root")
 ```
 
 Sums and products of algebraic numbers are algebraic, so the real
@@ -223,7 +327,10 @@ The interval $(u, v)$ is an *isolating interval* for $\alpha$.
 :::
 
 Whether a given pair qualifies can be checked exactly: $f$ is
-squarefree if $\gcd(f, f') = 1$ (@exr-ch2-squarefree-iff), and
+squarefree exactly when $\gcd(f, f') = 1$, because by @thm-squarefree-part
+$\gcd(f, f')$ is the product of the irreducible factors of $f$ with
+their exponents lowered by one (@exr-ch2-squarefree-iff spells this
+out), and
 $(u, v)$ contains exactly one root if $V(u) - V(v) = 1$ for
 $\operatorname{Sturm}(f, f')$ (@thm-sturm). Every real algebraic number
 has such a representation: take $f$ to be its minimal polynomial, or the
@@ -252,9 +359,10 @@ be a root of $\gcd(f, f') = 1$ by @thm-repeated-root-derivative. So
 by @lem-count-simple-sign-change $f(u)$ and $f(v)$ have opposite signs,
 and the bisection of @sec-count-isolation shrinks an isolating interval
 as far as we like: if $m = \tfrac{u + v}{2}$ is a root then
-$\alpha = m$, and otherwise $(u, m)$ or $(m, v)$, whichever has values
-of opposite sign at its ends, is a new isolating interval of half the
-length.
+$\alpha = m$ is rational, and we can switch to the representation
+$\big(x - m, (m - 1, m + 1)\big)$; otherwise $(u, m)$ or $(m, v)$,
+whichever has values of opposite sign at its ends, is a new isolating
+interval of half the length, and its ends are again not roots of $f$.
 
 ::: {#exm-alg-refine-sqrt2}
 Starting from $\big(x^2 - 2, (1, 2)\big)$: $f(\tfrac32) = \tfrac14 > 0$
@@ -311,8 +419,8 @@ $h = \gcd(f, g)$.
    eventually gives isolating intervals that are
    disjoint, or shows one of the numbers to be a rational $m$ that lies
    outside the other's interval or can be compared with it by one sign
-   test. Then $\alpha < \beta$ if and only if the interval of $\alpha$
-   lies to the left of that of $\beta$.
+   test. For disjoint isolating intervals $(u, v)$ of $\alpha$ and
+   $(u', v')$ of $\beta$, $\alpha < \beta$ if and only if $v \le u'$.
 
 So the equality and the order of two real algebraic numbers given by
 isolating intervals can be decided with rational arithmetic alone.
@@ -332,16 +440,29 @@ isolating intervals can be decided with rational arithmetic alone.
 2. Each bisection halves an interval or finds the number exactly. Once
    both intervals are shorter than $\tfrac12 |\alpha - \beta|$, they
    are disjoint: a point in both would lie within
-   $\tfrac12|\alpha - \beta|$ of $\alpha$ and of $\beta$. If a
+   $\tfrac12|\alpha - \beta|$ of $\alpha$ and of $\beta$. Two disjoint
+   open intervals $(u, v)$ and $(u', v')$ satisfy $v \le u'$ or
+   $v' \le u$; in the first case $\alpha < v \le u' < \beta$, and in
+   the second $\beta < \alpha$ in the same way. If a
    bisection finds $\alpha = m$ rational, then either $m$ lies outside
    $(u', v')$ and the order is clear, or $m \in (u', v')$, $g(m) \ne 0$
    because $m \ne \beta$, and $\beta < m$ exactly when $g(u')$ and
-   $g(m)$ have opposite signs, by @lem-count-simple-sign-change and
-   the fact that $\beta$ is the only root of $g$ in $(u', v')$.
+   $g(m)$ have opposite signs. Indeed, if $\beta < m$ then $\beta$ is
+   the only root of $g$ in $(u', m)$, a simple one because $g$ is
+   squarefree, and @lem-count-simple-sign-change gives opposite signs;
+   if $\beta > m$ then $g$ has no root in $[u', m]$, and so $g(u')$
+   and $g(m)$ have equal signs by @thm-sign-between-roots. If bisection finds both
+   numbers to be rational, we compare them directly.
 :::
 
-The function `same_number` below implements the first part. It uses
-`sturm_seq` and `v_at` from @sec-count-sturm.
+The function `same_number` below implements the first part, with
+each interval written as a two-element list `[u, v]`. It computes
+$h = \gcd(f, g)$ and the ends $a$ and $b$ of the overlap; it returns
+`false` when $a \ge b$, and otherwise tests whether
+$V(a) - V(b) > 0$ for $\operatorname{Sturm}(h, h')$. (Maxima's `is`
+turns a comparison into `true` or `false`.) It uses `sturm_seq` and
+`v_at` from @sec-count-sturm, whose definitions the listing does not
+repeat.
 
 ```{python}
 #| echo: false
@@ -406,8 +527,11 @@ number with a rational one in a single step.
 
 ::: {#exm-alg-sign-quintic}
 Let $\alpha$ be the real root of $x^5 - x - 1$, with isolating interval
-$(1, 2)$. The function `sign_at_root` of @sec-count-tarski gives the
-signs of $3x - \tfrac72$, $x - \tfrac65$ and $x^5 - x - 1$ at $\alpha$.
+$(1, 2)$. The function `sign_at_root` of @sec-count-tarski computes
+$V(1) - V(2)$ for $\operatorname{Sturm}(f, f'g)$, and `makelist` applies
+it to $g = 3x - \tfrac72$, $x - \tfrac65$ and $x^5 - x - 1$ in turn.
+By @cor-alg-sign the results are the signs of these polynomials
+at $\alpha$.
 
 ```{python}
 #| echo: false
@@ -438,7 +562,17 @@ of $x^2 - 2$. There is a description of a root that involves no
 choices. The derivative of $x^2 - 2$ is $2x$, which is negative at
 $-\sqrt 2$ and positive at $\sqrt 2$, so the sign of $f'$ alone tells
 the two roots apart. For polynomials of higher degree one derivative is
-not enough, but all of them together are.
+not enough, but all of them together are. We write $f^{(0)} = f$ and
+$f^{(i)} = \big(f^{(i-1)}\big)'$ for the $i$th derivative, so that
+$f^{(1)} = f'$ and $f^{(2)} = f''$. For $f$ of degree $n$, $f^{(n)}$ is
+the nonzero constant $n!\, \operatorname{lc}(f)$, and $f^{(i)} = 0$ for
+$i > n$.
+
+```{python}
+#| include: false
+check(sp.diff(x**3 - 2 * x, x, 3) == sp.factorial(3) and sp.diff(x**3 - 2 * x, x, 4) == 0, "f''' = 3! lc(f) and f'''' = 0 for x^3 - 2x")
+check(sp.diff(2 * x**4 + x, x, 4) == sp.factorial(4) * 2, "f'''' = 4! lc(f) for 2x^4 + x")
+```
 
 ::: {#thm-thom-lemma}
 ## Thom's lemma
@@ -461,15 +595,15 @@ its derivatives are $f'', \dots, f^{(n)}$. By the induction hypothesis
 the set $S'$ of points where $\operatorname{sgn} f^{(i)} = \sigma_i$ for
 $i = 1, \dots, n$ is empty, a point, or an open interval, and $S$ is
 the part of $S'$ where $\operatorname{sgn} f = \sigma_0$. If $S'$ is
-empty or a point, so is $S$, or $S$ is empty.
+empty or a single point, then $S \subseteq S'$ is empty or a single
+point.
 
 Suppose $S'$ is an open interval $I$. Then $f'$ has the sign $\sigma_1$
 at every point of $I$. If $\sigma_1 = 0$, $f'$ has infinitely many
 roots, so $f' = 0$ by @cor-poly-factor, which contradicts $n \ge 1$.
 Replacing $f$ by $-f$ and each $\sigma_i$ by $-\sigma_i$ if necessary,
-we may assume $\sigma_1 = 1$. Then $f$ is strictly increasing on $I$, by
-the consequence of the mean value theorem recalled
-after @thm-count-rolle.
+we may assume $\sigma_1 = 1$. Then $f$ is strictly increasing on $I$,
+by @lem-count-increasing.
 
 - If $\sigma_0 = 0$, then $S$ is the set of roots of $f$ in $I$, which
   has at most one point because $f$ is strictly increasing there.
@@ -539,7 +673,8 @@ contains every number between them. On $T$, $f^{(k+1)}$ has the
 constant sign $\varepsilon$, and $\varepsilon \ne 0$, since otherwise
 $f^{(k+1)}$ would have infinitely many roots, while it is a nonzero
 polynomial because $k + 1 \le n$. Suppose $\varepsilon = 1$, so
-$f^{(k)}$ is strictly increasing on $T$. If $r < s$ then
+$f^{(k)}$, whose derivative is $f^{(k+1)}$, is strictly increasing on
+$T$ by @lem-count-increasing. If $r < s$ then
 $f^{(k)}(r) < f^{(k)}(s)$, so $\operatorname{sgn} f^{(k)}(r) \le
 \operatorname{sgn} f^{(k)}(s)$, and the signs differ, so the inequality
 is strict. If $s < r$, the same argument gives the opposite strict
@@ -559,8 +694,10 @@ They are distinct, as @cor-thom-roots promises. To order $-\sqrt2$ and
 $0$ from their encodings alone: the last place where they differ is
 $k = 2$, where the signs are $-1$ and $0$, and $f'''$ has the sign
 $\varepsilon = 1$, so the root with the smaller sign $-1$ is the
-smaller root. SARAG's `thomEncoding` lists the encodings of the roots
-in increasing order.
+smaller root. Maxima's SARAG package, written to accompany the book
+of @basu2006algorithms and loaded with `load("sarag")`, has a function
+`thomEncoding` that lists the encodings of the real roots in
+increasing order.
 
 ```{python}
 #| echo: false
@@ -618,8 +755,11 @@ $$
 has two roots, about $0.097836$ and $0.102314$, that differ by about
 $0.0045$: near $x = \tfrac1{10}$ the term $x^3 \approx 0.001$ is small,
 so $(10x - 1)^2 \approx 0.0005$. Replacing $10$ by a larger integer
-brings the two roots closer still. The general bound is due to Rump;
-this book states it and does not prove it.
+brings the two roots closer still. The general bound, due to Rump,
+says how close two roots can be in terms of the degree and the size of
+the coefficients. The size is measured by the *1-norm* of $f$, the sum
+$\|f\|_1$ of the absolute values of its coefficients. This book states
+the bound and does not prove it in full.
 
 ```{python}
 #| include: false
@@ -643,24 +783,40 @@ $$
 $$
 :::
 
-This is Theorem 8.5.5 of @mishra1993algorithmic. The idea of the proof
-is the mean value theorem: if $\alpha$ is a root and $f$ has no root in
-$(\alpha, \alpha + h)$, then $|f(\alpha + h)| = h\, |f'(\mu)|$ for some
-$\mu$ between, so $h$ cannot be small when $|f(\alpha + h)|$ is large
-and $|f'|$ is small. The bound on $|f'|$ comes from the size of the
-coefficients. The lower bound on $|f(\alpha + h)|$, at a point where
-$f' = 0$, comes from the fact that this value is a nonzero root of a
-resultant with integer coefficients (@sec-resultants), and it is the
-part of the proof this book does not
-reach. @basu2006algorithms [Proposition 10.21] proves a bound of a different
+This is Theorem 8.5.5 of @mishra1993algorithmic, whose proof
+(pp. 321–323) we only outline. The two closest distinct real roots
+are consecutive, so let $\alpha < \beta$ be consecutive real roots.
+Every $h > 0$ with $\alpha + h \le \beta$ gives the lower bound
+$\beta - \alpha \ge h$, and the proof finds such an $h$ that is not too
+small. By @thm-count-mvt, $f(\alpha + h) = h\, f'(\mu)$ for some
+$\mu \in (\alpha, \alpha + h)$, because $f(\alpha) = 0$. So
+$h = |f(\alpha + h)| / |f'(\mu)|$, and $h$ is large when
+$|f(\alpha + h)|$ is large and $|f'(\mu)|$ is small. Where $|\mu| \le 1$,
+$|f'(\mu)| \le n \|f\|_1$. When $|\alpha| < 1 < |\beta|$, replacing
+$f(x)$ by $f(-x)$ if necessary gives $-1 < \alpha < 1 < \beta$, and
+Mishra takes $\alpha + h = 1$; as $1$ is not a root, $f(1)$ is a
+nonzero integer, so $|f(1)| \ge 1$. When $|\alpha|, |\beta| \le 1$,
+he takes $\alpha + h$ to be a root $\gamma$ of $f'$ between
+them, given by @thm-count-rolle, and needs a lower bound for
+$|f(\gamma)|$. This value is a nonzero root of the resultant of $f'(x)$
+and $f(x) - y$ with respect to $x$ (@sec-resultants), a polynomial in
+$y$ with integer coefficients, and the bound comes from an estimate of
+the size of those coefficients (Mishra's Problem 8.11). That estimate
+is the part this book does not develop. The remaining case,
+$|\alpha|, |\beta| \ge 1$, reduces to the others by replacing $f$ with
+$x^n f(1/x)$, whose roots are $1/\alpha$ and $1/\beta$. The book
+of @basu2006algorithms [Proposition 10.21] proves a bound of a different
 shape for all the complex roots of $f$, using the
 discriminant (@def-discriminant).
 
 For the cubic above, $n = 3$ and $\|f\|_1 = 243$, and the bound is
 about $5.9 \times 10^{-17}$, far below the true distance $0.0045$. The
-bound is pessimistic, but it is explicit. It shows that the procedure
-of @thm-root-isolation splits no interval shorter than this number, so the
-number of splittings is known before the computation starts.
+bound is pessimistic, but it is explicit. The procedure
+of @thm-root-isolation splits an interval only when it holds two
+distinct roots, so it splits no interval shorter than the bound. As an
+interval obtained by $\ell$ splittings has length at most
+$2B (\tfrac34)^\ell$, a bound on the number of splittings is known
+before the computation starts.
 
 ```{python}
 #| include: false
@@ -676,7 +832,11 @@ Section 8.5 of @mishra1993algorithmic treats real algebraic numbers in
 the same way: Definition 8.5.1 defines them, Section 8.5.2 bounds root
 separation (Theorem 8.5.5) and compares the isolating interval
 representation with two others, one by the index of the root among the
-real roots and one by Thom encoding. @basu2006algorithms [Chapter 10] develops the algorithms with complexity
+real roots and one by Thom encoding. Mishra's isolating intervals are
+closed intervals $[a, b]$ that contain exactly one root. This book
+uses open intervals whose ends are not roots of $f$, because that is
+the hypothesis under which @thm-sturm and @lem-sign-at-root count
+roots. The book of @basu2006algorithms [Chapter 10] develops the algorithms with complexity
 bounds: Section 10.1 gives bounds on roots and their separation, Section
 10.2 isolates real roots, and Section 10.4 computes Thom encodings. The
 comparison of two Thom encodings, @cor-thom-order, is Proposition 2.28

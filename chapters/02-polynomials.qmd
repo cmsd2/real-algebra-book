@@ -80,8 +80,9 @@ check(maxima("divide(x^3 + 2*x + 1, 2*x^2 + 1, x)") == "[x/2,(3*x+2)/2]", "Maxim
 ## Field
 
 A *field* is a set $K$ with two operations, addition and
-multiplication, and two distinct elements $0$ and $1$, such that for all
-$a, b, c \in K$:
+multiplication, which assign to each pair $a, b \in K$ elements
+$a + b$ and $ab$ of $K$, and two distinct elements $0$ and $1$ of $K$,
+such that for all $a, b, c \in K$:
 
 - $a + b = b + a$, $(a + b) + c = a + (b + c)$, $a + 0 = a$, and there
   is an element $-a$ with $a + (-a) = 0$;
@@ -115,15 +116,23 @@ check((2 * 3) % 6 == 0, "2 * 3 = 0 modulo 6")
 check(sp.gcdex(2, 5) == (-2, 1, 1) and (-2) % 5 == 3, "Bezout gives the inverse 3 of 2 modulo 5")
 ```
 
-In $\mathbb{F}_p$, adding $1$ to itself $p$ times gives $0$. In
-$\mathbb{Q}$, $\mathbb{R}$ and $\mathbb{C}$ this never happens. A field
-has *characteristic zero* if $1 + 1 + \dots + 1 \ne 0$ for every
-positive number of terms; $\mathbb{F}_p$ has *characteristic $p$*. Two
-results of this chapter hold only in characteristic zero, and the
-examples show what goes wrong in $\mathbb{F}_p$. For a positive
-integer $m$ and $a \in K$ we write $ma$ for $a + \dots + a$ with $m$
-terms. In characteristic zero $ma \ne 0$ whenever $a \ne 0$, because
-$ma = (m \cdot 1)\, a$ is a product of nonzero elements.
+For a positive integer $m$ and $a$ in a field $K$ we write $ma$ for
+the sum $a + \dots + a$ with $m$ terms; in particular $m \cdot 1$ is
+$1 + \dots + 1$. In $\mathbb{F}_5$, $5 \cdot 1 = 0$ while
+$m \cdot 1 = m \ne 0$ for $m = 1, 2, 3, 4$. In $\mathbb{Q}$, $\mathbb{R}$
+and $\mathbb{C}$, $m \cdot 1 = m$ is never $0$. A field has
+*characteristic zero* if $m \cdot 1 \ne 0$ for every positive integer
+$m$. Otherwise its *characteristic* is the least positive $m$ with
+$m \cdot 1 = 0$; the same computation as for $\mathbb{F}_5$ shows that
+$\mathbb{F}_p$ has characteristic $p$. Two results of this chapter hold
+only in characteristic zero, and the examples show what goes wrong in
+$\mathbb{F}_p$. In characteristic zero $ma \ne 0$ whenever $a \ne 0$,
+because $ma = (m \cdot 1)\, a$ is a product of nonzero elements.
+
+```{python}
+#| include: false
+check((5 * 1) % 5 == 0 and all((m * 1) % 5 != 0 for m in range(1, 5)), "F_5 has characteristic 5")
+```
 
 Polynomials over $K$ are defined as the real polynomials
 of @def-polynomial-function were, with coefficients in $K$.
@@ -309,7 +318,14 @@ pair of polynomials has a greatest common divisor.
 ::: {#exm-poly-euclid}
 Take $f = x^4 - 1$ and $g = x^3 + 2x^2 + 2x + 1$ in $\mathbb{Q}[x]$. The
 function `remainders` below lists $r_0, r_1, \dots$, and `euclid` returns
-the last nonzero remainder divided by its leading coefficient.
+the last nonzero remainder divided by its leading coefficient. In
+Maxima, `:=` defines a function and `:` assigns a value; `block` runs
+its statements in turn with the local variables listed first, and
+returns the value of the last one; `#` means $\ne$, and `$` ends a
+definition without printing it. The built-in `remainder(f, g, x)` is
+$\operatorname{rem}(f, g)$, `endcons` appends an element to the end of a
+list, and `coeff(f, x, hipow(f, x))` is the coefficient of the highest
+power of $x$, that is, $\operatorname{lc}(f)$.
 
 ```{python}
 #| echo: false
@@ -481,9 +497,12 @@ $$
 
 The rules of calculus hold: $(f + g)' = f' + g'$, $(cf)' = cf'$ for
 $c \in K$, and the product rule $(fg)' = f'g + fg'$. The first two are
-immediate from the definition. Both sides of the product rule are
-additive in $f$ and in $g$ separately, so it is enough to check it for
-$f = x^i$ and $g = x^j$, where both sides equal $(i + j) x^{i + j - 1}$.
+immediate from the definition. For the product rule, write $f$ and $g$
+as sums of terms $a_i x^i$ and $b_j x^j$. Both sides of the rule turn a
+sum in $f$ (or in $g$) into the corresponding sum, and carry a constant
+factor of $f$ (or of $g$) through unchanged, so it is enough to check it
+for $f = x^i$ and $g = x^j$. There both sides equal
+$(i + j) x^{i + j - 1}$ (or $0$ when $i = j = 0$).
 By induction on $m$ the product rule gives
 $\big((x - r)^m\big)' = m (x - r)^{m-1}$ for $m \ge 1$.
 
@@ -556,8 +575,19 @@ check(sp.Poly(x**3 - 1, x, modulus=3).diff(x).is_zero, "the derivative of x^3 - 
 ## Unique factorisation and the squarefree part {#sec-poly-factorisation}
 
 Every integer greater than $1$ is a product of primes in essentially one
-way. Polynomials over a field have the same property, with irreducible
-polynomials in the role of primes.
+way. Polynomials over a field have the same property. In
+$\mathbb{Q}[x]$, for example,
+$x^4 - 1 = (x - 1)(x + 1)(x^2 + 1)$, and no factor splits further: the
+first two have degree $1$, and a factorisation of $x^2 + 1$ into two
+factors of degree $1$ would give it a rational root, but $t^2 + 1 > 0$
+for every real $t$. Polynomials that cannot be split play the role of
+primes.
+
+```{python}
+#| include: false
+sym_equal(x**4 - 1, (x - 1) * (x + 1) * (x**2 + 1), "x^4 - 1 = (x - 1)(x + 1)(x^2 + 1)")
+check(sp.factor_list(x**4 - 1)[1] == [(x - 1, 1), (x + 1, 1), (x**2 + 1, 1)], "no factor splits over Q")
+```
 
 ::: {#def-irreducible}
 ## Irreducible polynomial
@@ -639,7 +669,16 @@ agree up to order by induction.
 
 Repeated irreducible factors are the polynomial version of repeated
 roots, and the algorithms of @sec-counting-roots work best without
-them.
+them. The definition speaks of factors rather than roots because a
+field may not contain the roots: $(x^2 + 1)^2$ has no root in
+$\mathbb{R}$, yet its factor $x^2 + 1$ is repeated, and over
+$\mathbb{C}$ its roots $i$ and $-i$ are repeated roots.
+
+```{python}
+#| include: false
+check(sp.real_roots((x**2 + 1)**2) == [], "(x^2 + 1)^2 has no real root")
+check(sp.roots((x**2 + 1)**2, x) == {sp.I: 2, -sp.I: 2}, "i and -i have multiplicity 2")
+```
 
 ::: {#def-squarefree}
 ## Squarefree
@@ -822,9 +861,12 @@ $$
 a real polynomial with discriminant
 $4\operatorname{Re}(z)^2 - 4|z|^2 = -4\operatorname{Im}(z)^2 < 0$.
 Divide in $\mathbb{R}[x]$: $f = qh + r$ with $q, r$ real and $r = 0$ or
-$\deg r < 2$. In $\mathbb{C}[x]$, $f$ is divisible by $x - z$ and by
-$x - \bar z$, and these are coprime, so $f = q'h$ for some
-$q' \in \mathbb{C}[x]$ by @lem-poly-coprime-divides. Both $f = qh + r$
+$\deg r < 2$. In $\mathbb{C}[x]$, $f = (x - z)\, g_1$ by @cor-poly-factor.
+The polynomials $x - z$ and $x - \bar z$ are coprime, because a common
+divisor divides their difference, the nonzero constant $z - \bar z$.
+As $x - \bar z$ divides $f = (x - z)\, g_1$, @lem-poly-coprime-divides
+shows that it divides $g_1$, and so $f = q'h$ for some
+$q' \in \mathbb{C}[x]$. Both $f = qh + r$
 and $f = q'h + 0$ are divisions of $f$ by $h$ in $\mathbb{C}[x]$, and
 the uniqueness in @thm-division gives $r = 0$. So $f = qh$ with $q$
 real of smaller degree, and we factor $q$ by induction. Collecting equal
