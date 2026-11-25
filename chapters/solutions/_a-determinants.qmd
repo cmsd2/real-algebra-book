@@ -1,0 +1,132 @@
+## Appendix A {#sec-solutions-a}
+
+```{python}
+#| include: false
+from itertools import permutations as apa_permutations
+
+from checks.ch05 import det_by_permutations as apa_det_perm
+
+apa_t, apa_a, apa_b, apa_c = sp.symbols("t a b c")
+
+
+def apa_inversions(p):
+    return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])
+```
+
+**@exr-apa-sign.** The inversions of $(4, 1, 3, 5, 2)$ are the pairs of
+positions holding $4, 1$; $4, 3$; $4, 2$; $3, 2$ and $5, 2$. There are
+five, so the sign is $-1$. Exchanging the entries in positions $1$ and
+$2$ gives $(1, 4, 3, 5, 2)$, then positions $2$ and $5$ give
+$(1, 2, 3, 5, 4)$, then positions $4$ and $5$ give $(1, 2, 3, 4, 5)$.
+Each exchange changes the sign by @lem-det-swap-sign, and the identity
+has sign $1$, so the original sign is $(-1)^3 = -1$.
+
+```{python}
+#| include: false
+check(apa_inversions((4, 1, 3, 5, 2)) == 5, "five inversions")
+apa_steps = [(4, 1, 3, 5, 2), (1, 4, 3, 5, 2), (1, 2, 3, 5, 4), (1, 2, 3, 4, 5)]
+check(all(sum(1 for u, v in zip(p, q) if u != v) == 2 for p, q in zip(apa_steps, apa_steps[1:])),
+      "each step exchanges two entries")
+check([(-1) ** apa_inversions(p) for p in apa_steps] == [-1, 1, -1, 1], "signs alternate")
+```
+
+**@exr-apa-laplace.** Rows $1$ and $2$ have zeros in columns $3$ and
+$4$. Expanding along row $1$,
+$$
+\det = 1 \cdot \det\begin{pmatrix} 4 & 0 & 0 \\ 6 & 7 & 8 \\ 0 & 2 & 3 \end{pmatrix}
+- 2 \det\begin{pmatrix} 3 & 0 & 0 \\ 5 & 7 & 8 \\ 1 & 2 & 3 \end{pmatrix},
+$$
+and expanding each $3 \times 3$ determinant along its first row gives
+$4(21 - 16) = 20$ and $3(21 - 16) = 15$. The determinant is
+$20 - 2 \cdot 15 = -10$, which is
+$\det\begin{pmatrix} 1 & 2 \\ 3 & 4\end{pmatrix}\det\begin{pmatrix} 7 & 8 \\ 2 & 3\end{pmatrix} = (-2)(5)$,
+as @exr-apa-block predicts for the transpose.
+
+```{python}
+#| include: false
+apa_M = sp.Matrix([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 7, 8], [1, 0, 2, 3]])
+check(sp.Matrix([[4, 0, 0], [6, 7, 8], [0, 2, 3]]).det() == 20, "first minor 20")
+check(sp.Matrix([[3, 0, 0], [5, 7, 8], [1, 2, 3]]).det() == 15, "second minor 15")
+check(apa_M.det() == -10 and apa_det_perm(apa_M) == -10, "the determinant is -10")
+check(sp.Matrix([[1, 2], [3, 4]]).det() * sp.Matrix([[7, 8], [2, 3]]).det() == -10, "block product")
+```
+
+**@exr-apa-block.** We use induction on $k$. Only the first $k$ entries
+of the first column of $M$ can be nonzero, so expanding along the first
+column (@thm-laplace) gives
+$\det M = \sum_{i=1}^{k} (-1)^{i+1} b_{i1} \det M_{i1}$. Deleting row
+$i \le k$ and column $1$ leaves
+$M_{i1} = \begin{pmatrix} B_{i1} & C' \\ 0 & D \end{pmatrix}$, where
+$C'$ is $C$ without row $i$. If $k = 1$, then $M_{11} = D$ and
+$\det M = b_{11}\det D = \det B \det D$. If $k \ge 2$, the induction
+hypothesis gives $\det M_{i1} = \det B_{i1} \det D$, so
+$\det M = \det D \sum_{i=1}^{k} (-1)^{i+1} b_{i1}\det B_{i1} = \det D \det B$,
+the last step being the expansion of $\det B$ along its first column.
+
+```{python}
+#| include: false
+apa_B = sp.Matrix(2, 2, lambda i, j: sp.Symbol(f"B{i}{j}"))
+apa_C = sp.Matrix(2, 3, lambda i, j: sp.Symbol(f"C{i}{j}"))
+apa_D = sp.Matrix(3, 3, lambda i, j: sp.Symbol(f"D{i}{j}"))
+apa_blk = sp.Matrix(sp.BlockMatrix([[apa_B, apa_C], [sp.zeros(3, 2), apa_D]]))
+sym_equal(apa_blk.det(), apa_B.det() * apa_D.det(), "det of a block triangular matrix")
+```
+
+**@exr-apa-scale.** Every term of @eq-det-def is a product of $n$
+entries, one from each row. In $cA$ each entry is multiplied by $c$, so
+each term is multiplied by $c^n$, and so is the sum.
+
+```{python}
+#| include: false
+apa_A3 = sp.Matrix(3, 3, lambda i, j: sp.Symbol(f"e{i}{j}"))
+sym_equal((apa_c * apa_A3).det(), apa_c**3 * apa_A3.det(), "det(cA) = c^3 det A")
+```
+
+**@exr-apa-vandermonde.** Subtracting row $1$ from rows $2$ and $3$ does
+not change the determinant (@lem-det-rows), and gives
+$$
+\det\begin{pmatrix} 1 & a & a^2 \\ 0 & b - a & b^2 - a^2 \\ 0 & c - a & c^2 - a^2 \end{pmatrix}
+= (b - a)(c^2 - a^2) - (c - a)(b^2 - a^2)
+$$
+on expanding along the first column. Taking out $(b - a)(c - a)$ leaves
+$(c + a) - (b + a) = c - b$.
+
+```{python}
+#| include: false
+apa_V = sp.Matrix([[1, apa_a, apa_a**2], [1, apa_b, apa_b**2], [1, apa_c, apa_c**2]])
+sym_equal(apa_V.det(), (apa_b - apa_a) * (apa_c - apa_a) * (apa_c - apa_b), "Vandermonde")
+sym_equal((apa_b - apa_a) * (apa_c**2 - apa_a**2) - (apa_c - apa_a) * (apa_b**2 - apa_a**2),
+          (apa_b - apa_a) * (apa_c - apa_a) * (apa_c - apa_b), "the expansion")
+```
+
+**@exr-apa-integer-inverse.** Each entry of $\operatorname{adj}(A)$ is,
+up to sign, the determinant of a matrix of integers, so it is an
+integer. By @thm-adjugate,
+$A \operatorname{adj}(A) = \operatorname{adj}(A) A = (\det A) I = \pm I$,
+so $\pm\operatorname{adj}(A)$, with the sign of $\det A$, is an inverse
+of $A$ with integer entries.
+
+```{python}
+#| include: false
+apa_U = sp.Matrix([[2, 3, 1], [1, 2, 1], [0, 1, 2]])
+check(apa_U.det() == 1 and apa_U.inv() == apa_U.adjugate(), "an example with det 1")
+check(all(e.is_integer for e in apa_U.inv()), "integer inverse")
+```
+
+**@exr-apa-polynomial-null.** Expanding along the first row,
+$$
+\det A = t(t^2 - 1) - (t - 1) + (1 - t) = t^3 - 3t + 2 = (t - 1)^2 (t + 2),
+$$
+so $\det A = 0$ exactly for $t = 1$ and
+$t = -2$ (@thm-det-zero-dependent). For $t = 1$ every row is $(1, 1, 1)$, and
+$x = (1, -1, 0)^T$ works. For $t = -2$ every row sums to $0$, so
+$x = (1, 1, 1)^T$ works.
+
+```{python}
+#| include: false
+apa_At = sp.Matrix([[apa_t, 1, 1], [1, apa_t, 1], [1, 1, apa_t]])
+sym_equal(apa_t * (apa_t**2 - 1) - (apa_t - 1) + (1 - apa_t), apa_At.det(), "expansion along row 1")
+check(sp.factor(apa_At.det()) == (apa_t - 1)**2 * (apa_t + 2), "det = (t - 1)^2 (t + 2)")
+check(apa_At.subs(apa_t, 1) * sp.Matrix([1, -1, 0]) == sp.zeros(3, 1), "t = 1")
+check(apa_At.subs(apa_t, -2) * sp.Matrix([1, 1, 1]) == sp.zeros(3, 1), "t = -2")
+```

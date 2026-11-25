@@ -1,14 +1,1009 @@
 # Resultants and discriminants {#sec-resultants}
 
-::: {.callout-note}
-## Not yet written
+The second half of the book studies polynomials in several variables by
+fixing all but the last variable and asking about the roots in the last
+one. For two polynomials $f(x, y)$ and $g(x, y)$, the question is for
+which values of $x$ the polynomials $f(x, y)$ and $g(x, y)$ in $y$ have
+a root in common, and for which values $f(x, y)$ has a repeated root.
+Those values of $x$ are where the picture in the $(x, y)$ plane changes:
+two curves cross, or a curve turns back.
 
-This chapter will cover:
+This chapter answers both questions with a single polynomial in $x$. The
+*resultant* of two polynomials is a determinant built from their
+coefficients, and it vanishes exactly when they have a common factor.
+The *discriminant* of one polynomial is the resultant of the polynomial
+and its derivative, scaled, and it vanishes exactly when the polynomial
+has a repeated root. Because both are polynomials in the coefficients,
+they keep working when the coefficients depend on parameters, and that
+is what lets the later chapters eliminate a variable. The determinants
+involved are $n \times n$ for any $n$; @sec-determinants develops what
+we need of them.
 
-- the Sylvester matrix and the common factor theorem
-- the resultant as a combination uf + vg
-- the resultant in terms of roots
-- polynomials with parameters: specialisation and leading coefficients
-- discriminants
-- eliminating a variable: where plane curves meet
+```{python}
+#| include: false
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.ch05 import (coeff, combination, degree_in, disc, maxima_show_with, res,
+                         sylvester)
+from checks.show import maxima_show
+
+x, y = sp.symbols("x y")
+a, b, c, p, q = sp.symbols("a b c p q")
+
+# The Maxima functions shown in the chapter, kept in one place so that the
+# hidden checks run exactly the code the reader sees.
+CH5_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
+cf(h, y, k) := if k < 0 then 0 else coeff(expand(h), y, k)$
+syl(f, g, y) := block(
+  [m : hipow(expand(f), y), n : hipow(expand(g), y)],
+  genmatrix(lambda([i, j],
+      if i <= n then cf(f, y, m + i - j)
+      else cf(g, y, i - j)),
+    m + n, m + n))$
+res(f, g, y) := expand(determinant(syl(f, g, y)))$"""
+```
+
+## Two polynomials with a common root {#sec-res-question}
+
+::: {#exm-res-circle-line}
+## A circle and a line
+
+The unit circle $x^2 + y^2 = 1$ and the line $y = x$ meet where
+$x^2 + x^2 = 1$, that is, at $x = \pm 1/\sqrt 2$. We find these values
+again in a way that does not solve for $y$, so that it will work for
+curves where solving is impossible.
+
+Fix $x$ and regard
+$$
+f = y^2 + (x^2 - 1), \qquad g = y - x
+$$
+as polynomials in $y$ whose coefficients depend on $x$. The curves meet
+above $x$ exactly when $f$ and $g$ have a common root $y = r$. If they
+do, both are divisible by $y - r$, say $f = (y - r) f_1$ with $f_1$ of
+degree $1$ and $g = (y - r) g_1$ with $g_1$ a nonzero constant. Then
+$$
+g_1 f - f_1 g = g_1 (y - r) f_1 - f_1 (y - r) g_1 = 0.
+$$
+So there are polynomials $u = g_1$ and $v = -f_1$, not both zero, with
+$\deg u < \deg g$, $\deg v < \deg f$ and $u f + v g = 0$.
+
+Write $u = u_0$ and $v = v_1 y + v_0$ with unknown coefficients. The
+coefficients of $y^2$, $y$ and $1$ in
+$$
+u f + v g = u_0 y^2 + u_0 (x^2 - 1) + v_1 y^2 - v_1 x y + v_0 y - v_0 x
+$$
+must vanish, which gives three linear equations in $u_0, v_1, v_0$:
+$$
+u_0 + v_1 = 0, \qquad -x v_1 + v_0 = 0, \qquad (x^2 - 1) u_0 - x v_0 = 0.
+$$
+A square system has a nonzero solution exactly when its determinant is
+zero (@thm-det-zero-dependent and @lem-det-transpose). The rows of the
+matrix below hold the coefficients of $f$, $y g$ and $g$, and its
+columns correspond to $y^2$, $y$ and $1$; the equations above are its
+columns.
+$$
+\det\begin{pmatrix} 1 & 0 & x^2 - 1 \\ 1 & -x & 0 \\ 0 & 1 & -x \end{pmatrix}
+= 1 \cdot x^2 - 0 + (x^2 - 1) \cdot 1 = 2x^2 - 1.
+$$
+It vanishes at $x = \pm 1/\sqrt 2$, the two places where the line meets
+the circle.
+:::
+
+```{python}
+#| include: false
+ch5_f0, ch5_g0 = x**2 + y**2 - 1, y - x
+ch5_S0 = sylvester(ch5_f0, ch5_g0, y)
+check(ch5_S0 == sp.Matrix([[1, 0, x**2 - 1], [1, -x, 0], [0, 1, -x]]), "the 3x3 matrix of the example")
+check(sp.expand(ch5_S0.det()) == 2 * x**2 - 1, "its determinant is 2x^2 - 1")
+check(set(sp.solve(2 * x**2 - 1, x)) == {-1 / sp.sqrt(2), 1 / sp.sqrt(2)}, "roots +-1/sqrt 2")
+check(set(sp.solve([ch5_f0, ch5_g0], [x, y], dict=True)[i][x] for i in range(2))
+      == {-1 / sp.sqrt(2), 1 / sp.sqrt(2)}, "the curves meet at x = +-1/sqrt 2")
+ch5_u0, ch5_v1, ch5_v0 = sp.symbols("u0 v1 v0")
+ch5_comb = sp.expand(ch5_u0 * ch5_f0 + (ch5_v1 * y + ch5_v0) * ch5_g0)
+check([ch5_comb.coeff(y, 2), ch5_comb.coeff(y, 1), ch5_comb.coeff(y, 0)]
+      == [ch5_u0 + ch5_v1, -x * ch5_v1 + ch5_v0, sp.expand((x**2 - 1) * ch5_u0 - x * ch5_v0)],
+      "the three linear equations")
+```
+
+The argument used nothing special about the circle or the line. For any
+$f$ and $g$ a common root gives a solution of a square linear system,
+and the determinant of that system is a polynomial in the coefficients
+of $f$ and $g$. The rest of the chapter makes this precise: it proves
+the converse, so that the determinant vanishes *only* at common roots
+(with one exception, at values where the leading coefficients vanish),
+and it computes the determinant in terms of the roots.
+
+## The Sylvester matrix and the resultant {#sec-res-sylvester}
+
+We work with polynomials whose coefficients lie in a commutative ring
+$R$ (see @sec-det-definition), usually a field $K$ such as $\mathbb{Q}$,
+$\mathbb{R}$ or $\mathbb{C}$, or a polynomial ring $K[x]$ or
+$K[x_1, \dots, x_k]$ of parameters. In the last case we call $y$ the
+*main variable* and write $K[x_1, \dots, x_k][y]$. The *degree* and
+*leading coefficient* of a nonzero polynomial in $y$ are its degree in
+$y$ and the coefficient of the highest power of $y$, as
+in @def-polynomial-function; for $f = x y^2 + y$ in $\mathbb{Q}[x][y]$ they
+are $2$ and $x$. The zero polynomial has no degree, and a condition such
+as $\deg u < n$ means "$u = 0$ or $\deg u < n$".
+
+::: {#def-sylvester}
+## Sylvester matrix
+
+Let
+$$
+f = a_m y^m + a_{m-1} y^{m-1} + \dots + a_0, \qquad
+g = b_n y^n + b_{n-1} y^{n-1} + \dots + b_0
+$$
+be polynomials with coefficients in a commutative ring, with $a_m \ne 0$
+and $b_n \ne 0$, so that $\deg f = m \ge 0$ and $\deg g = n \ge 0$. The
+*Sylvester matrix* $\operatorname{Syl}(f, g)$ is the
+$(m+n) \times (m+n)$ matrix whose rows are the coefficient vectors of
+$$
+y^{n-1} f,\ \dots,\ y f,\ f,\ y^{m-1} g,\ \dots,\ y g,\ g
+$$
+with respect to $y^{m+n-1}, \dots, y, 1$:
+$$
+\operatorname{Syl}(f, g) =
+\begin{pmatrix}
+a_m & a_{m-1} & \cdots & a_0 & 0 & \cdots & 0 \\
+0 & a_m & a_{m-1} & \cdots & a_0 & \cdots & 0 \\
+\vdots & & \ddots & \ddots & & \ddots & \vdots \\
+0 & \cdots & 0 & a_m & a_{m-1} & \cdots & a_0 \\
+b_n & b_{n-1} & \cdots & b_0 & 0 & \cdots & 0 \\
+0 & b_n & b_{n-1} & \cdots & b_0 & \cdots & 0 \\
+\vdots & & \ddots & \ddots & & \ddots & \vdots \\
+0 & \cdots & 0 & b_n & b_{n-1} & \cdots & b_0
+\end{pmatrix},
+$$
+with $n$ rows of coefficients of $f$ above $m$ rows of coefficients of
+$g$.
+:::
+
+Each row of $\operatorname{Syl}(f, g)$ is one polynomial: column $j$
+holds its coefficient of $y^{m+n-j}$. The first $n$ rows hold the
+coefficients of $f$, shifted one place to the right in each successive
+row, and the last $m$ rows do the same for $g$. The matrix
+in @exm-res-circle-line is $\operatorname{Syl}(f, g)$ for $m = 2$ and
+$n = 1$.
+
+::: {#def-resultant}
+## Resultant
+
+The *resultant* of $f$ and $g$ is
+$\operatorname{Res}(f, g) = \det \operatorname{Syl}(f, g)$. When the
+coefficients involve other variables and we want to name the main
+variable, we write $\operatorname{Res}_y(f, g)$. If $m = n = 0$ the
+matrix is empty and $\operatorname{Res}(f, g) = 1$.
+:::
+
+The resultant is a polynomial in $a_0, \dots, a_m, b_0, \dots, b_n$ with
+integer coefficients. If $n = 0$, so that $g = b_0$ is a nonzero
+constant, the matrix is $b_0$ times the $m \times m$ identity and
+$\operatorname{Res}(f, b_0) = b_0^m$. In the same way
+$\operatorname{Res}(a_0, g) = a_0^n$.
+
+The Maxima functions below build $\operatorname{Syl}(f, g)$ from this
+description. The entry in row $i$ and column $j$ is the coefficient of
+$y^{m+n-j}$ in $y^{n-i} f$ for $i \le n$, which is the coefficient of
+$y^{m+i-j}$ in $f$, and the coefficient of $y^{m+n-j}$ in $y^{m+n-i} g$
+for $i > n$, which is the coefficient of $y^{i-j}$ in $g$. The helper
+`cf` returns $0$ for a negative power, and Maxima's `coeff` returns $0$
+for a power above the degree. We apply them to $f = 2y^3 + y - 1$ and
+$g = y^2 + y + 1$.
+
+```{python}
+#| echo: false
+maxima_show(CH5_CODE, "[syl(2*y^3 + y - 1, y^2 + y + 1, y),\n res(2*y^3 + y - 1, y^2 + y + 1, y)]")
+```
+
+```{python}
+#| include: false
+ch5_f1, ch5_g1 = 2 * y**3 + y - 1, y**2 + y + 1
+ch5_S1 = sp.Matrix([[2, 0, 1, -1, 0], [0, 2, 0, 1, -1], [1, 1, 1, 0, 0], [0, 1, 1, 1, 0], [0, 0, 1, 1, 1]])
+check(sylvester(ch5_f1, ch5_g1, y) == ch5_S1, "Syl(2y^3 + y - 1, y^2 + y + 1)")
+check(res(ch5_f1, ch5_g1, y) == 1 and sp.resultant(ch5_f1, ch5_g1, y) == 1, "the resultant is 1")
+check(maxima("syl(2*y^3 + y - 1, y^2 + y + 1, y)", setup=CH5_CODE)
+      == "matrix([2,0,1,-1,0],[0,2,0,1,-1],[1,1,1,0,0],[0,1,1,1,0],[0,0,1,1,1])", "Maxima's matrix")
+check(maxima("res(x^2 + y^2 - 1, y - x, y)", setup=CH5_CODE) == "2*x^2-1", "res() on the opening example")
+check(res(5 * y**2 + 1, sp.Integer(3), y) == 9 and res(sp.Integer(3), y**3 + y, y) == 27,
+      "Res(f, b0) = b0^m and Res(a0, g) = a0^n")
+```
+
+The resultant is $1$ here. @thm-resultant-combination below will show
+what that means: $1 = u f + v g$ for polynomials $u$ and $v$ with
+integer coefficients.
+
+Exchanging $f$ and $g$ reorders the rows.
+
+::: {#lem-res-swap}
+If $\deg f = m$ and $\deg g = n$, then
+$\operatorname{Res}(g, f) = (-1)^{mn} \operatorname{Res}(f, g)$.
+:::
+
+::: {.proof}
+$\operatorname{Syl}(g, f)$ has the $m$ rows of $g$ above the $n$ rows of
+$f$. Moving the last row of $\operatorname{Syl}(f, g)$ up past the $n$
+rows of $f$ takes $n$ exchanges of adjacent rows, and the same holds for
+each of the $m$ rows of $g$ in turn, bottom to top. That is $mn$
+exchanges, each of which changes the sign of the determinant
+by @lem-det-rows.
+:::
+
+## The common factor theorem {#sec-res-common-factor}
+
+The opening example turned a common root into a solution $(u, v)$ of a
+linear system. The Sylvester matrix is the matrix of that system.
+
+::: {#lem-res-linear}
+Let $f, g \in K[y]$ have degrees $m$ and $n$, with $m + n \ge 1$, over a
+field $K$. Then $\operatorname{Res}(f, g) = 0$ if and only if there are
+$u, v \in K[y]$, not both zero, with $\deg u < n$, $\deg v < m$ and
+$u f + v g = 0$.
+:::
+
+::: {.proof}
+Write $u = u_{n-1} y^{n-1} + \dots + u_0$ and
+$v = v_{m-1} y^{m-1} + \dots + v_0$. Then
+$$
+u f + v g = u_{n-1} (y^{n-1} f) + \dots + u_0 f + v_{m-1}(y^{m-1} g) + \dots + v_0 g,
+$$
+so the coefficient vector of $u f + v g$, with respect to
+$y^{m+n-1}, \dots, 1$, is the combination of the rows of
+$\operatorname{Syl}(f, g)$ with the coefficients
+$u_{n-1}, \dots, u_0, v_{m-1}, \dots, v_0$. Polynomials $u, v$ as in the
+statement therefore exist exactly when the rows of
+$\operatorname{Syl}(f, g)$ are linearly dependent, and
+by @thm-det-zero-dependent that happens exactly when
+$\operatorname{Res}(f, g) = 0$.
+:::
+
+Recall from @sec-polynomials that every two polynomials $f, g$ over a
+field, not both zero, have a greatest common divisor
+$\gcd(f, g)$ (@def-gcd-poly), the monic common divisor of largest degree, and that
+Bézout's identity (@thm-bezout-poly) writes it as $s f + t g$ with
+$s, t \in K[y]$. Two polynomials have a *common factor of positive
+degree* exactly when their gcd has positive degree.
+
+::: {#thm-common-factor}
+## Common factor theorem
+
+Let $K$ be a field and $f, g \in K[y]$ nonzero polynomials. Then
+$\operatorname{Res}(f, g) = 0$ if and only if $f$ and $g$ have a common
+factor of positive degree.
+:::
+
+::: {.proof}
+Let $m = \deg f$ and $n = \deg g$. If $m = n = 0$ the resultant is $1$
+and there is no common factor of positive degree, so assume
+$m + n \ge 1$.
+
+Suppose $h$ is a common factor of positive degree, $f = h f_1$ and
+$g = h g_1$. Then $\deg g_1 = n - \deg h < n$ and $\deg f_1 < m$, and
+$g_1 \ne 0$ because $g \ne 0$. With $u = g_1$ and $v = -f_1$,
+$$
+u f + v g = g_1 h f_1 - f_1 h g_1 = 0,
+$$
+so $\operatorname{Res}(f, g) = 0$ by @lem-res-linear.
+
+Conversely suppose $\operatorname{Res}(f, g) = 0$, and take $u, v$ as
+in @lem-res-linear. If $u = 0$ then $v g = 0$ with $g \ne 0$, so $v = 0$,
+which is excluded; hence $u \ne 0$. Suppose, for a contradiction, that
+$\gcd(f, g) = 1$, and write $1 = s f + t g$. Then
+$$
+u = s u f + t u g = -s v g + t u g = (t u - s v)\, g,
+$$
+because $u f = -v g$. So $g$ divides the nonzero polynomial $u$, and
+$\deg u \ge n$, which contradicts $\deg u < n$. Therefore $\gcd(f, g)$
+has positive degree, and it is a common factor.
+:::
+
+Over $\mathbb{C}$ a common factor of positive degree has a root, by the
+fundamental theorem of algebra (@thm-fta), and a common root $r$ gives
+the common factor $y - r$. A real polynomial is also a complex one, and
+its resultant does not depend on which we regard it as.
+
+::: {#cor-res-common-root}
+Two nonzero polynomials $f, g$ with complex coefficients satisfy
+$\operatorname{Res}(f, g) = 0$ if and only if they have a common root in
+$\mathbb{C}$.
+:::
+
+The common root may fail to be real. For $f = y^2 + 1$ and $g = y^3 + y$
+the resultant is $0$, because both vanish at $\pm i$, although they
+share no real root.
+
+::: {#exm-res-common-factor}
+Take $f = y^2 - 3y + 2 = (y - 1)(y - 2)$. With $g = y^2 - 4$, which
+shares the root $2$, the resultant is $0$. With $g = y^2 + 1$ it is
+$$
+\det\begin{pmatrix} 1 & -3 & 2 & 0 \\ 0 & 1 & -3 & 2 \\ 1 & 0 & 1 & 0 \\ 0 & 1 & 0 & 1 \end{pmatrix} = 10,
+$$
+so these two have no common root, real or complex.
+:::
+
+```{python}
+#| include: false
+ch5_f2 = y**2 - 3 * y + 2
+check(sp.factor(ch5_f2) == (y - 1) * (y - 2), "y^2 - 3y + 2 = (y-1)(y-2)")
+check(res(ch5_f2, y**2 - 4, y) == 0, "Res with y^2 - 4 is 0")
+check(sylvester(ch5_f2, y**2 + 1, y) == sp.Matrix([[1, -3, 2, 0], [0, 1, -3, 2], [1, 0, 1, 0], [0, 1, 0, 1]]),
+      "the 4x4 Sylvester matrix")
+check(res(ch5_f2, y**2 + 1, y) == 10 and sp.resultant(ch5_f2, y**2 + 1, y) == 10, "Res = 10")
+check(res(y**2 + 1, y**3 + y, y) == 0 and sp.gcd(y**2 + 1, y**3 + y) == y**2 + 1, "common factor y^2 + 1")
+check(sp.real_roots(sp.gcd(y**2 + 1, y**3 + y)) == [], "no common real root")
+```
+
+## The resultant as a combination {#sec-res-combination}
+
+In @lem-res-linear we looked for $u$ and $v$ with $u f + v g = 0$. The
+adjugate of the Sylvester matrix produces, for any $f$ and $g$, a pair
+with $u f + v g = \operatorname{Res}(f, g)$, and it does so without
+dividing, so the result holds when the coefficients are polynomials in
+parameters.
+
+::: {#thm-resultant-combination}
+## The resultant as a combination
+
+Let $f, g$ be polynomials in $y$ with coefficients in a commutative ring
+$R$, of degrees $m$ and $n$ with $m + n \ge 1$. There are polynomials
+$u, v \in R[y]$ with $\deg u < n$ and $\deg v < m$ such that
+$$
+\operatorname{Res}(f, g) = u f + v g.
+$$
+The coefficients of $u$ and $v$ are polynomials with integer
+coefficients in the coefficients of $f$ and $g$.
+:::
+
+::: {.proof}
+Let $S = \operatorname{Syl}(f, g)$ and $N = m + n$. As in the proof
+of @lem-res-linear, a row vector
+$c = (u_{n-1}, \dots, u_0, v_{m-1}, \dots, v_0)$ gives polynomials
+$u = \sum_k u_k y^k$ and $v = \sum_k v_k y^k$, and the row vector $c S$
+is the coefficient vector of $u f + v g$ with respect to
+$y^{N-1}, \dots, 1$. That argument used only sums and products, so it
+holds over $R$.
+
+By @thm-adjugate, $\operatorname{adj}(S)\, S = \det(S)\, I$. Take $c$ to
+be the last row of $\operatorname{adj}(S)$. Then $c S$ is the last row
+of $\det(S) I$, namely $(0, \dots, 0, \det S)$. This is the coefficient
+vector of the constant polynomial $\det S = \operatorname{Res}(f, g)$,
+so $u f + v g = \operatorname{Res}(f, g)$. The entries of
+$\operatorname{adj}(S)$ are, up to sign, determinants of
+$(N-1) \times (N-1)$ submatrices of $S$, which are polynomials with
+integer coefficients in the entries of $S$.
+:::
+
+::: {#exm-res-combination}
+For $f = 2y^3 + y - 1$ and $g = y^2 + y + 1$, whose resultant is $1$,
+the last row of the adjugate of the $5 \times 5$ matrix above is
+$(-1, 0, 2, -2, 1)$. So $u = -y$ and $v = 2y^2 - 2y + 1$, and indeed
+$$
+-y (2y^3 + y - 1) + (2y^2 - 2y + 1)(y^2 + y + 1) = 1.
+$$
+For the circle and the line of @exm-res-circle-line the same recipe
+gives $u = 1$ and $v = -(y + x)$:
+$$
+(y^2 + x^2 - 1) - (y + x)(y - x) = 2x^2 - 1.
+$$
+:::
+
+```{python}
+#| include: false
+check(list(ch5_S1.adjugate()[4, :]) == [-1, 0, 2, -2, 1], "last row of the adjugate")
+check(combination(ch5_f1, ch5_g1, y) == (-y, 2 * y**2 - 2 * y + 1), "u = -y, v = 2y^2 - 2y + 1")
+sym_equal(-y * ch5_f1 + (2 * y**2 - 2 * y + 1) * ch5_g1, 1, "u f + v g = 1")
+check(combination(ch5_f0, ch5_g0, y) == (1, -x - y), "u = 1, v = -(y + x) for the circle and line")
+sym_equal((y**2 + x**2 - 1) - (y + x) * (y - x), 2 * x**2 - 1, "the combination for the circle")
+```
+
+The theorem is the reason resultants eliminate variables. If
+$f, g \in K[x_1, \dots, x_k][y]$, then $u$ and $v$ lie in
+$K[x_1, \dots, x_k][y]$ too, and substituting values for all the
+variables in $\operatorname{Res}_y(f, g) = u f + v g$ gives the
+following.
+
+::: {#cor-res-common-zero}
+Let $f, g \in K[x_1, \dots, x_k][y]$ have degrees $m$ and $n$ in $y$,
+with $m + n \ge 1$. If $f(\mathbf a, b) = g(\mathbf a, b) = 0$ for some
+$\mathbf a \in \mathbb{C}^k$ and $b \in \mathbb{C}$, then
+$\operatorname{Res}_y(f, g)(\mathbf a) = 0$.
+:::
+
+Every common zero of $f$ and $g$ therefore lies above a root of a single
+polynomial in $x_1, \dots, x_k$. The hypothesis $m + n \ge 1$ matters:
+two polynomials of degree $0$ in $y$ have resultant $1$ even where both
+vanish.
+
+## The resultant in terms of roots {#sec-res-roots}
+
+Over $\mathbb{C}$ every nonzero polynomial factors into linear
+factors (@thm-fta), and the resultant has a formula in terms of the roots. The
+proof follows Euclid's algorithm, so we first see what one division step
+does to the resultant.
+
+::: {#lem-res-remainder}
+Let $K$ be a field, and $f, g \in K[y]$ with $\deg f = m \ge 0$,
+$\deg g = n \ge 1$ and leading coefficient $b$ of $g$. Suppose the
+remainder $r = \operatorname{rem}(f, g)$ of @thm-division is nonzero, of
+degree $k$. Then
+$$
+\operatorname{Res}(f, g) = (-1)^{mn}\, b^{m-k} \operatorname{Res}(g, r).
+$$
+:::
+
+::: {.proof}
+Write $f = qg + r$. If $m < n$ then $q = 0$ and $r = f$, and the claim
+is @lem-res-swap. Otherwise $\deg q = m - n$, say
+$q = \sum_{i=0}^{m-n} d_i y^i$, and for $0 \le l \le n - 1$
+$$
+y^l r = y^l f - \sum_{i=0}^{m-n} d_i\, y^{i+l} g .
+$$
+Each $y^{i+l} g$ has $i + l \le m - 1$, so it is one of the rows of $g$
+in $\operatorname{Syl}(f, g)$. Subtracting these multiples of rows of
+$g$ from the rows of $f$ does not change the
+determinant (@lem-det-rows), and it turns the rows $y^{n-1} f, \dots, f$ into
+$y^{n-1} r, \dots, r$. Next move the $m$ rows of $g$ to the top: as
+in @lem-res-swap this costs a factor $(-1)^{mn}$. The resulting matrix $N$
+has rows
+$$
+y^{m-1} g,\ \dots,\ g,\ y^{n-1} r,\ \dots,\ r
+$$
+with respect to $y^{m+n-1}, \dots, 1$, and
+$\operatorname{Res}(f, g) = (-1)^{mn}\det N$.
+
+The row $y^{n-1-l} r$ has degree at most $n - 1 + k$, so all the rows of
+$r$ vanish in the first $m - k$ columns, which belong to
+$y^{m+n-1}, \dots, y^{n+k}$. In those columns the rows of $g$ form a
+triangle: the first column is zero except for $b$ in the top row, the
+second is zero below the second row, and so on. Expanding along the
+first column (@thm-laplace) gives $b$ times the determinant with the
+first row and column removed, which has the same shape. After $m - k$
+such steps what remains has rows
+$y^{k-1} g, \dots, g, y^{n-1} r, \dots, r$ with respect to
+$y^{n+k-1}, \dots, 1$, which is $\operatorname{Syl}(g, r)$. So
+$\det N = b^{m-k} \operatorname{Res}(g, r)$.
+:::
+
+::: {#exm-res-remainder}
+For $f = y^3 + 2y^2 - y + 3$ and $g = y^2 + 1$, the remainder is
+$r = 1 - 2y$, so $m = 3$, $n = 2$, $k = 1$ and $b = 1$. The lemma gives
+$\operatorname{Res}(f, g) = \operatorname{Res}(y^2 + 1, 1 - 2y)$, a
+$3 \times 3$ determinant in place of a $5 \times 5$ one, and both equal
+$5$.
+:::
+
+```{python}
+#| include: false
+ch5_f3, ch5_g3 = y**3 + 2 * y**2 - y + 3, y**2 + 1
+check(sp.rem(ch5_f3, ch5_g3, y) == 1 - 2 * y, "the remainder is 1 - 2y")
+check(res(ch5_f3, ch5_g3, y) == 5 and res(ch5_g3, 1 - 2 * y, y) == 5, "both resultants are 5")
+check(sylvester(ch5_g3, 1 - 2 * y, y).shape == (3, 3), "a 3x3 determinant")
+```
+
+::: {#thm-resultant-roots}
+## Resultants and roots
+
+Let $f, g \in \mathbb{C}[y]$ be nonzero, with
+$$
+f = a \prod_{i=1}^{m} (y - r_i), \qquad g = b \prod_{j=1}^{n} (y - s_j),
+$$
+where $a, b \ne 0$ and the roots are listed with multiplicity. Then
+$$
+\operatorname{Res}(f, g) = a^n b^m \prod_{i=1}^{m} \prod_{j=1}^{n} (r_i - s_j)
+= a^n \prod_{i=1}^{m} g(r_i) = (-1)^{mn}\, b^m \prod_{j=1}^{n} f(s_j).
+$$ {#eq-res-roots}
+:::
+
+::: {.proof}
+Write $\Theta(f, g)$ for the double product. Since
+$g(r_i) = b \prod_j (r_i - s_j)$, we have
+$\Theta(f, g) = a^n \prod_i g(r_i)$. Since
+$f(s_j) = a \prod_i (s_j - r_i)$, we have
+$\prod_j f(s_j) = a^n (-1)^{mn} \prod_{i,j}(r_i - s_j)$, which gives the
+third expression. It remains to show
+$\operatorname{Res}(f, g) = \Theta(f, g)$, and we use induction on $n$.
+
+If $n = 0$, then $g = b$, the Sylvester matrix is $b$ times the
+identity, and $\operatorname{Res}(f, g) = b^m = \Theta(f, g)$, the
+double product being empty.
+
+Let $n \ge 1$. If $f$ and $g$ have a common root, both sides are zero,
+by @cor-res-common-root and because one factor $r_i - s_j$ vanishes.
+Otherwise let $r = \operatorname{rem}(f, g)$. It is not zero, for
+otherwise $g$ would divide $f$ and a root of $g$ would be a common root.
+Let $k = \deg r < n$. By @lem-res-remainder and the induction hypothesis
+applied to $g$ and $r$,
+$$
+\operatorname{Res}(f, g) = (-1)^{mn} b^{m-k}\operatorname{Res}(g, r) = (-1)^{mn} b^{m-k}\, \Theta(g, r).
+$$
+Since $f = qg + r$ and $g(s_j) = 0$, we have $f(s_j) = r(s_j)$. Using
+the third form of @eq-res-roots for $\Theta(f, g)$, and the second form
+for $\Theta(g, r)$ (whose first polynomial $g$ has leading coefficient
+$b$ and roots $s_j$),
+$$
+\Theta(f, g) = (-1)^{mn} b^m \prod_j r(s_j) = (-1)^{mn} b^{m-k} \Big( b^k \prod_j r(s_j) \Big)
+= (-1)^{mn} b^{m-k}\, \Theta(g, r).
+$$
+So $\operatorname{Res}(f, g) = \Theta(f, g)$.
+:::
+
+The theorem gives a second proof of @cor-res-common-root, and it shows
+how the resultant measures closeness: it is small when some root of $f$
+is close to some root of $g$.
+
+::: {#exm-res-roots}
+For $f = y^2 - 3y + 2$, with roots $1$ and $2$, and $g = y^2 + 1$, the
+middle form of @eq-res-roots gives
+$\operatorname{Res}(f, g) = g(1)\, g(2) = 2 \cdot 5 = 10$, as
+in @exm-res-common-factor. The first form gives the same number from the
+four differences: $(1 - i)(1 + i)(2 - i)(2 + i) = 2 \cdot 5$.
+:::
+
+```{python}
+#| include: false
+check(sp.expand((y**2 + 1).subs(y, 1) * (y**2 + 1).subs(y, 2)) == 10, "g(1) g(2) = 10")
+check(sp.expand((1 - sp.I) * (1 + sp.I) * (2 - sp.I) * (2 + sp.I)) == 10, "the four differences")
+ch5_rf = sp.roots(ch5_f1, y, multiple=True)
+ch5_theta = sp.Poly(ch5_f1, y).LC() ** 2 * sp.prod([ch5_g1.subs(y, r) for r in ch5_rf])
+check(abs(complex(sp.N(ch5_theta, 30)) - 1) < 1e-20, "the root formula for Res(2y^3 + y - 1, y^2 + y + 1)")
+```
+
+## Parameters and leading coefficients {#sec-res-parameters}
+
+When the coefficients of $f$ and $g$ are polynomials in parameters
+$x_1, \dots, x_k$, so is the resultant. We would like to compute it once
+and then substitute values $\mathbf a = (a_1, \dots, a_k)$ for the
+parameters, rather than compute a new resultant for every $\mathbf a$.
+For $\mathbf a \in K^k$ write $f_{\mathbf a}$ for the polynomial
+$f(\mathbf a, y)$ in $y$. Substituting first and then taking the
+resultant gives the same answer, except where a leading coefficient
+vanishes.
+
+::: {#thm-resultant-specialisation}
+## Specialisation
+
+Let $K$ be a field and $f, g \in K[x_1, \dots, x_k][y]$ of degrees $m$
+and $n$ in $y$, with leading coefficients $a_m$ and $b_n$ in
+$K[x_1, \dots, x_k]$. Let $\mathbf a \in K^k$.
+
+1. If $a_m(\mathbf a) \ne 0$ and $b_n(\mathbf a) \ne 0$, then
+   $\operatorname{Res}_y(f, g)(\mathbf a) = \operatorname{Res}(f_{\mathbf a}, g_{\mathbf a})$.
+2. If $a_m(\mathbf a) \ne 0$ and $g_{\mathbf a} \ne 0$ has degree
+   $l < n$, then
+   $\operatorname{Res}_y(f, g)(\mathbf a) = a_m(\mathbf a)^{n-l}\operatorname{Res}(f_{\mathbf a}, g_{\mathbf a})$.
+3. If $m, n \ge 1$ and $a_m(\mathbf a) = b_n(\mathbf a) = 0$, then
+   $\operatorname{Res}_y(f, g)(\mathbf a) = 0$.
+:::
+
+::: {.proof}
+Substituting $\mathbf a$ into every entry of $\operatorname{Syl}(f, g)$
+gives a matrix $S_{\mathbf a}$ over $K$, and since the determinant is a
+polynomial in the entries,
+$\det S_{\mathbf a} = \operatorname{Res}_y(f, g)(\mathbf a)$. The rows
+of $S_{\mathbf a}$ are the coefficient vectors of
+$y^{n-1} f_{\mathbf a}, \dots, f_{\mathbf a}, y^{m-1} g_{\mathbf a}, \dots, g_{\mathbf a}$
+with respect to $y^{m+n-1}, \dots, 1$.
+
+(1) Here $f_{\mathbf a}$ and $g_{\mathbf a}$ have degrees $m$ and $n$,
+so $S_{\mathbf a} = \operatorname{Syl}(f_{\mathbf a}, g_{\mathbf a})$.
+
+(2) Now $g_{\mathbf a}$ has degree $l$, so each row of $g$ in
+$S_{\mathbf a}$ vanishes in the first $n - l$ columns, while the rows of
+$f$ form a triangle there with $a_m(\mathbf a)$ on the diagonal.
+Expanding $n - l$ times along the first column, as in the proof
+of @lem-res-remainder, gives $a_m(\mathbf a)^{n-l}$ times the determinant
+of the matrix with rows
+$y^{l-1} f_{\mathbf a}, \dots, f_{\mathbf a}, y^{m-1} g_{\mathbf a}, \dots, g_{\mathbf a}$
+with respect to $y^{m+l-1}, \dots, 1$, which is
+$\operatorname{Syl}(f_{\mathbf a}, g_{\mathbf a})$.
+
+(3) The first column of $S_{\mathbf a}$ has $a_m(\mathbf a)$ in the
+first row, $b_n(\mathbf a)$ in row $n + 1$, and zeros elsewhere. Both
+are zero, so the column is zero and the determinant
+vanishes (@lem-det-rows).
+:::
+
+By @lem-res-swap, part 2 also covers a drop in the degree of $f$ while
+$b_n(\mathbf a) \ne 0$, with
+$\operatorname{Res}_y(f,g)(\mathbf a) = (-1)^{mn}\, b_n(\mathbf a)^{m-l} \operatorname{Res}(g_{\mathbf a}, f_{\mathbf a}) = b_n(\mathbf a)^{m-l} (-1)^{(m - l)n} \operatorname{Res}(f_{\mathbf a}, g_{\mathbf a})$,
+where now $l = \deg f_{\mathbf a}$. For instance $f = xy^2 + y + 1$ and
+$g = y^2 + 2$ have $\operatorname{Res}_y(f, g) = 4x^2 - 4x + 3$, which
+is $3$ at $x = 0$, and $f_0 = y + 1$, $g_0 = y^2 + 2$ give
+$1^{2-1}(-1)^{(2-1)2}\operatorname{Res}(y + 1, y^2 + 2) = 3$. In every
+case where at least one leading coefficient survives, the specialised
+resultant is the resultant of the specialised polynomials times a
+nonzero factor. Part 3 is the exception, and it is a real one.
+
+```{python}
+#| include: false
+ch5_fd, ch5_gd = x * y**2 + y + 1, y**2 + 2
+check(res(ch5_fd, ch5_gd, y) == 4 * x**2 - 4 * x + 3, "Res_y(xy^2 + y + 1, y^2 + 2)")
+check(res(ch5_fd, ch5_gd, y).subs(x, 0) == 3 and res(y + 1, y**2 + 2, y) == 3, "both sides are 3 at x = 0")
+check(1 ** (2 - 1) * (-1) ** ((2 - 1) * 2) * res(y + 1, y**2 + 2, y) == 3, "the formula with l = 1")
+# the degree-drop formula of the remark, on random data
+for ch5_t in range(3):
+    ch5_F = (x - ch5_t) * y**3 + (ch5_t + 1) * y**2 + x * y - 2
+    ch5_G = (ch5_t + 2) * y**2 + x * y + 1
+    ch5_Fa = sp.expand(ch5_F.subs(x, ch5_t))
+    ch5_l = degree_in(ch5_Fa, y)
+    check(res(ch5_F, ch5_G, y).subs(x, ch5_t)
+          == (ch5_t + 2) ** (3 - ch5_l) * (-1) ** ((3 - ch5_l) * 2) * res(ch5_Fa, ch5_G.subs(x, ch5_t), y),
+          "a drop in the degree of f")
+    check(res(ch5_G, ch5_F, y).subs(x, ch5_t)
+          == (ch5_t + 2) ** (3 - ch5_l) * res(ch5_G.subs(x, ch5_t), ch5_Fa, y), "part 2 with f and g exchanged")
+```
+
+::: {#exm-res-infinity}
+## Roots that escape to infinity
+
+Let $f = xy + 1$ and $g = xy + 2$. Then
+$$
+\operatorname{Res}_y(f, g) = \det\begin{pmatrix} x & 1 \\ x & 2 \end{pmatrix} = x,
+$$
+which vanishes at $x = 0$. But $f_0 = 1$ and $g_0 = 2$ have no common
+root at all. For $x \ne 0$ the roots are $y = -1/x$ and $y = -2/x$,
+different from each other, and both run off to infinity as $x \to 0$.
+The resultant records this as a zero, because both leading coefficients
+vanish there.
+:::
+
+```{python}
+#| include: false
+check(sylvester(x * y + 1, x * y + 2, y) == sp.Matrix([[x, 1], [x, 2]]), "the 2x2 matrix")
+check(res(x * y + 1, x * y + 2, y) == x, "Res_y(xy + 1, xy + 2) = x")
+check(sp.solve(x * y + 1, y) == [-1 / x] and sp.solve(x * y + 2, y) == [-2 / x], "the roots -1/x, -2/x")
+check(sp.limit(sp.Abs(-1 / x), x, 0, "+") == sp.oo, "the root escapes to infinity")
+```
+
+Combining the three parts with @cor-res-common-root describes exactly
+where a resultant with parameters vanishes. A complex number is a root
+of the zero polynomial, so in the next statement a polynomial that
+vanishes identically shares every root of the other.
+
+::: {#cor-res-vanishing}
+Let $f, g \in K[x_1, \dots, x_k][y]$ have degrees $m, n \ge 1$ in $y$,
+with leading coefficients $a_m$ and $b_n$, where $K$ is $\mathbb{Q}$,
+$\mathbb{R}$ or $\mathbb{C}$, and let $\mathbf a \in \mathbb{C}^k$. Then
+$\operatorname{Res}_y(f, g)(\mathbf a) = 0$ if and only if
+$a_m(\mathbf a) = b_n(\mathbf a) = 0$, or $f_{\mathbf a}$ and
+$g_{\mathbf a}$ have a common root in $\mathbb{C}$.
+:::
+
+::: {.proof}
+We regard $f$ and $g$ as having complex coefficients, which does not
+change the resultant. If both leading coefficients vanish at
+$\mathbf a$, part 3 of @thm-resultant-specialisation applies. Suppose
+$a_m(\mathbf a) \ne 0$. If $g_{\mathbf a} = 0$, then every row of $g$ in
+$S_{\mathbf a}$ is zero, so the resultant vanishes at $\mathbf a$; and
+$f_{\mathbf a}$ has degree $m \ge 1$, so it has a root (@thm-fta), which
+$g_{\mathbf a}$ shares. If $g_{\mathbf a} \ne 0$, parts 1 and 2 show
+that $\operatorname{Res}_y(f,g)(\mathbf a)$ is a nonzero multiple of
+$\operatorname{Res}(f_{\mathbf a}, g_{\mathbf a})$, which vanishes
+exactly when $f_{\mathbf a}$ and $g_{\mathbf a}$ have a common root,
+by @cor-res-common-root. The case $b_n(\mathbf a) \ne 0$ is the same with
+$f$ and $g$ exchanged (@lem-res-swap).
+:::
+
+## Discriminants {#sec-res-discriminants}
+
+A polynomial has a repeated root $r$ exactly when $r$ is also a root of
+its derivative (@thm-repeated-root-derivative). So the resultant of $f$
+and $f'$ detects repeated roots. In this section $K$ is a field that
+contains $\mathbb{Q}$, such as $\mathbb{Q}$, $\mathbb{R}$ or
+$\mathbb{C}$. Then the derivative of $f = a_m y^m + \dots + a_0$, with
+$m \ge 1$ and $a_m \ne 0$, is $f' = m a_m y^{m-1} + \dots + a_1$, of
+degree exactly $m - 1$, since $m a_m \ne 0$. The same holds for
+$f \in K[x_1, \dots, x_k][y]$, with the derivative taken with respect to
+$y$.
+
+For $m \ge 2$ the first column of $\operatorname{Syl}(f, f')$ has two
+nonzero entries: $a_m$ in the first row, and $m a_m$ in the first row of
+$f'$, which is row $m$. Both are multiples of $a_m$, so by the linearity
+of the determinant in the first column (@lem-det-rows)
+$$
+\operatorname{Res}(f, f') = a_m D, \qquad
+D = \det \operatorname{Syl}(f, f') \text{ with its first column replaced by } (1, 0, \dots, 0, m, 0, \dots, 0)^T.
+$$ {#eq-res-disc-column}
+$D$ is a polynomial with integer coefficients in $a_0, \dots, a_m$, and
+dividing $\operatorname{Res}(f, f')$ by $a_m$ leaves it. For $m = 1$ the
+matrix is the $1 \times 1$ matrix $(a_1)$, and the same recipe gives
+$D = 1$.
+
+::: {#def-discriminant}
+## Discriminant
+
+Let $f$ be a polynomial in $y$ of degree $m \ge 1$ with leading
+coefficient $a_m$, over $K$ or over $K[x_1, \dots, x_k]$. Its
+*discriminant* is
+$$
+\operatorname{disc}(f) = (-1)^{m(m-1)/2}\, \frac{\operatorname{Res}(f, f')}{a_m},
+$$
+which by @eq-res-disc-column is the polynomial $(-1)^{m(m-1)/2} D$ in
+the coefficients of $f$. We write $\operatorname{disc}_y(f)$ to name the
+main variable.
+:::
+
+For $m = 1$, $f' = a_1$ is a constant,
+$\operatorname{Res}(f, a_1) = a_1$ and $\operatorname{disc}(f) = 1$. The
+sign $(-1)^{m(m-1)/2}$ makes the next formula clean.
+
+::: {#thm-discriminant-repeated}
+## Discriminants and repeated roots
+
+Let $f \in \mathbb{C}[y]$ have degree $m \ge 1$, leading coefficient $a$
+and roots $r_1, \dots, r_m$, listed with multiplicity. Then
+$$
+\operatorname{disc}(f) = a^{2m-2} \prod_{1 \le i < j \le m} (r_i - r_j)^2 .
+$$ {#eq-res-disc-roots}
+In particular $\operatorname{disc}(f) = 0$ if and only if $f$ has a
+repeated root, that is, a root of multiplicity at least
+$2$ (@def-multiplicity).
+:::
+
+::: {.proof}
+By @thm-resultant-roots, with $f'$ of degree $m - 1$,
+$\operatorname{Res}(f, f') = a^{m-1} \prod_i f'(r_i)$. Differentiating
+$f = a \prod_j (y - r_j)$ by the product rule gives a sum of $m$ terms,
+the $k$-th of which omits the factor $y - r_k$. At $y = r_i$ every term
+except the $i$-th contains the factor $r_i - r_i = 0$, so
+$f'(r_i) = a \prod_{j \ne i} (r_i - r_j)$. Hence
+$$
+\operatorname{Res}(f, f') = a^{2m-1} \prod_{i \ne j} (r_i - r_j).
+$$
+The ordered pairs $(i, j)$ with $i \ne j$ come in $m(m-1)/2$ couples
+$\{(i, j), (j, i)\}$ with $i < j$, and each couple contributes
+$(r_i - r_j)(r_j - r_i) = -(r_i - r_j)^2$. So
+$\prod_{i \ne j}(r_i - r_j) = (-1)^{m(m-1)/2} \prod_{i<j}(r_i - r_j)^2$,
+and dividing by $a$ and multiplying by $(-1)^{m(m-1)/2}$
+gives @eq-res-disc-roots. The product vanishes exactly when two entries of the
+list $r_1, \dots, r_m$ coincide, which is when some root has
+multiplicity at least $2$.
+:::
+
+::: {#exm-res-disc-formulas}
+## Quadratics and cubics
+
+For $f = ay^2 + by + c$ with $a \ne 0$, the definition gives
+$$
+\operatorname{disc}(f) = -\frac{1}{a}\det\begin{pmatrix} a & b & c \\ 2a & b & 0 \\ 0 & 2a & b \end{pmatrix}
+= b^2 - 4ac,
+$$
+the familiar discriminant of the quadratic formula.
+By @eq-res-disc-roots it equals $a^2 (r_1 - r_2)^2$. For the cubic
+$y^3 + py + q$ the same computation, with a $5 \times 5$ determinant,
+gives $-4p^3 - 27q^2$. Maxima's command `poly_discriminant` follows the
+same definition:
+
+```{python}
+#| echo: false
+maxima_show("", "[poly_discriminant(a*y^2 + b*y + c, y),\n poly_discriminant(y^3 + p*y + q, y)]")
+```
+:::
+
+```{python}
+#| include: false
+ch5_quad = a * y**2 + b * y + c
+check(sylvester(ch5_quad, sp.diff(ch5_quad, y), y) == sp.Matrix([[a, b, c], [2 * a, b, 0], [0, 2 * a, b]]),
+      "Syl(f, f') for the quadratic")
+sym_equal(-sylvester(ch5_quad, sp.diff(ch5_quad, y), y).det() / a, b**2 - 4 * a * c, "b^2 - 4ac")
+check(disc(ch5_quad, y) == sp.factor(b**2 - 4 * a * c), "disc of the quadratic")
+check(sylvester(y**3 + p * y + q, 3 * y**2 + p, y).shape == (5, 5), "a 5x5 determinant for the cubic")
+check(disc(y**3 + p * y + q, y) == sp.factor(-4 * p**3 - 27 * q**2), "disc of the cubic")
+check(maxima("poly_discriminant(y^3 + p*y + q, y)") == "-(27*q^2)-4*p^3", "Maxima's cubic discriminant")
+check(maxima("poly_discriminant(a*y^2 + b*y + c, y)") == "b^2-4*a*c", "Maxima's quadratic discriminant")
+ch5_r = sp.symbols("r1:4")
+ch5_cubic = sp.expand(sp.prod([y - r for r in ch5_r]))
+sym_equal(disc(ch5_cubic, y), sp.prod([(ch5_r[i] - ch5_r[j])**2 for i in range(3) for j in range(i + 1, 3)]),
+          "the root formula for a monic cubic")
+ch5_quad_roots = sp.expand(a * (y - ch5_r[0]) * (y - ch5_r[1]))
+sym_equal(disc(ch5_quad_roots, y), a**2 * (ch5_r[0] - ch5_r[1])**2, "a^2 (r1 - r2)^2")
+```
+
+The coefficients of $\operatorname{Syl}(f, f')$ and of $D$ do not depend
+on the values of the coefficients of $f$, only on $m$, so the argument
+of @thm-resultant-specialisation applies: if
+$f \in K[x_1, \dots, x_k][y]$ and $a_m(\mathbf a) \ne 0$, then
+$\operatorname{disc}_y(f)(\mathbf a) = \operatorname{disc}(f_{\mathbf a})$.
+At such points $\operatorname{disc}_y(f)$ vanishes exactly when
+$f_{\mathbf a}$ has a repeated complex root.
+
+::: {#exm-res-disc-circle}
+## The circle seen from the $x$-axis
+
+As a polynomial in $y$, the circle $f = y^2 + (x^2 - 1)$ has $a = 1$,
+$b = 0$ and $c = x^2 - 1$, so
+$\operatorname{disc}_y(f) = -4(x^2 - 1) = 4 - 4x^2$. It is positive for
+$|x| < 1$, where the vertical line through $x$ meets the circle twice;
+zero at $x = \pm 1$, where the line touches it and the two roots
+$y = \pm\sqrt{1 - x^2}$ coincide; and negative for $|x| > 1$, where the
+roots are a pair of complex conjugates. @exr-ch5-disc-sign explains the
+signs.
+:::
+
+```{python}
+#| include: false
+check(disc(y**2 + x**2 - 1, y) == sp.factor(4 - 4 * x**2), "disc_y of the circle is 4 - 4x^2")
+check([sp.sign((4 - 4 * x**2).subs(x, t)) for t in (sp.Rational(1, 2), 1, -1, 2)] == [1, 0, 0, -1],
+      "signs of the discriminant")
+check(sp.roots((y**2 + x**2 - 1).subs(x, 1), y) == {0: 2}, "a double root at x = 1")
+check(all(not r.is_real for r in sp.solve((y**2 + x**2 - 1).subs(x, 2), y)), "complex roots at x = 2")
+```
+
+## Where plane curves meet {#sec-res-elimination}
+
+A *plane curve* here is the set of points $(x, y)$ where a polynomial
+$f(x, y)$ vanishes. To find where two curves $f = 0$ and $g = 0$ meet,
+we eliminate $y$: by @cor-res-common-zero every meeting point lies above
+a root of $\operatorname{Res}_y(f, g)$, a polynomial in $x$ alone, and
+by @cor-res-vanishing every root $a$ of the resultant comes from a
+common complex root of $f_a$ and $g_a$, or from a vanishing of both
+leading coefficients. Once the roots in $x$ are known, a common root in
+$y$ above each of them finishes the job.
+
+::: {#exm-res-parabola}
+## A parabola and a line
+
+Take $f = y^2 - x$ and $g = y - 1$. By @eq-res-roots, with $g$ of degree
+$1$ and root $1$,
+$\operatorname{Res}_y(f, g) = (-1)^{2 \cdot 1} \cdot 1^2 \cdot f(x, 1) = 1 - x$.
+The only root is $x = 1$, where $f_1 = y^2 - 1$ and $g_1 = y - 1$ share
+the root $y = 1$. The curves meet at $(1, 1)$ only. The function `res`
+defined in @sec-res-sylvester gives the same resultant:
+
+```{python}
+#| echo: false
+maxima_show_with(CH5_CODE, "", "res(y^2 - x, y - 1, y)")
+```
+:::
+
+```{python}
+#| include: false
+check(res(y**2 - x, y - 1, y) == 1 - x, "Res_y(y^2 - x, y - 1) = 1 - x")
+check(sp.expand((-1) ** 2 * (y**2 - x).subs(y, 1)) == 1 - x, "via the root formula")
+check(maxima("res(y^2 - x, y - 1, y)", setup=CH5_CODE) == "1-x", "Maxima's res agrees")
+check(sp.solve([y**2 - x, y - 1], [x, y], dict=True) == [{x: 1, y: 1}], "the only meeting point is (1, 1)")
+```
+
+::: {#exm-res-complex-meeting}
+## A meeting off the real plane
+
+Take $f = y^2 + x$ and $g = y^2 + 2x - 1$. The roots of $f$ in $y$ are
+$\pm\sqrt{-x}$, and at each of them $g = -x + 2x - 1 = x - 1$, so the
+middle form of @eq-res-roots gives
+$$
+\operatorname{Res}_y(f, g) = (x - 1)^2 .
+$$
+The resultant vanishes at $x = 1$, and there $f_1 = y^2 + 1$ and
+$g_1 = y^2 + 1$ share the roots $y = \pm i$. The real curves do not meet
+at all: $y^2 = -x$ needs $x \le 0$, and then $y^2 = 1 - 2x$ would force
+$-x = 1 - 2x$, so $x = 1$. The resultant finds the two complex meeting
+points $(1, i)$ and $(1, -i)$, and its double root at $x = 1$ reflects
+that there are two of them.
+:::
+
+```{python}
+#| include: false
+check(sp.factor(res(y**2 + x, y**2 + 2 * x - 1, y)) == (x - 1)**2, "Res = (x - 1)^2")
+check(sp.expand((y**2 + 2 * x - 1).subs(y, sp.sqrt(-x))) == x - 1, "g at a root of f is x - 1")
+ch5_meet = sp.solve([y**2 + x, y**2 + 2 * x - 1], [x, y], dict=True)
+check({(s[x], s[y]) for s in ch5_meet} == {(1, sp.I), (1, -sp.I)}, "the meeting points (1, +-i)")
+check(all(not s[y].is_real for s in ch5_meet), "no real meeting point")
+```
+
+The last example is the reason the second half of the book needs more
+than resultants. Over $\mathbb{C}$, the roots of the resultant are
+exactly where the curves meet or where both escape to infinity. Over
+$\mathbb{R}$, a root of the resultant may come from a complex meeting
+point, and deciding which roots matter needs the real root counting
+of @sec-counting-roots. In @sec-cad-plane resultants and discriminants,
+together with the leading coefficients, make up the *projection* of a
+set of polynomials, the set of polynomials in $x$ whose roots mark every
+place where the real picture can change. Resultants cannot tell us the
+degree of a common factor, and @sec-subresultants refines them for that
+purpose.
+
+## Notes and further reading {#sec-res-notes}
+
+Resultants go back to Euler and Bézout, and Sylvester studied them in
+depth [@basu2006algorithms, section 4.8]. The treatment here
+follows @basu2006algorithms [section 4.2]: their Notation 4.12
+is @def-sylvester, Proposition 4.15 is @thm-common-factor, Proposition 4.18
+is @thm-resultant-combination, and the proof of @thm-resultant-roots
+(their Theorem 4.16) runs through @lem-res-remainder, which is their
+Lemma 4.17. They prove @thm-resultant-combination by adding multiples of
+the columns to the last one, as does @mishra1993algorithmic [Lemma
+7.2.1]; the adjugate gives the same polynomials. @mishra1993algorithmic
+[chapter 7] covers resultants over any commutative ring. His Lemma 7.3.1
+is part 2 of @thm-resultant-specialisation, his Lemma 7.3.2
+is @cor-res-vanishing over any algebraically closed field, and his
+Definition 7.4.3 and Corollary 7.4.2 are @def-discriminant and the
+vanishing statement of @thm-discriminant-repeated.
+
+In algebraic geometry the resultant is the basic tool of elimination
+theory. @harris1992algebraic [Lecture 3] defines it (p. 35),
+proves @thm-common-factor as his Lemma 3.6 (p. 36), and remarks on the same
+page that with parameters the resultant vanishes where the polynomials
+have a common root or both leading coefficients vanish, which
+is @cor-res-vanishing. He uses it to prove that projections of complex
+projective varieties are again varieties (Theorem 3.12, p.
+38). @sec-projection explains why over the real numbers projections need
+inequalities as well.
+
+Maxima has a built-in command `resultant`, and SymPy a function of the
+same name. They agree with @def-resultant on every example in this
+chapter, but each returns the opposite sign for some inputs. Maxima 5.50
+gives $-3$ for $\operatorname{Res}(y^3 + y^2 + 2y - 3, y)$, which is $3$
+by @eq-res-roots, and SymPy 1.14 gives $3$ for
+$\operatorname{Res}(y + 1, y^3 - y^2 + y)$, which is $-3$. Only the
+vanishing of resultants matters in the rest of the book, so the
+difference is harmless there; but it is a reminder to check a computer
+algebra system's conventions before relying on a sign.
+
+The file `lean/RealAlgebraBook/Ch05.lean`
+checks @thm-common-factor, @thm-resultant-combination, @thm-resultant-roots, part 1
+of @thm-resultant-specialisation and the theorem @thm-discriminant-repeated
+against the resultants and discriminants of Mathlib, whose Sylvester
+matrix is the transpose of ours with the rows and the columns both
+listed in reverse order, which leaves the determinant unchanged.
+
+```{python}
+#| include: false
+check(res(y**3 + y**2 + 2 * y - 3, y, y) == 3, "Res(y^3 + y^2 + 2y - 3, y) = 3 by definition")
+check(sp.expand((-1) ** 3 * (y**3 + y**2 + 2 * y - 3).subs(y, 0)) == 3, "and by the root formula")
+check(maxima("resultant(y^3 + y^2 + 2*y - 3, y, y)") == "-3", "Maxima 5.50 gives -3")
+check(res(y + 1, y**3 - y**2 + y, y) == -3, "Res(y + 1, y^3 - y^2 + y) = -3 by definition")
+check((y**3 - y**2 + y).subs(y, -1) == -3, "and by the root formula")
+check(sp.resultant(y + 1, y**3 - y**2 + y, y) == 3, "SymPy gives 3")
+check(sp.__version__.startswith("1.14"), "SymPy version")
+check(maxima("?\\*autoconf\\-version\\*") == "5.50.0", "Maxima version")
+```
+
+## Exercises {#sec-res-exercises}
+
+::: {#exr-ch5-sylvester}
+Write down $\operatorname{Syl}(f, g)$ for $f = 2y^2 + 3y + 1$ and
+$g = y^2 - 1$, compute $\operatorname{Res}(f, g)$, and check the answer
+with @eq-res-roots.
+:::
+
+::: {#exr-ch5-linear}
+Let $f$ have degree $m$ and let $c$ be a number. Prove that
+$\operatorname{Res}(f, y - c) = (-1)^m f(c)$, first from @eq-res-roots
+and then directly from the Sylvester matrix for $m = 2$.
+:::
+
+::: {#exr-ch5-combination}
+Find polynomials $u$ and $v$, with $\deg u < 1$ and $\deg v < 2$, such
+that $u (y^2 + 1) + v (y - 2) = \operatorname{Res}(y^2 + 1, y - 2)$.
+:::
+
+::: {#exr-ch5-repeated}
+For which $x$ does $y^2 + xy + 1$ have a repeated root in $y$? What is
+the root there?
+:::
+
+::: {#exr-ch5-cusp}
+Compute $\operatorname{disc}_y(y^2 - x^3)$. Where does the curve
+$y^2 = x^3$ meet a vertical line in a single point, and what
+does @thm-discriminant-repeated say there?
+:::
+
+::: {#exr-ch5-leading}
+Let $f = (x - 1) y^2 + y + 1$ and $g = y - 1$. Compute
+$\operatorname{Res}_y(f, g)$ and decide, for each of its roots $a$,
+whether $f_a$ and $g_a$ have a common root. Which part
+of @thm-resultant-specialisation applies at $x = 1$?
+:::
+
+::: {#exr-ch5-multiplicative}
+Let $f, g, h \in \mathbb{C}[y]$ be nonzero. Prove that
+$\operatorname{Res}(f, gh) = \operatorname{Res}(f, g)\operatorname{Res}(f, h)$.
+:::
+
+::: {#exr-ch5-disc-sign}
+Let $f$ be a real polynomial of degree $m \ge 2$ with no repeated
+complex root, and let $2s$ be the number of its non-real roots. Prove
+that the sign of $\operatorname{disc}(f)$ is $(-1)^s$. Deduce that a
+real cubic with nonzero discriminant has three real roots when the
+discriminant is positive and one when it is negative.
 :::

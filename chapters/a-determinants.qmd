@@ -1,11 +1,654 @@
 # Determinants {#sec-determinants}
 
-::: {.callout-note}
-## Not yet written
+A $2 \times 2$ or $3 \times 3$ determinant tells us whether a square
+system of linear equations has a nonzero solution: it does exactly when
+the determinant is zero. @sec-resultants and @sec-subresultants ask the
+same question for systems of any size, whose unknowns are the
+coefficients of two polynomials, and they ask it for matrices whose
+entries are themselves polynomials. They also need an identity that
+writes the determinant of a matrix as a combination of its rows, the
+adjugate identity $A \operatorname{adj}(A) = \det(A) I$.
 
-This chapter will cover:
+This appendix defines the determinant of an $n \times n$ matrix as a sum
+over permutations and derives from the definition the rules for rows and
+columns and the expansion along a row or a column. It ends with the two
+results the chapters on elimination use: the adjugate identity, and the
+criterion that over a field a determinant vanishes exactly when the
+columns are linearly dependent.
 
-- permutations and the determinant of an n by n matrix
-- Laplace expansion and the adjugate
-- a determinant vanishes exactly when the columns are dependent
+```{python}
+#| include: false
+from itertools import permutations
+
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.ch05 import det_by_permutations
+from checks.show import maxima_show
+
+apa_x = sp.symbols("x")
+
+
+def inversions(p):
+    """Number of inversions of a permutation written as a tuple of 1..n."""
+    return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])
+```
+
+## Permutations {#sec-det-permutations}
+
+The familiar formula for a $3 \times 3$ determinant has six terms. Each
+term takes one entry from every row and one from every column, and
+carries a sign:
+$$
+\det\begin{pmatrix} a_{11} & a_{12} & a_{13} \\ a_{21} & a_{22} & a_{23} \\ a_{31} & a_{32} & a_{33} \end{pmatrix}
+= a_{11}a_{22}a_{33} - a_{11}a_{23}a_{32} - a_{12}a_{21}a_{33}
+  + a_{12}a_{23}a_{31} + a_{13}a_{21}a_{32} - a_{13}a_{22}a_{31}.
+$$ {#eq-det-three}
+Reading the column indices of a term from the first row to the last
+gives a rearrangement of $1, 2, 3$: the term $a_{12}a_{23}a_{31}$ gives
+$(2, 3, 1)$. To write the same formula for $n$ rows we need to say which
+rearrangements occur and which sign each one carries.
+
+A *permutation* of $\{1, \dots, n\}$ is a function
+$\sigma : \{1, \dots, n\} \to \{1, \dots, n\}$ that takes every value
+exactly once. We write it as the list $(\sigma(1), \dots, \sigma(n))$.
+There are $n!$ permutations of $\{1, \dots, n\}$, since $\sigma(1)$ can
+be chosen in $n$ ways, then $\sigma(2)$ in $n - 1$ ways, and so on. The
+*identity* permutation is $(1, 2, \dots, n)$. Since $\sigma$ takes every
+value once, it has an *inverse* $\sigma^{-1}$, with $\sigma^{-1}(b) = a$
+exactly when $\sigma(a) = b$.
+
+An *inversion* of $\sigma$ is a pair of positions $i < j$ with
+$\sigma(i) > \sigma(j)$: a pair that the list puts in decreasing order.
+The *sign* of $\sigma$ is
+$$
+\operatorname{sgn} \sigma = (-1)^{N(\sigma)},
+$$
+where $N(\sigma)$ is the number of inversions. A permutation is *even*
+if its sign is $1$ and *odd* if its sign is $-1$.
+
+::: {#exm-det-signs-three}
+## The six permutations of three
+
+The table lists the inversions and the sign of each permutation of
+$\{1, 2, 3\}$.
+
+| $\sigma$ | inversions | $\operatorname{sgn}\sigma$ |
+|---|---|---|
+| $(1, 2, 3)$ | none | $1$ |
+| $(1, 3, 2)$ | $(2, 3)$ | $-1$ |
+| $(2, 1, 3)$ | $(1, 2)$ | $-1$ |
+| $(2, 3, 1)$ | $(1, 3), (2, 3)$ | $1$ |
+| $(3, 1, 2)$ | $(1, 2), (1, 3)$ | $1$ |
+| $(3, 2, 1)$ | $(1, 2), (1, 3), (2, 3)$ | $-1$ |
+
+These are the signs of the six terms of @eq-det-three, each term listed
+by its column indices.
+:::
+
+```{python}
+#| include: false
+apa_signs3 = {p: (-1) ** inversions(p) for p in permutations((1, 2, 3))}
+check(apa_signs3 == {(1, 2, 3): 1, (1, 3, 2): -1, (2, 1, 3): -1,
+                     (2, 3, 1): 1, (3, 1, 2): 1, (3, 2, 1): -1}, "signs of the six permutations")
+check([inversions(p) for p in [(1, 3, 2), (2, 3, 1), (3, 2, 1)]] == [1, 2, 3], "inversion counts")
+apa_a = sp.Matrix(3, 3, lambda i, j: sp.Symbol(f"a{i + 1}{j + 1}"))
+apa_three = sum(apa_signs3[p] * sp.prod([apa_a[i, p[i] - 1] for i in range(3)]) for p in apa_signs3)
+sym_equal(apa_three, apa_a.det(), "the six-term formula is the 3x3 determinant")
+a11, a12, a13, a21, a22, a23, a31, a32, a33 = apa_a
+sym_equal(apa_three, a11*a22*a33 - a11*a23*a32 - a12*a21*a33 + a12*a23*a31
+          + a13*a21*a32 - a13*a22*a31, "the displayed six terms")
+```
+
+Two facts about signs carry the rest of the appendix.
+
+::: {#lem-det-swap-sign}
+## Exchanging two entries
+
+Let $\sigma$ be a permutation of $\{1, \dots, n\}$ and let $p < q$ be
+two positions. Let $\sigma'$ be the permutation obtained from the list
+of $\sigma$ by exchanging the entries in positions $p$ and $q$. Then
+$\operatorname{sgn} \sigma' = -\operatorname{sgn} \sigma$.
+:::
+
+::: {.proof}
+Write $a = \sigma(p)$ and $b = \sigma(q)$, so that $\sigma'$ has $b$ in
+position $p$ and $a$ in position $q$. We compare the inversions of
+$\sigma$ and $\sigma'$ pair by pair.
+
+A pair of positions that contains neither $p$ nor $q$ holds the same two
+values in both lists, so it is an inversion of both or of neither.
+
+The pair $(p, q)$ holds $a, b$ in $\sigma$ and $b, a$ in $\sigma'$. It
+is an inversion of exactly one of them.
+
+Take a position $k < p$ and let $c = \sigma(k)$. The pairs $(k, p)$ and
+$(k, q)$ are inversions of $\sigma$ according as $c > a$ and $c > b$,
+and inversions of $\sigma'$ according as $c > b$ and $c > a$. Together
+they contribute the same number of inversions to $\sigma$ and to
+$\sigma'$. A position $k > q$ behaves the same way with the inequalities
+reversed.
+
+Finally take $k$ with $p < k < q$ and $c = \sigma(k)$. Write $[P]$ for
+$1$ if the statement $P$ holds and $0$ if not. In $\sigma$ the pairs
+$(p, k)$ and $(k, q)$ contribute $[a > c] + [c > b]$ inversions, and in
+$\sigma'$ they contribute $[b > c] + [c > a]$. Since $c$ differs from
+$a$ and from $b$, $[a > c] + [c > a] = 1$ and $[b > c] + [c > b] = 1$,
+so the two counts add up to $2$. Two whole numbers with an even sum have
+an even difference, so these pairs change the number of inversions by an
+even number.
+
+In total the number of inversions changes by one plus an even number,
+which is odd, and the sign changes.
+:::
+
+::: {#lem-det-inverse-sign}
+A permutation and its inverse have the same sign.
+:::
+
+::: {.proof}
+If $i < j$ is an inversion of $\sigma$, then the values $b = \sigma(j)$
+and $a = \sigma(i)$ satisfy $b < a$ and
+$\sigma^{-1}(b) = j > i = \sigma^{-1}(a)$, so $(b, a)$ is an inversion
+of $\sigma^{-1}$. The same rule applied to $\sigma^{-1}$ sends each
+inversion of $\sigma^{-1}$ back to an inversion of $\sigma$, so the two
+permutations have equally many inversions.
+:::
+
+For example $\sigma = (3, 1, 4, 2)$ has the inversions $(1, 2)$,
+$(1, 4)$ and $(3, 4)$, so it is odd. Its inverse is $(2, 4, 1, 3)$, with
+the inversions $(1, 3)$, $(2, 3)$ and $(2, 4)$.
+
+```{python}
+#| include: false
+apa_s = (3, 1, 4, 2)
+apa_sinv = tuple(apa_s.index(b) + 1 for b in range(1, 5))
+check(apa_sinv == (2, 4, 1, 3), "inverse of (3, 1, 4, 2)")
+check([(i + 1, j + 1) for i in range(4) for j in range(i + 1, 4) if apa_s[i] > apa_s[j]]
+      == [(1, 2), (1, 4), (3, 4)], "inversions of (3, 1, 4, 2)")
+check([(i + 1, j + 1) for i in range(4) for j in range(i + 1, 4) if apa_sinv[i] > apa_sinv[j]]
+      == [(1, 3), (2, 3), (2, 4)], "inversions of (2, 4, 1, 3)")
+check(all(inversions(p) % 2 == inversions(tuple(p.index(b) + 1 for b in range(1, 6))) % 2
+          for p in permutations(range(1, 6))), "a permutation and its inverse share a sign (n = 5)")
+check(all((-1) ** inversions(p) == -(-1) ** inversions(
+          tuple(p[q] if k == r else p[r] if k == q else p[k] for k in range(5)))
+          for p in permutations(range(1, 6)) for r in range(5) for q in range(r + 1, 5)),
+      "exchanging two entries changes the sign (n = 5)")
+```
+
+## The determinant {#sec-det-definition}
+
+The entries of the matrices in @sec-resultants are numbers, or
+polynomials in some variables. Both kinds of entry can be added and
+multiplied, every entry has a negative, and the usual rules hold:
+addition and multiplication are associative and commutative,
+multiplication distributes over addition, and there are a zero and a
+one. A set with two such operations is a *commutative ring*. Every field
+is a commutative ring, and so are the integers $\mathbb{Z}$ and the
+polynomial rings $K[x]$ and $K[x, y]$ over a field $K$. Division is not
+available in $\mathbb{Z}$ or in $K[x]$, and the definition and most of
+the results below do not use it.
+
+::: {#def-determinant}
+## Determinant
+
+Let $A = (a_{ij})$ be an $n \times n$ matrix with entries in a
+commutative ring. Its *determinant* is
+$$
+\det A = \sum_{\sigma} \operatorname{sgn}(\sigma)\, a_{1\sigma(1)} a_{2\sigma(2)} \cdots a_{n\sigma(n)},
+$$ {#eq-det-def}
+where the sum runs over all $n!$ permutations $\sigma$ of
+$\{1, \dots, n\}$. For $n = 0$ the matrix is empty, the only permutation
+is the empty one, its product is the empty product $1$, and
+$\det A = 1$.
+:::
+
+Each term of @eq-det-def picks the entry of row $i$ in column
+$\sigma(i)$: one entry from every row and, because $\sigma$ takes every
+value once, one from every column. For $n = 2$ the permutations are
+$(1, 2)$ and $(2, 1)$, and @eq-det-def gives
+$a_{11}a_{22} - a_{12}a_{21}$. For $n = 3$ it gives @eq-det-three, with
+the signs of @exm-det-signs-three. So the definition agrees with the
+determinants the reader already knows.
+
+The determinant is a polynomial in the entries with integer
+coefficients. Substituting numbers for variables that occur in the
+entries therefore commutes with taking the determinant: we may
+substitute first and then compute the determinant, or compute it first
+and then substitute. @sec-resultants relies on this.
+
+::: {#lem-det-triangular}
+## Triangular matrices
+
+If $a_{ij} = 0$ whenever $i > j$ (an *upper triangular* matrix), or
+whenever $i < j$ (a *lower triangular* matrix), then
+$\det A = a_{11} a_{22} \cdots a_{nn}$.
+:::
+
+::: {.proof}
+Take the upper triangular case. A term of @eq-det-def can be nonzero
+only if $\sigma(i) \ge i$ for every $i$. Then $\sigma(n) \ge n$ forces
+$\sigma(n) = n$; next $\sigma(n-1) \ge n - 1$ and $\sigma(n-1) \ne n$
+force $\sigma(n-1) = n - 1$; and so on down to $\sigma(1) = 1$. Only the
+identity permutation, whose sign is $1$, contributes, and its term is
+$a_{11} \cdots a_{nn}$. The lower triangular case is the same with
+$\sigma(i) \le i$, starting from $\sigma(1) = 1$.
+:::
+
+## The transpose and the row rules {#sec-det-rows}
+
+The *transpose* $A^{T}$ of $A$ has entries $(A^T)_{ij} = a_{ji}$: its
+rows are the columns of $A$.
+
+::: {#lem-det-transpose}
+## Transpose
+
+For every square matrix $A$ over a commutative ring,
+$\det A^{T} = \det A$.
+:::
+
+::: {.proof}
+By definition
+$\det A^T = \sum_\sigma \operatorname{sgn}(\sigma)\, a_{\sigma(1)1} \cdots a_{\sigma(n)n}$.
+In the term for $\sigma$, the factor $a_{\sigma(i) i}$ lies in row
+$k = \sigma(i)$ and column $i = \sigma^{-1}(k)$, so after reordering the
+factors by row the product is
+$a_{1\sigma^{-1}(1)} \cdots a_{n\sigma^{-1}(n)}$.
+By @lem-det-inverse-sign,
+$\operatorname{sgn}\sigma = \operatorname{sgn}\sigma^{-1}$. As $\sigma$
+runs over all permutations so does $\sigma^{-1}$, so the sum
+is @eq-det-def.
+:::
+
+Every statement about the rows of a determinant therefore has a twin
+about the columns, obtained by applying it to $A^T$.
+
+::: {#lem-det-rows}
+## Row rules
+
+Let $A$ be an $n \times n$ matrix over a commutative ring.
+
+1. The determinant is *linear in each row*: if row $i$ of $A$ is
+   $\lambda u + \mu w$ for row vectors $u, w$ and ring elements
+   $\lambda, \mu$, then $\det A = \lambda \det A_u + \mu \det A_w$,
+   where $A_u$ and $A_w$ are $A$ with row $i$ replaced by $u$ and by $w$.
+2. Exchanging two rows changes the sign of the determinant.
+3. If two rows of $A$ are equal, then $\det A = 0$.
+4. Adding a multiple of one row to another row does not change the
+   determinant.
+5. If a row of $A$ is zero, then $\det A = 0$.
+
+The same rules hold for columns.
+:::
+
+::: {.proof}
+(1) Each term of @eq-det-def contains exactly one entry of row $i$, as a
+factor. Replacing that factor by
+$\lambda u_{\sigma(i)} + \mu w_{\sigma(i)}$ and multiplying out splits
+the term into $\lambda$ times the term of $A_u$ plus $\mu$ times the
+term of $A_w$.
+
+(2) Let $B$ be $A$ with rows $p$ and $q$ exchanged, and let $\tau$ be
+the permutation that exchanges $p$ and $q$ and fixes everything else, so
+that $b_{ij} = a_{\tau(i) j}$. The term of $\det B$ for $\sigma$ is
+$\operatorname{sgn}(\sigma) \prod_i a_{\tau(i)\sigma(i)}$. Reordering
+the factors by the row $k = \tau(i)$ turns the product into
+$\prod_k a_{k\, \sigma(\tau(k))}$. The permutation $\sigma \circ \tau$
+is the list of $\sigma$ with the entries in positions $p$ and $q$
+exchanged, so its sign is $-\operatorname{sgn}\sigma$
+by @lem-det-swap-sign. As $\sigma$ runs over all permutations so does
+$\sigma \circ \tau$, and
+$$
+\det B = -\sum_{\sigma} \operatorname{sgn}(\sigma\circ\tau) \prod_k a_{k\,(\sigma\circ\tau)(k)} = -\det A.
+$$
+
+(3) Suppose rows $p$ and $q$ are equal, and let $\tau$ be as in (2).
+Pair each permutation $\sigma$ with $\sigma \circ \tau$. The two are
+different, and pairing $\sigma \circ \tau$ gives back $\sigma$, so the
+permutations fall into pairs. The products for $\sigma$ and
+$\sigma \circ \tau$ differ only in their factors from rows $p$ and $q$:
+the first has $a_{p\sigma(p)} a_{q\sigma(q)}$ and the second
+$a_{p\sigma(q)} a_{q\sigma(p)}$. Since rows $p$ and $q$ are equal these
+are the same, while the signs are opposite by @lem-det-swap-sign. Each
+pair contributes zero. (Rule 2 alone gives only $2 \det A = 0$, and in
+some commutative rings $2d = 0$ does not force $d = 0$.)
+
+(4) Adding $\lambda$ times row $q$ to row $p$ gives, by (1), $\det A$
+plus $\lambda$ times the determinant of a matrix whose rows $p$ and $q$
+are both row $q$ of $A$. That determinant is zero by (3).
+
+(5) Apply (1) with $\lambda = \mu = 0$.
+
+The column rules follow from the row rules for $A^T$
+and @lem-det-transpose.
+:::
+
+## Expansion along a row or a column {#sec-det-laplace}
+
+For an $n \times n$ matrix $A$ with $n \ge 1$, write $A_{ij}$ for the
+$(n-1) \times (n-1)$ matrix obtained by deleting row $i$ and column $j$.
+The ring element $(-1)^{i+j} \det A_{ij}$ is the $(i, j)$ *cofactor* of
+$A$. The signs $(-1)^{i+j}$ form a chessboard pattern with $+$ in the
+top left corner.
+
+::: {#thm-laplace}
+## Laplace expansion
+
+Let $A$ be an $n \times n$ matrix over a commutative ring, with
+$n \ge 1$. For each row $i$,
+$$
+\det A = \sum_{j=1}^{n} (-1)^{i+j} a_{ij} \det A_{ij},
+$$ {#eq-det-laplace-row}
+and for each column $j$,
+$$
+\det A = \sum_{i=1}^{n} (-1)^{i+j} a_{ij} \det A_{ij}.
+$$ {#eq-det-laplace-col}
+:::
+
+::: {.proof}
+Fix the row $i$. Every term of @eq-det-def contains exactly one entry of
+row $i$, namely $a_{i\sigma(i)}$, so we can group the terms by the
+column $j = \sigma(i)$:
+$$
+\det A = \sum_{j=1}^n a_{ij} \sum_{\sigma(i) = j} \operatorname{sgn}(\sigma) \prod_{k \ne i} a_{k\sigma(k)}.
+$$
+We show that the inner sum is $(-1)^{i+j}\det A_{ij}$.
+
+Take $\sigma$ with $\sigma(i) = j$. Delete position $i$ from its list,
+delete the value $j$, and renumber: positions after $i$ move down by
+one, and values above $j$ move down by one. The result is a permutation
+$\sigma'$ of $\{1, \dots, n-1\}$. Every such permutation arises from
+exactly one $\sigma$ with $\sigma(i) = j$, and the product
+$\prod_{k \ne i} a_{k\sigma(k)}$ is the product of the entries of
+$A_{ij}$ that $\sigma'$ picks. It remains to compare the signs.
+
+Renumbering keeps the relative order of the remaining positions and of
+the remaining values, so the inversions of $\sigma$ that do not involve
+position $i$ are exactly the inversions of $\sigma'$. The inversions
+that involve position $i$ come from positions $k < i$ with
+$\sigma(k) > j$, say $\alpha$ of them, and from positions $k > i$ with
+$\sigma(k) < j$. The $i - 1$ positions before $i$ hold
+$(i - 1) - \alpha$ values below $j$. There are $j - 1$ values below $j$
+in all, so the positions after $i$ hold
+$(j - 1) - (i - 1 - \alpha) = j - i + \alpha$ of them. Position $i$ is
+therefore involved in $2\alpha + j - i$ inversions, a number with the
+parity of $i + j$, and
+$\operatorname{sgn}\sigma = (-1)^{i+j}\operatorname{sgn}\sigma'$.
+
+Summing over $\sigma'$ gives $(-1)^{i+j}\det A_{ij}$, which
+proves @eq-det-laplace-row. For @eq-det-laplace-col, expand $A^T$ along row
+$j$: deleting row $j$ and column $i$ of $A^T$ leaves $(A_{ij})^T$,
+and @lem-det-transpose finishes the proof.
+:::
+
+Expansion pays off along a row or column with many zeros. A frequent
+case: if the first column of $A$ is zero below $a_{11}$, then
+$\det A = a_{11} \det A_{11}$.
+
+::: {#exm-det-four}
+Let
+$$
+A = \begin{pmatrix} 2 & 0 & 1 & 3 \\ 1 & 0 & 0 & 2 \\ 0 & 4 & 1 & 1 \\ 3 & 0 & 2 & 1 \end{pmatrix}.
+$$
+Column $2$ has one nonzero entry, $a_{32} = 4$, so @eq-det-laplace-col
+gives $\det A = (-1)^{3+2} \cdot 4 \det A_{32}$, where
+$$
+A_{32} = \begin{pmatrix} 2 & 1 & 3 \\ 1 & 0 & 2 \\ 3 & 2 & 1 \end{pmatrix}.
+$$
+Expanding $A_{32}$ along its first row,
+$\det A_{32} = 2(0 - 4) - 1(1 - 6) + 3(2 - 0) = 3$. So
+$\det A = -4 \cdot 3 = -12$. The sum @eq-det-def over all $24$
+permutations gives the same value.
+:::
+
+```{python}
+#| include: false
+apa_A4 = sp.Matrix([[2, 0, 1, 3], [1, 0, 0, 2], [0, 4, 1, 1], [3, 0, 2, 1]])
+apa_A32 = apa_A4[[0, 1, 3], [0, 2, 3]]
+check(apa_A32 == sp.Matrix([[2, 1, 3], [1, 0, 2], [3, 2, 1]]), "the matrix A_32")
+check([2 * (0 - 4), -1 * (1 - 6), 3 * (2 - 0)] == [-8, 5, 6] and apa_A32.det() == 3, "det A_32 = 3")
+check(det_by_permutations(apa_A4) == -12 and apa_A4.det() == -12, "det A = -12 by both methods")
+check(maxima("determinant(matrix([2,0,1,3],[1,0,0,2],[0,4,1,1],[3,0,2,1]))") == "-12",
+      "Maxima agrees")
+```
+
+## The adjugate {#sec-det-adjugate}
+
+Expanding along row $i$ multiplies the entries of row $i$ by their own
+cofactors and adds. If we multiply the entries of row $i$ by the
+cofactors of a different row instead, the sum is zero. Collecting the
+cofactors in a matrix turns both facts into one matrix identity.
+
+::: {#def-adjugate}
+## Adjugate
+
+The *adjugate* of an $n \times n$ matrix $A$, with $n \ge 1$, is the
+$n \times n$ matrix $\operatorname{adj}(A)$ whose $(i, j)$ entry is the
+$(j, i)$ cofactor of $A$:
+$$
+\operatorname{adj}(A)_{ij} = (-1)^{i+j} \det A_{ji}.
+$$
+It is the transpose of the matrix of cofactors. (Maxima calls it
+`adjoint`.)
+:::
+
+For a $2 \times 2$ matrix,
+$\operatorname{adj}\begin{pmatrix} a & b \\ c & d\end{pmatrix} = \begin{pmatrix} d & -b \\ -c & a\end{pmatrix}$,
+the matrix that appears in the formula for the inverse.
+
+::: {#thm-adjugate}
+## Adjugate identity
+
+For every $n \times n$ matrix $A$ over a commutative ring, with
+$n \ge 1$,
+$$
+A \operatorname{adj}(A) = \operatorname{adj}(A)\, A = \det(A)\, I,
+$$
+where $I$ is the $n \times n$ identity matrix.
+:::
+
+::: {.proof}
+The $(i, k)$ entry of $A \operatorname{adj}(A)$ is
+$$
+\sum_{j=1}^n a_{ij} \operatorname{adj}(A)_{jk} = \sum_{j=1}^n (-1)^{k+j} a_{ij} \det A_{kj}.
+$$
+If $i = k$ this is the expansion @eq-det-laplace-row of $\det A$ along
+row $i$. If $i \ne k$, let $B$ be $A$ with row $k$ replaced by a copy of
+row $i$. Deleting row $k$ removes the only changed row, so
+$B_{kj} = A_{kj}$, while $b_{kj} = a_{ij}$. The sum is therefore the
+expansion of $\det B$ along row $k$, and $\det B = 0$ by @lem-det-rows,
+since $B$ has two equal rows. So $A \operatorname{adj}(A) = \det(A) I$.
+
+The same argument with columns, using @eq-det-laplace-col and a matrix
+with two equal columns, shows that the $(i, k)$ entry of
+$\operatorname{adj}(A) A$, which is
+$\sum_j (-1)^{i+j} \det A_{ji}\, a_{jk}$, is $\det A$ when $i = k$ and
+$0$ otherwise.
+:::
+
+The proof uses only sums and products of entries, so the identity holds
+for matrices of polynomials. Over a field it gives the familiar inverse:
+if $\det A \ne 0$, then $A^{-1} = \operatorname{adj}(A) / \det A$.
+
+::: {#exm-det-adjugate}
+The matrix below has entries in $\mathbb{Q}[x]$. Maxima computes its
+determinant and its adjugate, and multiplies the two matrices.
+
+```{python}
+#| echo: false
+maxima_show("A : matrix([x, 1, 0], [0, x, 1], [1, 0, x])$",
+            "[expand(determinant(A)), adjoint(A),\n expand(A . adjoint(A))]")
+```
+
+The determinant is $x^3 + 1$, and the product is $(x^3 + 1) I$,
+as @thm-adjugate says. No division by $x^3 + 1$ is needed to state the
+identity or to check it.
+:::
+
+```{python}
+#| include: false
+apa_B = sp.Matrix([[apa_x, 1, 0], [0, apa_x, 1], [1, 0, apa_x]])
+check(sp.expand(apa_B.det()) == apa_x**3 + 1, "det = x^3 + 1")
+check(apa_B.adjugate() == sp.Matrix([[apa_x**2, -apa_x, 1], [1, apa_x**2, -apa_x], [-apa_x, 1, apa_x**2]]),
+      "the adjugate")
+check(all(sp.expand(apa_B.adjugate()[i, j] - (-1) ** (i + j) * apa_B.minor_submatrix(j, i).det()) == 0
+          for i in range(3) for j in range(3)), "adjugate entries are transposed cofactors")
+check((apa_B * apa_B.adjugate()).expand() == (apa_x**3 + 1) * sp.eye(3), "A adj(A) = det(A) I")
+check((apa_B.adjugate() * apa_B).expand() == (apa_x**3 + 1) * sp.eye(3), "adj(A) A = det(A) I")
+check(maxima("adjoint(matrix([x,1,0],[0,x,1],[1,0,x]))")
+      == "matrix([x^2,-x,1],[1,x^2,-x],[-x,1,x^2])", "Maxima's adjoint is the adjugate")
+```
+
+## Determinants and linear dependence {#sec-det-dependence}
+
+Let $K$ be a field. Vectors $v_1, \dots, v_n$ in $K^n$ are *linearly
+dependent* if $c_1 v_1 + \dots + c_n v_n = 0$ for some $c_1, \dots, c_n$
+in $K$, not all zero. If $v_1, \dots, v_n$ are the columns of a matrix
+$A$ and $x = (x_1, \dots, x_n)^T$, then
+$$
+A x = x_1 v_1 + \dots + x_n v_n,
+$$ {#eq-det-combination}
+so a nonzero solution of $Ax = 0$ is the same thing as a dependence
+among the columns.
+
+::: {#thm-det-zero-dependent}
+## Vanishing determinants
+
+Let $A$ be an $n \times n$ matrix over a field $K$, with $n \ge 1$. The
+following are equivalent:
+
+1. $\det A = 0$;
+2. the columns of $A$ are linearly dependent;
+3. $Ax = 0$ for some nonzero $x \in K^n$.
+
+Applied to $A^T$, they are also equivalent to: the rows of $A$ are
+linearly dependent.
+:::
+
+::: {.proof}
+Statements 2 and 3 are equivalent by @eq-det-combination.
+
+*3 implies 1.* Let $Ax = 0$ with $x_k \ne 0$. Let $B$ be $A$ with column
+$k$ replaced by $x_1 v_1 + \dots + x_n v_n$. By the column version of
+the linearity rule in @lem-det-rows, $\det B$ is the sum over $j$ of
+$x_j$ times the determinant of $A$ with column $k$ replaced by $v_j$.
+For $j \ne k$ that matrix has two equal columns, so its determinant is
+zero, and for $j = k$ it is $A$. So $\det B = x_k \det A$. But column
+$k$ of $B$ is $Ax = 0$, so $\det B = 0$. Since $x_k \ne 0$ and $K$ is a
+field, $\det A = 0$.
+
+*1 implies 3.* We use induction on $n$. For $n = 1$,
+$\det A = a_{11} = 0$ and $x = (1)$ works. Let $n \ge 2$ and
+$\det A = 0$. If the first column of $A$ is zero,
+$x = (1, 0, \dots, 0)^T$ works. Otherwise some $a_{p1} \ne 0$. Exchange
+rows $1$ and $p$, and then for each $i \ge 2$ subtract $a_{i1}/a_{11}$
+times row $1$ from row $i$, using the entries after the exchange. Call
+the result $A'$. Each step can be undone by another step of the same
+kind, so $A'x = 0$ and $Ax = 0$ have the same solutions, and
+by @lem-det-rows $\det A' = \pm \det A = 0$. The matrix $A'$ has the form
+$$
+A' = \begin{pmatrix} a & r \\ 0 & C \end{pmatrix}
+$$
+with $a \ne 0$, a row $r$ of length $n - 1$ and an $(n-1) \times (n-1)$
+matrix $C$. Expanding along the first column, $0 = \det A' = a \det C$,
+so $\det C = 0$. By the induction hypothesis $Cy = 0$ for some nonzero
+$y \in K^{n-1}$. Put $x_1 = -(r y)/a$ and $x = (x_1, y)^T$. Then $A'x$
+has first entry $a x_1 + r y = 0$ and remaining entries $Cy = 0$, so
+$A'x = 0$, and therefore $Ax = 0$ with $x \ne 0$.
+:::
+
+::: {#exm-det-dependent}
+The matrix
+$$
+A = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 9 \end{pmatrix}
+$$
+has $\det A = 1(45 - 48) - 2(36 - 42) + 3(32 - 35) = -3 + 12 - 9 = 0$.
+The theorem promises a dependence among the columns, and indeed
+$v_1 - 2 v_2 + v_3 = 0$, so $x = (1, -2, 1)^T$ solves $Ax = 0$.
+:::
+
+```{python}
+#| include: false
+apa_C = sp.Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+check([1 * (45 - 48), -2 * (36 - 42), 3 * (32 - 35)] == [-3, 12, -9] and apa_C.det() == 0, "det = 0")
+check(apa_C * sp.Matrix([1, -2, 1]) == sp.zeros(3, 1), "x = (1, -2, 1) solves Ax = 0")
+check(apa_C.nullspace() == [sp.Matrix([1, -2, 1])], "the solutions are the multiples of (1, -2, 1)")
+```
+
+Over a commutative ring that is not a field the theorem needs care. Over
+$\mathbb{Z}$ the matrix $\begin{pmatrix} 2 & 0 \\ 0 & 1\end{pmatrix}$
+has determinant $2 \ne 0$, yet its inverse has the entry $\tfrac12$,
+which is not an integer. @sec-resultants applies the theorem over a
+field: to polynomials with numerical coefficients, or after substituting
+numbers for the variables.
+
+## Notes and further reading {#sec-det-notes}
+
+Section 11.4 of @dummit2004abstract develops determinants over any
+commutative ring from the properties of multilinear alternating
+functions. Their Theorem 24 is the formula of @def-determinant,
+Corollary 25 is @lem-det-transpose, Theorem 29 is @thm-laplace and
+Theorem 30 is @thm-adjugate, and their Corollary 27
+extends @thm-det-zero-dependent from fields to integral
+domains. @olver2018applied [section 1.9] take the opposite route, starting from
+the effect of row operations and computing determinants by Gaussian
+elimination (their Theorem 1.52); they give the sum over permutations as
+their equation (1.87).
+
+Counting inversions is one of several equivalent ways to define the sign
+of a permutation. @dummit2004abstract [section 3.5] let a permutation
+act on the product of the differences $x_i - x_j$, $i < j$, and read the
+sign from the number of factors that change sign, which is the number of
+inversions.
+
+The file `lean/RealAlgebraBook/AppA.lean`
+restates @def-determinant, @thm-laplace, @thm-adjugate and @thm-det-zero-dependent in the form used
+here and derives them from the determinant theory of Mathlib, the
+mathematical library of the Lean proof assistant.
+
+## Exercises {#sec-det-exercises}
+
+::: {#exr-apa-sign}
+Find the sign of $(4, 1, 3, 5, 2)$ by counting inversions. Then turn the
+list into $(1, 2, 3, 4, 5)$ by exchanging two entries at a time, and
+check the sign with @lem-det-swap-sign.
+:::
+
+::: {#exr-apa-laplace}
+Compute
+$$
+\det\begin{pmatrix} 1 & 2 & 0 & 0 \\ 3 & 4 & 0 & 0 \\ 5 & 6 & 7 & 8 \\ 1 & 0 & 2 & 3 \end{pmatrix}
+$$
+by expanding along suitable rows.
+:::
+
+::: {#exr-apa-block}
+Let $M = \begin{pmatrix} B & C \\ 0 & D \end{pmatrix}$, where $B$ is
+$k \times k$, $D$ is $l \times l$, $C$ is $k \times l$ and $0$ is the
+$l \times k$ zero matrix, all over a commutative ring. Prove that
+$\det M = \det B \det D$.
+:::
+
+::: {#exr-apa-scale}
+Let $A$ be an $n \times n$ matrix over a commutative ring and $c$ a ring
+element. Prove that $\det(cA) = c^n \det A$.
+:::
+
+::: {#exr-apa-vandermonde}
+Prove that
+$$
+\det\begin{pmatrix} 1 & a & a^2 \\ 1 & b & b^2 \\ 1 & c & c^2 \end{pmatrix} = (b - a)(c - a)(c - b).
+$$
+:::
+
+::: {#exr-apa-integer-inverse}
+Let $A$ be a square matrix with integer entries and $\det A = \pm 1$.
+Prove that $A$ has an inverse with integer entries.
+:::
+
+::: {#exr-apa-polynomial-null}
+Find all real $t$ for which
+$$
+A = \begin{pmatrix} t & 1 & 1 \\ 1 & t & 1 \\ 1 & 1 & t \end{pmatrix}
+$$
+has $\det A = 0$, and for each one find a nonzero $x$ with $Ax = 0$.
 :::
