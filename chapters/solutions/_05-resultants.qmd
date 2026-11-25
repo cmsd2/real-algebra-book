@@ -1,0 +1,174 @@
+## Chapter 5 {#sec-solutions-5}
+
+```{python}
+#| include: false
+from checks.ch05 import combination as ch5_combination, disc as ch5_disc, res as ch5_res
+from checks.ch05 import sylvester as ch5_sylvester
+
+ch5_x, ch5_y, ch5_c = sp.symbols("x y c")
+```
+
+**@exr-ch5-sylvester.** With $m = n = 2$,
+$$
+\operatorname{Syl}(f, g) = \begin{pmatrix}
+2 & 3 & 1 & 0 \\ 0 & 2 & 3 & 1 \\ 1 & 0 & -1 & 0 \\ 0 & 1 & 0 & -1
+\end{pmatrix},
+$$
+and its determinant is $0$. Indeed $f = (2y + 1)(y + 1)$ has the roots
+$-\tfrac12$ and $-1$, and @eq-res-roots gives
+$\operatorname{Res}(f, g) = 2^2\, g(-\tfrac12)\, g(-1) = 4 \cdot (-\tfrac34) \cdot 0 = 0$:
+the two polynomials share the root $-1$.
+
+```{python}
+#| include: false
+ch5_f = 2 * ch5_y**2 + 3 * ch5_y + 1
+ch5_g = ch5_y**2 - 1
+check(ch5_sylvester(ch5_f, ch5_g, ch5_y)
+      == sp.Matrix([[2, 3, 1, 0], [0, 2, 3, 1], [1, 0, -1, 0], [0, 1, 0, -1]]), "the Sylvester matrix")
+check(ch5_res(ch5_f, ch5_g, ch5_y) == 0, "Res = 0")
+check(sp.factor(ch5_f) == (2 * ch5_y + 1) * (ch5_y + 1), "f = (2y + 1)(y + 1)")
+check(ch5_g.subs(ch5_y, sp.Rational(-1, 2)) == sp.Rational(-3, 4) and ch5_g.subs(ch5_y, -1) == 0,
+      "g(-1/2) = -3/4 and g(-1) = 0")
+```
+
+**@exr-ch5-linear.** The polynomial $g = y - c$ has degree $n = 1$,
+leading coefficient $1$ and the single root $c$, so the third form
+of @eq-res-roots gives $\operatorname{Res}(f, y - c) = (-1)^{m} f(c)$.
+Directly, for $f = a_2 y^2 + a_1 y + a_0$ the rows of the Sylvester
+matrix are $f$, $y(y - c)$ and $y - c$, and expanding along the first
+row,
+$$
+\det\begin{pmatrix} a_2 & a_1 & a_0 \\ 1 & -c & 0 \\ 0 & 1 & -c \end{pmatrix}
+= a_2 c^2 - a_1(-c) + a_0 \cdot 1 = f(c) = (-1)^2 f(c).
+$$
+The direct computation uses only ring operations, so the formula holds
+for coefficients in any commutative ring.
+
+```{python}
+#| include: false
+ch5_a0, ch5_a1, ch5_a2 = sp.symbols("a0 a1 a2")
+ch5_q = ch5_a2 * ch5_y**2 + ch5_a1 * ch5_y + ch5_a0
+check(ch5_sylvester(ch5_q, ch5_y - ch5_c, ch5_y)
+      == sp.Matrix([[ch5_a2, ch5_a1, ch5_a0], [1, -ch5_c, 0], [0, 1, -ch5_c]]), "the 3x3 matrix")
+sym_equal(ch5_res(ch5_q, ch5_y - ch5_c, ch5_y), ch5_q.subs(ch5_y, ch5_c), "Res(f, y - c) = f(c) for m = 2")
+for ch5_m in range(1, 6):
+    ch5_fm = sum(sp.Symbol(f"b{k}") * ch5_y**k for k in range(ch5_m + 1))
+    sym_equal(ch5_res(ch5_fm, ch5_y - ch5_c, ch5_y), (-1) ** ch5_m * ch5_fm.subs(ch5_y, ch5_c),
+              f"Res(f, y - c) = (-1)^m f(c) for m = {ch5_m}")
+```
+
+**@exr-ch5-combination.** By @exr-ch5-linear the resultant is
+$(-1)^2 \cdot (2^2 + 1) = 5$. Write $u$ for a constant and
+$v = v_1 y + v_0$. Then
+$$
+u(y^2 + 1) + (v_1 y + v_0)(y - 2) = (u + v_1) y^2 + (v_0 - 2v_1) y + (u - 2v_0),
+$$
+which equals $5$ when $v_1 = -u$, $v_0 = 2v_1 = -2u$ and
+$u - 2v_0 = 5u = 5$. So $u = 1$ and $v = -y - 2$, and indeed
+$(y^2 + 1) - (y + 2)(y - 2) = 5$. These are the polynomials that the
+adjugate gives in @thm-resultant-combination.
+
+```{python}
+#| include: false
+check(ch5_res(ch5_y**2 + 1, ch5_y - 2, ch5_y) == 5, "Res = 5")
+sym_equal((ch5_y**2 + 1) - (ch5_y + 2) * (ch5_y - 2), 5, "u f + v g = 5")
+check(ch5_combination(ch5_y**2 + 1, ch5_y - 2, ch5_y) == (1, -ch5_y - 2), "the adjugate gives the same u, v")
+```
+
+**@exr-ch5-repeated.** By @exm-res-disc-formulas,
+$\operatorname{disc}_y(y^2 + xy + 1) = x^2 - 4$. The leading coefficient
+is $1$, so by @thm-discriminant-repeated there is a repeated root
+exactly when $x = \pm 2$. Then the polynomial is $(y + 1)^2$ at $x = 2$
+and $(y - 1)^2$ at $x = -2$, with the repeated root $-x/2$.
+
+```{python}
+#| include: false
+check(ch5_disc(ch5_y**2 + ch5_x * ch5_y + 1, ch5_y) == sp.factor(ch5_x**2 - 4), "disc = x^2 - 4")
+check(sp.factor((ch5_y**2 + ch5_x * ch5_y + 1).subs(ch5_x, 2)) == (ch5_y + 1)**2, "x = 2")
+check(sp.factor((ch5_y**2 + ch5_x * ch5_y + 1).subs(ch5_x, -2)) == (ch5_y - 1)**2, "x = -2")
+```
+
+**@exr-ch5-cusp.** With $a = 1$, $b = 0$ and $c = -x^3$, the
+discriminant is $b^2 - 4ac = 4x^3$. It vanishes only at $x = 0$, where
+$y^2 - x^3 = y^2$ has the double root $y = 0$,
+as @thm-discriminant-repeated requires: the vertical line $x = 0$ meets the
+curve at the single point $(0, 0)$, the cusp. For $x > 0$ the
+discriminant is positive and the line meets the curve at
+$(x, \pm x^{3/2})$; for $x < 0$ it is negative and the two roots are not
+real.
+
+```{python}
+#| include: false
+check(ch5_disc(ch5_y**2 - ch5_x**3, ch5_y) == 4 * ch5_x**3, "disc = 4x^3")
+check(sp.roots(ch5_y**2, ch5_y) == {0: 2}, "double root at x = 0")
+check(set(sp.solve((ch5_y**2 - ch5_x**3).subs(ch5_x, 4), ch5_y)) == {-8, 8}, "two real points at x = 4")
+check(all(not r.is_real for r in sp.solve((ch5_y**2 - ch5_x**3).subs(ch5_x, -1), ch5_y)), "none at x = -1")
+```
+
+**@exr-ch5-leading.** Since $g = y - 1$ is monic, the direct computation
+in @exr-ch5-linear applies over $\mathbb{Q}[x]$ and gives
+$\operatorname{Res}_y(f, g) = f(x, 1) = (x - 1) + 1 + 1 = x + 1$. Its
+only root is $x = -1$, where $f_{-1} = -2y^2 + y + 1 = -(2y + 1)(y - 1)$
+and $g_{-1} = y - 1$ share the root $1$. At $x = 1$ the leading
+coefficient of $f$ vanishes, the resultant is $2$, and $f_1 = y + 1$ has
+dropped to degree $1$. The leading coefficient of $g$ does not vanish,
+so part 3 of @thm-resultant-specialisation applies, with $m = 2$,
+$n = 1$ and $l = 1$: the resultant at $x = 1$ is
+$1^{2-1} (-1)^{(2-1) \cdot 1}\operatorname{Res}(y + 1, y - 1) = -(-2) = 2$,
+and it is not zero, in agreement with the fact that $y + 1$ and $y - 1$
+have no common root.
+
+```{python}
+#| include: false
+ch5_fl = (ch5_x - 1) * ch5_y**2 + ch5_y + 1
+check(ch5_res(ch5_fl, ch5_y - 1, ch5_y) == ch5_x + 1, "Res = x + 1")
+sym_equal(ch5_fl.subs(ch5_x, -1), -(2 * ch5_y + 1) * (ch5_y - 1), "f at x = -1")
+check(ch5_res(ch5_fl, ch5_y - 1, ch5_y).subs(ch5_x, 1) == 2, "the resultant is 2 at x = 1")
+check(ch5_res(ch5_y + 1, ch5_y - 1, ch5_y) == -2, "Res(y + 1, y - 1) = -2")
+check(1 ** (2 - 1) * (-1) ** ((2 - 1) * 1) * (-2) == 2, "the formula of part 3")
+```
+
+**@exr-ch5-multiplicative.** Let $f$ have leading coefficient $a$ and
+roots $r_1, \dots, r_m$, and let $g$ and $h$ have degrees $n$ and $l$.
+Then $gh$ has degree $n + l$, and the middle form of @eq-res-roots gives
+$$
+\operatorname{Res}(f, gh) = a^{n+l} \prod_i g(r_i) h(r_i)
+= \Big(a^n \prod_i g(r_i)\Big)\Big(a^l \prod_i h(r_i)\Big)
+= \operatorname{Res}(f, g)\operatorname{Res}(f, h).
+$$
+
+```{python}
+#| include: false
+ch5_F, ch5_G, ch5_H = 2 * ch5_y**3 - ch5_y + 5, ch5_y**2 + 3 * ch5_y - 1, 3 * ch5_y**2 - 2
+check(ch5_res(ch5_F, sp.expand(ch5_G * ch5_H), ch5_y)
+      == ch5_res(ch5_F, ch5_G, ch5_y) * ch5_res(ch5_F, ch5_H, ch5_y), "multiplicativity on an example")
+```
+
+**@exr-ch5-disc-sign.** Let $a$ be the leading coefficient.
+By @eq-res-disc-roots,
+$\operatorname{disc}(f) = a^{2m-2}\prod_{i<j}(r_i - r_j)^2$, and
+$a^{2m-2} > 0$. The roots are distinct, so the product runs over the
+unordered pairs of distinct roots. Because $f$ is real, the conjugate
+$\bar z$ of a root $z$ is a root, so the non-real roots form $s$ pairs
+$\{z, \bar z\}$. Group the pairs of roots as follows.
+
+- Two real roots: $(r - r')^2 > 0$.
+- A pair $\{z, \bar z\}$: $(z - \bar z)^2 = (2 i \operatorname{Im} z)^2 = -4 (\operatorname{Im} z)^2 < 0$.
+  There are $s$ of these.
+- A real root $r$ with $z$ and with $\bar z$: the two factors give
+  $\big((r - z)(r - \bar z)\big)^2 = |r - z|^4 > 0$.
+- Two different conjugate pairs $\{z, \bar z\}$ and $\{w, \bar w\}$: the
+  four factors give $|z - w|^4 \, |z - \bar w|^4 > 0$.
+
+Every pair of distinct roots falls in exactly one group, so the sign of
+the discriminant is $(-1)^s$. A real cubic with nonzero discriminant has
+distinct roots, and either $s = 0$ (three real roots, positive
+discriminant) or $s = 1$ (one real root, negative discriminant).
+
+```{python}
+#| include: false
+check(ch5_disc(sp.expand((ch5_y - 1) * (ch5_y - 2) * (ch5_y + 3)), ch5_y) > 0, "three real roots: positive")
+check(ch5_disc(sp.expand((ch5_y - 1) * (ch5_y**2 + 1)), ch5_y) < 0, "one real root: negative")
+check(ch5_disc(sp.expand((ch5_y**2 + 1) * (ch5_y**2 + 4)), ch5_y) > 0, "two conjugate pairs: positive")
+check(ch5_disc(sp.expand((ch5_y**2 + 1) * (ch5_y - 2) * (ch5_y + 5)), ch5_y) < 0, "s = 1, degree 4")
+```

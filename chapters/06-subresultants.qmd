@@ -1,13 +1,823 @@
 # Subresultants {#sec-subresultants}
 
-::: {.callout-note}
-## Not yet written
+The resultant answers a yes-or-no question: do two polynomials have a
+common factor of positive degree? Later chapters need more. When the
+coefficients depend on parameters, the later chapters that cut space
+into pieces on which polynomials keep their signs (@sec-delineability
+and @sec-cad-n) must know the *degree* of the greatest common divisor at
+each value of the parameters, and where that degree changes. The
+resultant cannot tell a common factor of degree one from one of degree
+five.
 
-This chapter will cover:
+This chapter builds a finer tool from the same matrices. Deleting rows
+and columns of the Sylvester matrix gives a sequence of smaller
+determinants, the principal subresultant coefficients, numbered from
+$0$, and the degree of the gcd is the index of the first one that is
+not zero. Like the resultant, they are polynomials in the coefficients,
+so they can be computed once for polynomials with parameters and then
+evaluated. The same determinants, completed to polynomials, give the
+gcd itself up to a constant factor.
 
-- why the resultant alone cannot see the degree of a common factor
-- subresultant polynomials and principal subresultant coefficients
-- the degree of the gcd from principal subresultant coefficients
-- the subresultant chain
-- greatest common divisors of polynomials with parameters
+```{python}
+#| include: false
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.ch05 import degree_in, maxima_show_with, res, row_matrix, shifted_rows, sylvester
+from checks.ch06 import chain, chain_relations_hold, nominal_coeffs, prem, psc, subres
+from checks.show import maxima_show
+
+x, y = sp.symbols("x y")
+
+CH6_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
+cf(h, y, k) := if k < 0 then 0 else coeff(expand(h), y, k)$
+/* rows y^(n-j-1) f, ..., f, y^(m-j-1) g, ..., g;
+   column c holds the coefficients of y^ps[c] */
+smat(f, g, y, j, ps) := block(
+  [m : hipow(expand(f), y), n : hipow(expand(g), y)],
+  genmatrix(lambda([i, c],
+      if i <= n - j then cf(f, y, ps[c] - (n - j - i))
+      else cf(g, y, ps[c] - (m + n - 2*j - i))),
+    m + n - 2*j, length(ps)))$
+psc(f, g, y, j) := block(
+  [N : hipow(expand(f), y) + hipow(expand(g), y)],
+  expand(determinant(smat(f, g, y, j,
+    makelist(N - j - c, c, 1, N - 2*j)))))$
+sres(f, g, y, j) := block(
+  [N : hipow(expand(f), y) + hipow(expand(g), y), top],
+  top : makelist(N - j - c, c, 1, N - 2*j - 1),
+  expand(sum(determinant(smat(f, g, y, j,
+    endcons(k, top))) * y^k, k, 0, j)))$"""
+```
+
+## What the resultant cannot see {#sec-subres-question}
+
+Consider the two pairs
+$$
+\begin{aligned}
+f_1 &= y^3 - y^2 + y - 1 = (y^2 + 1)(y - 1), & g_1 &= y^3 + 2y^2 + y + 2 = (y^2 + 1)(y + 2), \\
+f_2 &= y^3 - 6y^2 + 11y - 6 = (y - 1)(y - 2)(y - 3), & g_2 &= y^3 + 8y^2 + 11y - 20 = (y - 1)(y + 4)(y + 5).
+\end{aligned}
+$$
+Both pairs have resultant $0$. In the first pair the gcd is $y^2 + 1$,
+of degree $2$; in the second it is $y - 1$, of degree $1$. The resultant
+cannot distinguish the two cases.
+
+The argument behind @lem-res-linear can. If two polynomials $f$ and $g$
+of degrees $m$ and $n$ have a common factor $h$ of degree $d$, say
+$f = h f_1$ and $g = h g_1$, then $u = g_1$ and $v = -f_1$ satisfy
+$u f + v g = 0$, with $\deg u = n - d$ and $\deg v = m - d$. The
+converse holds too, as @sec-subres-gcd shows. For $d = 1$ these are the
+bounds $\deg u < n$ and $\deg v < m$ of the resultant. For $d = 2$ the
+bounds tighten to $\deg u < n - 1$ and $\deg v < m - 1$, and the linear
+system has fewer unknowns. The coefficients of $u f + v g$ now form a
+vector of length $m + n - 1$ while there are only $m + n - 2$ unknowns,
+so the system is not square. The construction below drops the equations
+belonging to the lowest powers of $y$ to make it square, and keeps track
+of what the dropped equations say.
+
+The first pair shows this with numbers. Here $m = n = 3$, the gcd
+$h = y^2 + 1$ has degree $d = 2$, and $u = g_1/h = y + 2$ and
+$v = -f_1/h = 1 - y$ satisfy $u f_1 + v g_1 = 0$ with
+$\deg u = \deg v = 1$. Write $u = u_1 y + u_0$ and $v = v_1 y + v_0$.
+The coefficient vector of
+$u f_1 + v g_1 = u_1 (y f_1) + u_0 f_1 + v_1 (y g_1) + v_0 g_1$ with
+respect to $y^4, \dots, 1$ is $(u_1, u_0, v_1, v_0)$ times the matrix
+$$
+M = \begin{pmatrix}
+1 & -1 & 1 & -1 & 0 \\
+0 & 1 & -1 & 1 & -1 \\
+1 & 2 & 1 & 2 & 0 \\
+0 & 1 & 2 & 1 & 2
+\end{pmatrix},
+$$
+whose rows are the coefficient vectors of $y f_1$, $f_1$, $y g_1$ and
+$g_1$, and whose columns belong to $y^4, \dots, 1$. Our $u$ and $v$
+give $(u_1, u_0, v_1, v_0) = (1, 2, -1, 1)$, and
+$(1, 2, -1, 1)\, M = 0$. So the
+$4 \times 4$ matrix formed by the first four columns of $M$ has
+linearly dependent rows and determinant $0$ (@thm-det-zero-dependent).
+For the second pair, whose gcd has degree $1$, the same matrix built
+from $f_2$ and $g_2$ has a first $4 \times 4$ block with nonzero
+determinant, as @exm-subres-cubic shows. These determinants are the
+principal subresultant coefficients.
+
+```{python}
+#| include: false
+ch6_f1, ch6_g1 = y**3 - y**2 + y - 1, y**3 + 2 * y**2 + y + 2
+ch6_f2, ch6_g2 = y**3 - 6 * y**2 + 11 * y - 6, y**3 + 8 * y**2 + 11 * y - 20
+sym_equal(ch6_f1, (y**2 + 1) * (y - 1), "f1 factors")
+sym_equal(ch6_g1, (y**2 + 1) * (y + 2), "g1 factors")
+sym_equal(ch6_f2, (y - 1) * (y - 2) * (y - 3), "f2 factors")
+sym_equal(ch6_g2, (y - 1) * (y + 4) * (y + 5), "g2 factors")
+check(res(ch6_f1, ch6_g1, y) == 0 and res(ch6_f2, ch6_g2, y) == 0, "both resultants vanish")
+check(sp.gcd(ch6_f1, ch6_g1) == y**2 + 1 and sp.gcd(ch6_f2, ch6_g2) == y - 1, "the two gcds")
+sym_equal((y + 2) * ch6_f1 + (1 - y) * ch6_g1, 0, "u f1 + v g1 = 0 with u = y + 2, v = 1 - y")
+check(sp.cancel(ch6_g1 / (y**2 + 1)) == y + 2 and sp.cancel(-ch6_f1 / (y**2 + 1)) == 1 - y, "u = g1/h, v = -f1/h")
+ch6_M1 = row_matrix(shifted_rows(ch6_f1, ch6_g1, y, 1), y, [4, 3, 2, 1, 0])
+check(ch6_M1 == sp.Matrix([[1, -1, 1, -1, 0], [0, 1, -1, 1, -1], [1, 2, 1, 2, 0], [0, 1, 2, 1, 2]]),
+      "the matrix M for f1, g1")
+check(sp.Matrix([[1, 2, -1, 1]]) * ch6_M1 == sp.zeros(1, 5), "(1, 2, -1, 1) M = 0")
+check(ch6_M1[:, :4].det() == 0, "the first four columns have determinant 0")
+check(row_matrix(shifted_rows(ch6_f2, ch6_g2, y, 1), y, [4, 3, 2, 1, 0])[:, :4].det() != 0,
+      "for the second pair the 4x4 block is invertible")
+```
+
+## Subresultants {#sec-subres-definitions}
+
+Throughout this section $f$ and $g$ have coefficients in a commutative
+ring,
+$$
+f = a_m y^m + \dots + a_0, \qquad g = b_n y^n + \dots + b_0,
+$$
+with $a_m \ne 0$, $b_n \ne 0$, $m \ge 1$ and $n \ge 1$. Either degree
+may be the larger, and we write $\min(m, n)$ for the smaller.
+
+::: {#def-subresultant}
+## Subresultants
+
+For $0 \le j < \min(m, n)$, the $j$-th *subresultant matrix* $M_j(f, g)$
+is the $(m + n - 2j) \times (m + n - j)$ matrix whose rows are the
+coefficient vectors of
+$$
+y^{n-j-1} f,\ \dots,\ f,\ y^{m-j-1} g,\ \dots,\ g
+$$
+with respect to $y^{m+n-j-1}, \dots, y, 1$. For $0 \le k \le j$, let
+$M_j^{(k)}$ be the square matrix formed by the first $m + n - 2j - 1$
+columns of $M_j(f, g)$ and its column of $y^k$. The $j$-th
+*subresultant* of $f$ and $g$ is the polynomial
+$$
+S_j(f, g) = \sum_{k=0}^{j} \det\big(M_j^{(k)}\big)\, y^k .
+$$
+:::
+
+$M_j(f, g)$ has $n - j$ rows of shifted coefficients of $f$ and $m - j$
+rows of $g$, and it is the Sylvester matrix with the first $j$ rows of
+each block deleted, together with the first $j$ columns: the deleted
+columns, those of $y^{m+n-1}, \dots, y^{m+n-j}$, are zero in the
+remaining rows. Its rows are the polynomials $y^i f$ with $i < n - j$
+and $y^i g$ with $i < m - j$, so a combination of the rows is the
+coefficient vector of $u f + v g$ with $\deg u < n - j$ and
+$\deg v < m - j$, exactly the pairs of the previous section. The first
+$m + n - 2j - 1$ columns belong to the powers
+$y^{m+n-j-1}, \dots, y^{j+1}$, and the remaining $j + 1$ columns to
+$y^j, \dots, 1$. Each $\det M_j^{(k)}$ uses all the high columns and one
+low column, and $S_j(f, g)$ has degree at most $j$.
+
+For $j = 0$ there is no deletion:
+$M_0(f, g) = \operatorname{Syl}(f, g)$, and
+$S_0(f, g) = \det M_0^{(0)} = \operatorname{Res}(f, g)$.
+
+::: {#def-psc}
+## Principal subresultant coefficients
+
+For $0 \le j < \min(m, n)$, the $j$-th *principal subresultant
+coefficient* $\operatorname{psc}_j(f, g)$ is the determinant of the
+square matrix formed by the first $m + n - 2j$ columns of $M_j(f, g)$.
+:::
+
+That square matrix is $M_j^{(j)}$, so $\operatorname{psc}_j(f, g)$ is
+the coefficient of $y^j$ in $S_j(f, g)$: the coefficient $S_j$ would
+lead with if its degree were $j$. In particular
+$\operatorname{psc}_0(f, g) = \operatorname{Res}(f, g)$, with the
+Sylvester matrix of @def-sylvester.
+
+Exchanging $f$ and $g$ only reorders the rows.
+
+::: {#lem-psc-swap}
+Let $f, g$ be polynomials in $y$ with coefficients in a commutative
+ring, of degrees $m, n \ge 1$, and let $0 \le j < \min(m, n)$. Then
+$$
+\operatorname{psc}_j(g, f) = (-1)^{(m-j)(n-j)} \operatorname{psc}_j(f, g), \qquad
+S_j(g, f) = (-1)^{(m-j)(n-j)} S_j(f, g).
+$$
+In particular, whether $\operatorname{psc}_j(f, g)$ or $S_j(f, g)$
+vanishes does not depend on the order of $f$ and $g$.
+:::
+
+::: {.proof}
+$M_j(g, f)$ has the $m - j$ rows of $g$ above the $n - j$ rows of $f$,
+with the same columns as $M_j(f, g)$. As in the proof of @lem-res-swap,
+moving the rows of $g$ to the bottom one at a time takes
+$(m - j)(n - j)$ exchanges of adjacent rows. The same exchanges turn
+every square matrix built from the columns of $M_j(g, f)$ into the one
+built from the same columns of $M_j(f, g)$, and each exchange changes
+the sign of a determinant (@lem-det-rows).
+:::
+
+::: {#exm-subres-cubic}
+For the cubics $f_1, g_1$ of @sec-subres-question, $m = n = 3$ and
+$M_1(f_1, g_1)$ is the $4 \times 5$ matrix $M$ displayed there. Its
+first four columns have determinant
+$\operatorname{psc}_1(f_1, g_1) = 0$. For $j = 2$ the matrix has the
+two rows $f_1$ and $g_1$, and
+$$
+\operatorname{psc}_2(f_1, g_1) = \det\begin{pmatrix} 1 & -1 \\ 1 & 2 \end{pmatrix} = 3, \qquad
+S_2(f_1, g_1) = 3y^2 + \det\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix} y + \det\begin{pmatrix} 1 & -1 \\ 1 & 2 \end{pmatrix}
+= 3(y^2 + 1).
+$$
+The subresultant $S_2$ is $3$ times the gcd. For the second pair the
+Maxima functions below give
+$\operatorname{psc}_1(f_2, g_2) = 2352 \ne 0$ and
+$S_1(f_2, g_2) = 2352(y - 1)$, again a multiple of the gcd.
+:::
+
+```{python}
+#| include: false
+check(ch6_M1[:, :4].det() == 0 and psc(ch6_f1, ch6_g1, y, 1) == 0, "psc_1(f1, g1) = 0")
+check(sp.Matrix([[1, -1], [1, 2]]).det() == 3 and psc(ch6_f1, ch6_g1, y, 2) == 3, "psc_2(f1, g1) = 3")
+check(sp.Matrix([[1, 1], [1, 1]]).det() == 0, "the middle determinant is 0")
+check(subres(ch6_f1, ch6_g1, y, 2) == 3 * y**2 + 3, "S_2(f1, g1) = 3(y^2 + 1)")
+check(psc(ch6_f1, ch6_g1, y, 0) == res(ch6_f1, ch6_g1, y) == 0, "psc_0 = Res")
+check(psc(ch6_f2, ch6_g2, y, 1) == 2352 and subres(ch6_f2, ch6_g2, y, 1) == 2352 * y - 2352,
+      "psc_1 and S_1 of the second pair")
+for ch6_j in range(3):
+    check(psc(ch6_g2, ch6_f2, y, ch6_j) == (-1) ** ((3 - ch6_j) ** 2) * psc(ch6_f2, ch6_g2, y, ch6_j),
+          "exchanging f and g (m = n = 3)")
+ch6_fs, ch6_gs = 2 * y**2 - y + 3, y**4 + y**3 - 2 * y + 5
+for ch6_j in range(2):
+    check(psc(ch6_gs, ch6_fs, y, ch6_j) == (-1) ** ((4 - ch6_j) * (2 - ch6_j)) * psc(ch6_fs, ch6_gs, y, ch6_j)
+          and sp.expand(subres(ch6_gs, ch6_fs, y, ch6_j)
+                        - (-1) ** ((4 - ch6_j) * (2 - ch6_j)) * subres(ch6_fs, ch6_gs, y, ch6_j)) == 0,
+          "exchanging f and g (m = 2, n = 4)")
+check(psc(ch6_fs, ch6_gs, y, 0) == res(ch6_fs, ch6_gs, y), "psc_0 = Res with deg f < deg g")
+```
+
+The Maxima functions below compute $M_j(f, g)$, $\operatorname{psc}_j$
+and $S_j$ from the definitions. The function `smat` builds the rows of
+$M_j$ with a chosen list `ps` of powers of $y$ for the columns: a row
+$y^s f$ has coefficient of $y^p$ equal to the coefficient of $y^{p - s}$
+in $f$. Row $i \le n - j$ is $y^{n-j-i} f$ and row $i > n - j$ is
+$y^{m+n-2j-i} g$. Then `psc` takes the first $m + n - 2j$ powers,
+$y^{m+n-j-1}, \dots, y^j$, listed by `makelist`. The function `sres`
+lists the first $m + n - 2j - 1$ powers, appends the power $k$ with
+`endcons`, and adds up the determinants $\det M_j^{(k)}$ times $y^k$
+of @def-subresultant. These determinants of square submatrices are
+*minors* of $M_j(f, g)$ (@sec-det-laplace).
+
+```{python}
+#| echo: false
+maxima_show(CH6_CODE + "\nf2 : (y - 1)*(y - 2)*(y - 3)$\ng2 : (y - 1)*(y + 4)*(y + 5)$",
+            "[makelist(psc(f2, g2, y, j), j, 0, 2),\n makelist(sres(f2, g2, y, j), j, 0, 2)]")
+```
+
+```{python}
+#| include: false
+ch6_setup2 = CH6_CODE + "\nf2 : (y - 1)*(y - 2)*(y - 3)$\ng2 : (y - 1)*(y + 4)*(y + 5)$"
+check(maxima("makelist(psc(f2, g2, y, j), j, 0, 2)", setup=ch6_setup2) == "[0,2352,14]",
+      "Maxima's psc list")
+check(maxima("makelist(sres(f2, g2, y, j), j, 0, 2)", setup=ch6_setup2)
+      == "[0,2352*y-2352,14*y^2-14]", "Maxima's subresultants")
+check([psc(ch6_f2, ch6_g2, y, j) for j in range(3)] == [0, 2352, 14], "psc list by SymPy")
+check([subres(ch6_f2, ch6_g2, y, j) for j in range(3)] == [0, 2352 * y - 2352, 14 * y**2 - 14],
+      "subresultants by SymPy")
+```
+
+The list shows $\operatorname{psc}_0 = 0$ and
+$\operatorname{psc}_1 \ne 0$, and the gcd has degree $1$. For $f_1, g_1$
+the list is $0, 0, 3$ and the gcd has degree $2$. The next section
+proves that this is no accident. Its proof needs two facts about
+subresultants, the analogues of @thm-resultant-combination
+and @lem-res-linear.
+
+::: {#lem-subres-combination}
+Let $f, g$ be polynomials in $y$ with coefficients in a commutative
+ring $R$, of degrees $m, n \ge 1$, and let $0 \le j < \min(m, n)$. There are $u_j, v_j \in R[y]$ with
+$\deg u_j < n - j$ and $\deg v_j < m - j$ such that
+$S_j(f, g) = u_j f + v_j g$.
+:::
+
+::: {.proof}
+Let $M^*$ be the square matrix whose first $m + n - 2j - 1$ columns are
+those of $M_j(f, g)$ and whose last column holds the polynomials
+$y^{n-j-1} f, \dots, f, y^{m-j-1} g, \dots, g$ themselves, an entry of
+$R[y]$ in each row. Each of these polynomials is the sum, over the
+powers $y^e$ with $0 \le e \le m + n - j - 1$, of its coefficient of
+$y^e$ times $y^e$, and its coefficients of $y^e$ form the column of
+$y^e$ in $M_j(f, g)$. By the linearity of the determinant in the last
+column (@lem-det-rows),
+$$
+\det M^* = \sum_{e=0}^{m+n-j-1} y^e \det\big(\text{first } m + n - 2j - 1 \text{ columns, column of } y^e\big).
+$$
+For $e \ge j + 1$ the column of $y^e$ is one of the first
+$m + n - 2j - 1$ columns, so that determinant has two equal columns and
+vanishes. The remaining terms, $e = k \le j$, add up to $S_j(f, g)$.
+
+Now expand $\det M^*$ along its last column (@thm-laplace). Each
+polynomial in that column is multiplied by its
+cofactor (@sec-det-laplace), an element of $R$. Collecting the terms
+with $y^i f$ gives $u_j f$ with
+$\deg u_j < n - j$, and the terms with $y^i g$ give $v_j g$ with
+$\deg v_j < m - j$.
+:::
+
+::: {#lem-psc-vanish}
+Let $K$ be a field, let $f, g \in K[y]$ have degrees $m, n \ge 1$, and
+let $0 \le j < \min(m, n)$. Then $\operatorname{psc}_j(f, g) = 0$ if and
+only if there are $u, v \in K[y]$, not both zero, with $\deg u < n - j$,
+$\deg v < m - j$ and $\deg(u f + v g) < j$.
+:::
+
+::: {.proof}
+For $u = \sum_{i < n-j} u_i y^i$ and $v = \sum_{i < m-j} v_i y^i$, the
+coefficient vector of $u f + v g$ with respect to
+$y^{m+n-j-1}, \dots, 1$ is the combination of the rows of $M_j(f, g)$
+with the coefficients $u_{n-j-1}, \dots, u_0, v_{m-j-1}, \dots, v_0$, as
+in the proof of @lem-res-linear. The polynomial $u f + v g$ has degree
+less than $j$, or is zero, exactly when its coefficients of
+$y^{m+n-j-1}, \dots, y^j$ vanish, that is, when the same combination of
+the rows of the square matrix formed by the first $m + n - 2j$ columns
+is zero. A nonzero such combination exists exactly when the rows of that
+matrix are linearly dependent, which by @thm-det-zero-dependent happens
+exactly when its determinant $\operatorname{psc}_j(f, g)$ is zero.
+:::
+
+## The degree of the greatest common divisor {#sec-subres-gcd}
+
+::: {#thm-gcd-degree-psc}
+## The gcd from principal subresultant coefficients
+
+Let $K$ be a field, let $f, g \in K[y]$ have degrees $m, n \ge 1$, and
+let $l = \min(m, n)$ and $d = \deg \gcd(f, g)$, so that $d \le l$.
+
+1. For $0 \le e < l$, $d = e$ if and only if
+   $\operatorname{psc}_j(f, g) = 0$ for every $j < e$ and
+   $\operatorname{psc}_e(f, g) \ne 0$.
+2. $d = l$ if and only if $\operatorname{psc}_j(f, g) = 0$ for every
+   $j < l$.
+3. $S_j(f, g) = 0$ for $j < \min(d, l)$, and if $d < l$, then
+   $S_d(f, g) = \operatorname{psc}_d(f, g)\, \gcd(f, g)$.
+
+So, as long as some $\operatorname{psc}_j(f, g)$ with $j < l$ is not
+zero, $\deg\gcd(f, g)$ is the least such $j$, and $S_j(f, g)$ is a
+nonzero constant multiple of $\gcd(f, g)$.
+:::
+
+::: {.proof}
+By @lem-psc-swap, exchanging $f$ and $g$ multiplies every
+$\operatorname{psc}_j$ and every $S_j$ by the same sign
+$(-1)^{(m-j)(n-j)}$, which changes none of the statements, so we may
+assume $m \ge n$, and then $l = n$. Write $h = \gcd(f, g)$, which is
+monic of degree $d \le n$ since it divides $g$, and $f = h f_1$,
+$g = h g_1$ with $\deg f_1 = m - d$ and $\deg g_1 = n - d$. We prove two
+claims.
+
+(a) *If $j < d$ and $j < n$, then $\operatorname{psc}_j(f, g) = 0$ and
+$S_j(f, g) = 0$.* With $u = g_1$ and $v = -f_1$ we have $u f + v g = 0$,
+$u \ne 0$, $\deg u = n - d < n - j$ and $\deg v = m - d < m - j$.
+By @lem-psc-vanish, $\operatorname{psc}_j(f, g) = 0$.
+By @lem-subres-combination, $S_j(f, g) = u_j f + v_j g$ is divisible by
+$h$; its degree is at most $j < d = \deg h$, so it is zero.
+
+(b) *If $d < n$, then $\operatorname{psc}_d(f, g) \ne 0$.* Suppose
+$\operatorname{psc}_d(f, g) = 0$. By @lem-psc-vanish there are $u, v$,
+not both zero, with $\deg u < n - d$, $\deg v < m - d$ and
+$\deg(u f + v g) < d$. The polynomial $u f + v g$ is divisible by $h$,
+of degree $d$, so it is zero. Then $h u f_1 = -h v g_1$, and cancelling
+the nonzero factor $h$ gives $u f_1 = -v g_1$. The polynomials $f_1$ and
+$g_1$ have no common factor of positive degree, since $h$ times such a
+factor would be a common divisor of $f$ and $g$ of degree more than $d$.
+By Bézout's identity (@thm-bezout-poly), $1 = s f_1 + t g_1$ for some
+$s, t$, and then
+$$
+u = s u f_1 + t u g_1 = (t u - s v)\, g_1 ,
+$$
+so $g_1$ divides $u$. If $u \ne 0$, then $\deg u \ge n - d$,
+contradicting $\deg u < n - d$. If $u = 0$, then $v g = 0$, so $v = 0$,
+contradicting the choice of $u$ and $v$. Hence
+$\operatorname{psc}_d(f, g) \ne 0$.
+
+Now (1): if $d = e < n$, the claims give $\operatorname{psc}_j = 0$ for
+$j < e$ and $\operatorname{psc}_e \ne 0$. Conversely, suppose
+$\operatorname{psc}_j = 0$ for $j < e$ and $\operatorname{psc}_e \ne 0$.
+If $d > e$, claim (a) with $j = e$ gives $\operatorname{psc}_e = 0$; if
+$d < e$, claim (b) gives $\operatorname{psc}_d \ne 0$ although $d < e$.
+Both are impossible, so $d = e$. For (2): if $d = n$, claim (a) gives
+$\operatorname{psc}_j = 0$ for all $j < n$; if $d < n$, claim (b) gives
+$\operatorname{psc}_d \ne 0$ with $d < n$. The first half of (3) is
+claim (a). For the second half, let $d < n$. By @lem-subres-combination,
+$h$ divides $S_d(f, g)$. The coefficient of $y^d$ in $S_d(f, g)$ is
+$\operatorname{psc}_d(f, g) \ne 0$, and the degree of $S_d(f, g)$ is at
+most $d$, so $S_d(f, g)$ has degree $d$, like $h$. Hence
+$S_d(f, g) = c h$ for a constant $c$, and comparing leading
+coefficients, with $h$ monic, gives $c = \operatorname{psc}_d(f, g)$.
+:::
+
+For $j = 0$ the theorem repeats @thm-common-factor: $\gcd(f, g) = 1$
+exactly when
+$\operatorname{Res}(f, g) = \operatorname{psc}_0(f, g) \ne 0$. It also
+gives the following test, which is the form @sec-cad-n uses.
+
+::: {#cor-subres-common-degree}
+Let $K$ be a field, let $f, g \in K[y]$ have degrees $m, n \ge 1$, and
+let $1 \le k \le \min(m, n)$. Then $f$ and $g$ have a common factor of
+degree at least $k$ if and only if
+$\operatorname{psc}_0(f, g) = \dots = \operatorname{psc}_{k-1}(f, g) = 0$.
+:::
+
+::: {.proof}
+A common factor divides $\gcd(f, g)$, so $f$ and $g$ have a common
+factor of degree at least $k$ exactly when $d = \deg\gcd(f, g) \ge k$.
+Let $l = \min(m, n)$, so that $d \le l$ and $k \le l$. Suppose
+$d \ge k$. If $d < l$, part 1 of @thm-gcd-degree-psc with $e = d$ gives
+$\operatorname{psc}_j = 0$ for every $j < d$, hence for every $j < k$.
+If $d = l$, part 2 gives $\operatorname{psc}_j = 0$ for every $j < l$,
+hence for every $j < k$. Conversely, suppose $d < k$. Then $d < l$, and
+part 1 with $e = d$ gives $\operatorname{psc}_d \ne 0$, where
+$d \le k - 1$.
+:::
+
+::: {#exm-subres-repeated}
+Let $f = y^3 - 3y + 2 = (y - 1)^2 (y + 2)$ and
+$g = y^3 - y^2 - y + 1 = (y - 1)^2 (y + 1)$. Then
+$\operatorname{psc}_0 = \operatorname{psc}_1 = 0$ and
+$\operatorname{psc}_2 = -1$, so the gcd has degree $2$, and
+$S_2(f, g) = -(y - 1)^2$ is $-1$ times the gcd.
+:::
+
+```{python}
+#| include: false
+ch6_f3, ch6_g3 = y**3 - 3 * y + 2, y**3 - y**2 - y + 1
+check(sp.factor(ch6_f3) == (y - 1)**2 * (y + 2) and sp.factor(ch6_g3) == (y - 1)**2 * (y + 1), "factorisations")
+check([psc(ch6_f3, ch6_g3, y, j) for j in range(3)] == [0, 0, -1], "psc_0 = psc_1 = 0, psc_2 = -1")
+check(subres(ch6_f3, ch6_g3, y, 2) == sp.expand(-(y - 1)**2), "S_2 = -(y - 1)^2")
+check(sp.gcd(ch6_f3, ch6_g3) == sp.expand((y - 1)**2), "the gcd is (y - 1)^2")
+check(subres(ch6_f3, ch6_g3, y, 0) == 0 and subres(ch6_f3, ch6_g3, y, 1) == 0, "S_0 = S_1 = 0")
+```
+
+## The subresultant chain {#sec-subres-chain}
+
+Computing every $\operatorname{psc}_j$ as a separate determinant repeats
+a great deal of work, since the matrices $M_j$ are nested. The
+subresultants are linked to Euclid's algorithm, and that link gives a
+faster algorithm and a finer picture of their structure.
+
+Take $f = y^5 + 2y + 1$ and $g = y^4 + 1$. Euclid's algorithm divides
+$f = y\, g + (y + 1)$ and then $g = (y^3 - y^2 + y - 1)(y + 1) + 2$, so
+its remainders are $y + 1$ and $2$. The subresultants
+$S_3(f, g), \dots, S_0(f, g)$, computed with the function `sres`
+of @sec-subres-definitions and listed from $S_0$ upwards, are
+
+```{python}
+#| echo: false
+maxima_show_with(CH6_CODE, "", "makelist(sres(y^5 + 2*y + 1, y^4 + 1, y, j),\n  j, 0, 3)")
+```
+
+So $S_3 = y + 1$, $S_2 = 0$, $S_1 = y + 1$ and $S_0 = 2$. The remainder
+$y + 1$ appears twice, at index $3$, where its degree $1$ falls short of
+the index, and again at index $1$, with a zero between; the remainder
+$2$ appears at index $0$. The subresultant chain theorem below says that
+this pattern is general. To state it we need a form of division that
+avoids fractions, and names for the two kinds of nonzero subresultant.
+
+```{python}
+#| include: false
+ch6_fc, ch6_gc = y**5 + 2 * y + 1, y**4 + 1
+sym_equal(y * ch6_gc + (y + 1), ch6_fc, "f = y g + (y + 1)")
+sym_equal((y**3 - y**2 + y - 1) * (y + 1) + 2, ch6_gc, "g = (y^3 - y^2 + y - 1)(y + 1) + 2")
+check(sp.rem(ch6_fc, ch6_gc, y) == y + 1 and sp.rem(ch6_gc, y + 1, y) == 2, "Euclid's remainders")
+check([subres(ch6_fc, ch6_gc, y, j) for j in range(4)] == [2, y + 1, 0, y + 1], "S_0, ..., S_3")
+check(maxima("makelist(sres(y^5 + 2*y + 1, y^4 + 1, y, j), j, 0, 3)", setup=CH6_CODE) == "[2,y+1,0,y+1]",
+      "Maxima's subresultants")
+```
+
+When the coefficients lie in a polynomial ring, long division can
+produce fractions. Dividing $y^2 + 1$ by $2y + 1$ over $\mathbb{Q}$ gives
+the remainder $\tfrac54$, because the quotient
+$\tfrac12 y - \tfrac14$ has fractional coefficients. Multiplying
+$y^2 + 1$ by $\operatorname{lc}(2y + 1)^2 = 4$ first clears them:
+$4y^2 + 4 = (2y - 1)(2y + 1) + 5$, with integer quotient and remainder
+$5$. For polynomials $A$ and $B \ne 0$ with $\deg A \ge \deg B$, the
+*pseudo-remainder* of $A$ by $B$ is
+$$
+\operatorname{prem}(A, B) = \operatorname{rem}\big(\operatorname{lc}(B)^{\deg A - \deg B + 1} A,\ B\big).
+$$
+Over a field it is
+$\operatorname{lc}(B)^{\deg A - \deg B + 1}\operatorname{rem}(A, B)$.
+Each of the $\deg A - \deg B + 1$ steps of long division divides by
+$\operatorname{lc}(B)$ once, so this power of $\operatorname{lc}(B)$ is
+exactly what avoids fractions when the coefficients lie in a polynomial
+ring.
+
+```{python}
+#| include: false
+check(sp.rem(y**2 + 1, 2 * y + 1, y) == sp.Rational(5, 4), "rem(y^2 + 1, 2y + 1) = 5/4")
+check(sp.quo(y**2 + 1, 2 * y + 1, y) == y / 2 - sp.Rational(1, 4), "quotient y/2 - 1/4")
+sym_equal((2 * y - 1) * (2 * y + 1) + 5, 4 * y**2 + 4, "4y^2 + 4 = (2y - 1)(2y + 1) + 5")
+check(prem(y**2 + 1, 2 * y + 1, y) == 5, "prem(y^2 + 1, 2y + 1) = 5")
+```
+
+In the rest of this section $K$ is a field, $f, g \in K[y]$ and
+$\deg f = m > \deg g = n \ge 1$, with $b_n = \operatorname{lc}(g)$.
+The subresultants $S_j(f, g)$ of @def-subresultant exist for $j < n$,
+and the chain extends this list up to index $m$.
+
+::: {#def-subres-chain}
+## Subresultant chain
+
+Let $K$ be a field and $f, g \in K[y]$ with
+$\deg f = m > \deg g = n \ge 1$ and $b_n = \operatorname{lc}(g)$. The
+*subresultant chain* of $f$ and $g$ is the sequence
+$S_m, S_{m-1}, \dots, S_0$ with
+$$
+S_m = f, \qquad S_{m-1} = g, \qquad S_j = 0 \ (n < j < m - 1), \qquad
+S_n = b_n^{\,m-n-1} g,
+$$
+and $S_j = S_j(f, g)$ for $0 \le j < n$. (When $m = n + 1$, the second
+and fourth definitions agree.) Its *principal coefficients* are
+$R_m = 1$ and, for $j < m$, the coefficient $R_j$ of $y^j$ in $S_j$.
+A nonzero $S_j$ is *regular* if $\deg S_j = j$, and *defective of
+degree $r$* if $\deg S_j = r < j$.
+:::
+
+So $R_j = \operatorname{psc}_j(f, g)$ for $j < n$, and
+$R_n = b_n^{\,m-n}$. The value of $S_n$ is the one the construction
+of @def-subresultant gives for $j = n$: the matrix then has no rows of
+$f$ and the $m - n$ rows $y^{m-n-1} g, \dots, g$, its first $m - n - 1$
+columns form a triangle with $b_n$ on the diagonal above a zero row, and
+each $\det M_n^{(k)}$ is $b_n^{m-n-1}$ times the coefficient of $y^k$ in
+$g$. The convention $R_m = 1$ makes the theorem below hold at the top of
+the chain. In the example above, with $m = 5$ and $n = 4$, the chain is
+$S_5 = f$, $S_4 = g$, $S_3 = y + 1$, $S_2 = 0$, $S_1 = y + 1$ and
+$S_0 = 2$; the subresultant $S_3$ is defective of degree $1$, and the
+other nonzero ones are regular.
+
+```{python}
+#| include: false
+# S_n from the determinant construction with j = n: no rows of f, m - n rows of g
+for ch6_pf, ch6_pg in [(y**5 + 2 * y + 1, 3 * y**2 + y + 1), (y**4 - y, 2 * y**3 + y - 5), (y**6 + 1, y**3 - 2)]:
+    ch6_m, ch6_n = degree_in(ch6_pf, y), degree_in(ch6_pg, y)
+    ch6_rows = shifted_rows(ch6_pf, ch6_pg, y, ch6_n)
+    check(len(ch6_rows) == ch6_m - ch6_n, "m - n rows of g and none of f")
+    ch6_top = [ch6_m - 1 - c for c in range(ch6_m - ch6_n - 1)]
+    ch6_Sn = sp.expand(sum(row_matrix(ch6_rows, y, ch6_top + [k]).det() * y**k for k in range(ch6_n + 1)))
+    check(ch6_Sn == sp.expand(sp.Poly(ch6_pg, y).LC() ** (ch6_m - ch6_n - 1) * ch6_pg), "S_n = b_n^(m-n-1) g")
+check(chain(y**5 + 2 * y + 1, 3 * y**2 + y + 1, y)[2] == 9 * (3 * y**2 + y + 1), "the chain's S_n")
+```
+
+::: {#thm-subresultant-chain}
+## Subresultant chain theorem
+
+Let $K$ be a field and $f, g \in K[y]$ with
+$\deg f = m > \deg g = n \ge 1$, with subresultant chain
+$S_m, \dots, S_0$ and principal coefficients $R_m, \dots, R_0$. Let
+$1 \le j \le m - 1$.
+
+1. If $S_{j+1}$ and $S_j$ are both regular, then
+   $R_{j+1}^2\, S_{j-1} = \operatorname{prem}(S_{j+1}, S_j)$.
+2. If $S_{j+1}$ is regular and $S_j$ is defective of degree $r < j$,
+   then
+   $$
+   S_{j-1} = S_{j-2} = \dots = S_{r+1} = 0, \qquad
+   R_{j+1}^{\,j-r}\, S_r = \operatorname{lc}(S_j)^{\,j-r}\, S_j,
+   $$
+   and, if $r \ge 1$,
+   $(-R_{j+1})^{j-r+2}\, S_{r-1} = \operatorname{prem}(S_{j+1}, S_j)$.
+:::
+
+The book does not prove this theorem; it quotes it. It is the
+subresultant chain theorem of @mishra1993algorithmic, stated as his
+Theorem 7.9.1 and proved as his Theorem 7.10.5, for coefficients in any
+*integral domain*, a commutative ring in which a product of nonzero
+elements is never zero, such as $K[x_1, \dots, x_k]$. His part 1 reads
+$(-R_{j+1})^2 S_{j-1} = \operatorname{prem}(S_{j+1}, S_j)$, which is the
+same equation. His proof occupies his section 7.10 and rests on a
+theorem of Habicht (his Theorem 7.10.2). @basu2006algorithms
+[Theorem 8.30] prove the same structure for a variant, the signed
+subresultants, which list the rows of $g$ in the opposite order, as
+$g, y g, \dots, y^{m-j-1} g$. Reversing the order of $m - j$ rows
+multiplies a determinant by $\pm 1$, so for $j \le n$ the signed
+subresultant is $\pm S_j$; their theorem states the relations with
+remainders in place of pseudo-remainders and with their own sign
+conventions.
+
+The theorem says three things. First, the nonzero subresultants come in
+blocks: a defective $S_j$ of degree $r$ is followed by zeros down to
+$S_{r+1}$, and then by the regular $S_r$, a constant multiple of $S_j$.
+Second, each block is computed from the previous one by a single
+pseudo-remainder, followed by division by a known power of a known
+coefficient. Since only $f$ and $g$ enter, no determinant needs to be
+evaluated. This is the *subresultant algorithm*, and dividing by the
+known factors keeps the coefficients from growing the way they do in a
+plain sequence of pseudo-remainders. Third, comparing with Euclid's
+algorithm, the regular subresultants at the bottom of the blocks are
+nonzero constant multiples of the successive remainders
+$f, g, \operatorname{rem}(f, g), \dots$ [@mishra1993algorithmic,
+Corollary 7.9.3]. In particular the last nonzero subresultant is regular
+and is a constant multiple of $\gcd(f, g)$, in agreement
+with @thm-gcd-degree-psc.
+
+::: {#exm-subres-chain}
+## A chain with a gap
+
+For $f = y^5 + 2y + 1$ and $g = y^4 + 1$, the chain found above has
+principal coefficients $R_5 = R_4 = 1$, $R_3 = R_2 = 0$, $R_1 = 1$ and
+$R_0 = 2$. For $j = 4$, $S_5$ and $S_4$ are regular, and part 1 says
+$S_3 = \operatorname{prem}(S_5, S_4) = y + 1$. For $j = 3$, $S_4$ is
+regular and $S_3$ is defective of degree $1$, and part 2 says $S_2 = 0$,
+$S_1 = 1^2 \cdot S_3 = y + 1$ and
+$S_0 = \operatorname{prem}(y^4 + 1, y + 1) = 2$. The blocks are $(S_5)$,
+$(S_4)$, $(S_3, S_2, S_1)$ and $(S_0)$, and the regular subresultants
+$S_5, S_4, S_1, S_0$ at their bottoms match $f$, $g$ and the remainders
+$y + 1$ and $2$ of Euclid's algorithm. The last one is a nonzero
+constant, so $\gcd(f, g) = 1$.
+:::
+
+```{python}
+#| include: false
+ch6_S = chain(ch6_fc, ch6_gc, y)
+check(ch6_S == {5: ch6_fc, 4: ch6_gc, 3: y + 1, 2: 0, 1: y + 1, 0: 2}, "the chain")
+check(nominal_coeffs(ch6_S, y) == {5: 1, 4: 1, 3: 0, 2: 0, 1: 1, 0: 2}, "the principal coefficients")
+check(prem(ch6_fc, ch6_gc, y) == y + 1 and prem(ch6_gc, y + 1, y) == 2, "the two pseudo-remainders")
+check(chain_relations_hold(ch6_fc, ch6_gc, y) == 4, "the theorem's relations on this chain")
+```
+
+```{python}
+#| include: false
+# The statement of the theorem, tested on many chains, some of them defective.
+import random
+
+ch6_rng = random.Random(5)
+ch6_count, ch6_defective = 0, 0
+for ch6_t in range(150):
+    ch6_h = ch6_rng.choice([sp.Integer(1), y - 1, y**2 + 1, (y - 2)**2])
+    ch6_dh = degree_in(ch6_h, y)
+    ch6_n = ch6_rng.randint(max(1, ch6_dh), 4)
+    ch6_m = ch6_rng.randint(ch6_n + 1, 6)
+
+    def ch6_rand(d):
+        return ch6_rng.choice([1, 2, -1]) * y**d + sum(ch6_rng.choice([0, 0, 1, -1, 2]) * y**k for k in range(d))
+
+    ch6_F = sp.expand(ch6_h * ch6_rand(ch6_m - ch6_dh))
+    ch6_G = sp.expand(ch6_h * ch6_rand(ch6_n - ch6_dh))
+    if degree_in(ch6_G, y) < 1 or degree_in(ch6_F, y) <= degree_in(ch6_G, y):
+        continue
+    ch6_C = chain(ch6_F, ch6_G, y)
+    ch6_defective += any(ch6_C[j] != 0 and degree_in(ch6_C[j], y) < j for j in ch6_C if j < max(ch6_C) - 1)
+    ch6_count += chain_relations_hold(ch6_F, ch6_G, y)
+check(ch6_count > 300 and ch6_defective >= 3, "the chain theorem holds on random chains, defective ones included")
+```
+
+## Greatest common divisors with parameters {#sec-subres-parameters}
+
+When $f$ and $g$ have coefficients in $K[x_1, \dots, x_k]$, so do their
+subresultants and principal subresultant coefficients. As with
+resultants (@thm-resultant-specialisation), substituting values for the
+parameters commutes with taking them, provided the degrees in $y$ do not
+drop.
+
+::: {#thm-psc-specialisation}
+## Specialisation of subresultants
+
+Let $K$ be a field, $f, g \in K[x_1, \dots, x_k][y]$ with degrees
+$m, n \ge 1$ in $y$ and leading coefficients $a_m, b_n$, and
+$\mathbf a \in K^k$ with $a_m(\mathbf a) \ne 0$ and
+$b_n(\mathbf a) \ne 0$. Then, for $0 \le j < \min(m, n)$,
+$$
+\operatorname{psc}_j(f, g)(\mathbf a) = \operatorname{psc}_j(f_{\mathbf a}, g_{\mathbf a}), \qquad
+S_j(f, g)(\mathbf a) = S_j(f_{\mathbf a}, g_{\mathbf a}).
+$$
+Consequently $\deg\gcd(f_{\mathbf a}, g_{\mathbf a})$ is the least
+$j < \min(m, n)$ with $\operatorname{psc}_j(f, g)(\mathbf a) \ne 0$, or
+$\min(m, n)$ if there is no such $j$.
+:::
+
+::: {.proof}
+Since $f_{\mathbf a}$ and $g_{\mathbf a}$ have degrees $m$ and $n$, the
+matrix $M_j(f_{\mathbf a}, g_{\mathbf a})$ is $M_j(f, g)$ with
+$\mathbf a$ substituted in every entry. Every $\operatorname{psc}_j$ and
+every coefficient of $S_j$ is a determinant of a submatrix, a polynomial
+in the entries, so substituting before or after taking it gives the same
+value. The last sentence is @thm-gcd-degree-psc for $f_{\mathbf a}$ and
+$g_{\mathbf a}$.
+:::
+
+The theorem turns a question about infinitely many values of the
+parameters into finitely many polynomials in the parameters: the gcd
+degree changes only where some $\operatorname{psc}_j(f, g)$ or a leading
+coefficient vanishes. This is what @sec-delineability and @sec-cad-n
+use.
+
+::: {#exm-subres-parameter}
+## A gcd that changes degree
+
+Let $f = y^2 - 1$ and $g = y^2 + xy + x^2 - 1$, with $m = n = 2$ and
+leading coefficients $1$. Then
+$$
+\operatorname{psc}_0 = x^2 (x - 1)(x + 1), \qquad
+\operatorname{psc}_1 = x, \qquad
+S_1 = x y + x^2 .
+$$
+
+```{python}
+#| echo: false
+maxima_show_with(CH6_CODE, "f : y^2 - 1$\ng : y^2 + x*y + x^2 - 1$",
+                 "[factor(psc(f, g, y, 0)), psc(f, g, y, 1),\n sres(f, g, y, 1)]")
+```
+
+By @thm-psc-specialisation the gcd of $f_a$ and $g_a$ has degree
+
+- $0$ when $a \notin \{-1, 0, 1\}$, since $\operatorname{psc}_0(a) \ne 0$;
+- $1$ when $a = \pm 1$, since $\operatorname{psc}_0(a) = 0 \ne \operatorname{psc}_1(a)$,
+  and then the gcd is $S_1(a)/\operatorname{psc}_1(a)$: it is $y + 1$
+  at $a = 1$ and $y - 1$ at $a = -1$;
+- $2 = \min(m, n)$ when $a = 0$, since
+  $\operatorname{psc}_0(0) = \operatorname{psc}_1(0) = 0$; indeed
+  $g_0 = y^2 - 1 = f_0$.
+:::
+
+```{python}
+#| include: false
+ch6_fp, ch6_gp = y**2 - 1, y**2 + x * y + x**2 - 1
+check(sp.factor(psc(ch6_fp, ch6_gp, y, 0)) == x**2 * (x - 1) * (x + 1), "psc_0 = x^2 (x - 1)(x + 1)")
+check(psc(ch6_fp, ch6_gp, y, 1) == x, "psc_1 = x")
+check(subres(ch6_fp, ch6_gp, y, 1) == x * y + x**2, "S_1 = xy + x^2")
+check(maxima("[factor(psc(f, g, y, 0)), psc(f, g, y, 1), sres(f, g, y, 1)]",
+             setup=CH6_CODE + "\nf : y^2 - 1$\ng : y^2 + x*y + x^2 - 1$") == "[(x-1)*x^2*(x+1),x,x*y+x^2]",
+      "Maxima's values")
+for ch6_a, ch6_deg in [(-2, 0), (-1, 1), (0, 2), (1, 1), (2, 0), (sp.Rational(1, 3), 0)]:
+    check(degree_in(sp.gcd(ch6_fp, ch6_gp.subs(x, ch6_a)), y) == ch6_deg, f"gcd degree at x = {ch6_a}")
+check(sp.gcd(ch6_fp, ch6_gp.subs(x, 1)) == y + 1 and sp.gcd(ch6_fp, ch6_gp.subs(x, -1)) == y - 1, "the gcds at +-1")
+check(sp.expand((x * y + x**2).subs(x, 1)) == y + 1 and sp.expand((x * y + x**2).subs(x, -1) / -1) == y - 1,
+      "S_1 / psc_1 at x = +-1")
+check(sp.expand(ch6_gp.subs(x, 0)) == ch6_fp, "g_0 = f_0")
+```
+
+The hypothesis on the leading coefficients cannot be
+dropped: @exr-ch6-leading gives polynomials whose principal subresultant
+coefficients all vanish at a point where the specialised polynomials are
+coprime.
+
+## Notes and further reading {#sec-subres-notes}
+
+Subresultant coefficients already appear in Gordan's textbook on
+invariant theory [@basu2006algorithms, section 4.8]. @basu2006algorithms
+[section 4.2.2] define the signed subresultant coefficients and prove
+the analogue of @thm-gcd-degree-psc as their Propositions 4.24 and 4.25,
+by the argument used here; @mishra1993algorithmic [section 7.7] proves
+it as his Lemma 7.7.8 and Corollary 7.7.9, for coefficients in a *unique
+factorisation domain*, an integral domain in which factorisation into
+irreducible elements is unique in the sense of @thm-unique-factorisation,
+such as $\mathbb{Z}$ or $K[x_1, \dots, x_k]$. Our @lem-subres-combination and @lem-psc-vanish
+are his Lemmas 7.7.4 and 7.7.6, and @lem-psc-swap is his Lemma 7.7.2.
+The definitions of this chapter are those of @mishra1993algorithmic
+[Definition 7.7.1]; his section 7.8 treats specialisation, including
+what happens when a leading coefficient vanishes (his Corollary 7.8.2).
+
+Section 8.3 of @basu2006algorithms develops the subresultant algorithm
+and bounds the size of the coefficients it produces, and their chapter 5
+uses their Proposition 4.24, the analogue of @cor-subres-common-degree,
+to build cylindrical decompositions; @sec-cad-n does the same.
+
+The file `lean/RealAlgebraBook/Ch06.lean` defines $\operatorname{psc}_j$
+in Lean and proves that $\operatorname{psc}_0(f, g)$ is Mathlib's
+resultant, that the same determinant taken at $j = n \le m$ is
+$b_n^{\,m-n}$ (the coefficient $R_n$ of the subresultant chain), and the
+case $d = 0$ of @thm-gcd-degree-psc.
+
+## Exercises {#sec-subres-exercises}
+
+::: {#exr-ch6-compute}
+Compute $\operatorname{psc}_0$ and $\operatorname{psc}_1$ for
+$f = y^3 - 3y^2 + 4$ and $g = y^2 - 4y + 4$, and use @thm-gcd-degree-psc
+to find $\deg\gcd(f, g)$.
+:::
+
+::: {#exr-ch6-linear}
+Let $f = a_2 y^2 + a_1 y + a_0$ and $g = b_1 y + b_0$ with
+$a_2, b_1 \ne 0$. Show that
+$S_0(f, g) = \operatorname{prem}(f, g) = b_1^2 f(-b_0/b_1)$.
+:::
+
+::: {#exr-ch6-parameter}
+For which $x$ do $y^2 + xy + 1$ and $y^2 + y + x$ have a common factor
+in $y$, and of which degree? Use $\operatorname{psc}_0$ and
+$\operatorname{psc}_1$.
+:::
+
+::: {#exr-ch6-leading}
+Let $f = x y^2 + 1$ and $g = x y + 1$. Show that
+$\operatorname{psc}_0(f, g)$, the only principal subresultant
+coefficient here, vanishes at $x = 0$, so that @thm-psc-specialisation
+would predict a gcd of degree $\min(2, 1) = 1$, although $f_0$ and $g_0$
+are coprime. Which hypothesis of the theorem fails?
+:::
+
+::: {#exr-ch6-distinct-roots}
+Let $f \in \mathbb{C}[y]$ have degree $m \ge 2$, and let $d$ be the
+least $j < m - 1$ with $\operatorname{psc}_j(f, f') \ne 0$, or $m - 1$
+if there is no such $j$. Prove that $f$ has exactly $m - d$ distinct
+complex roots. Check the claim for $f = y^4 - 2y^2 + 1$.
+:::
+
+::: {#exr-ch6-chain}
+Compute the subresultant chain of $f = y^6 + 1$ and $g = y^5 + y^2$.
+Which subresultants are regular and which defective? Check both parts
+of @thm-subresultant-chain for $j = 5$ and $j = 4$.
+:::
+
+::: {#exr-ch6-zero}
+Let $f, g$ be as in @thm-gcd-degree-psc. Prove
+from @lem-subres-combination alone, without @lem-psc-vanish, that if $f$ and
+$g$ have a common factor of degree $d$ then $S_j(f, g) = 0$ for every
+$j < d$, and deduce that $\operatorname{psc}_j(f, g) = 0$ for $j < d$.
 :::

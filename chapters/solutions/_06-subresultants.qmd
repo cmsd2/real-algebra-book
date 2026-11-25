@@ -1,0 +1,201 @@
+## Chapter 6 {#sec-solutions-6}
+
+```{python}
+#| include: false
+from checks.ch05 import degree_in as ch6_degree, res as ch6_res, row_matrix as ch6_rows
+from checks.ch05 import shifted_rows as ch6_shifted
+from checks.ch06 import chain as ch6_chain, chain_relations_hold as ch6_relations
+from checks.ch06 import nominal_coeffs as ch6_R, prem as ch6_prem, psc as ch6_psc
+from checks.ch06 import subres as ch6_subres
+
+ch6_x, ch6_y = sp.symbols("x y")
+```
+
+**@exr-ch6-compute.** Here $m = 3$ and $n = 2$. The resultant
+$\operatorname{psc}_0$ is $0$, because $f(2) = 8 - 12 + 4 = 0$ and $2$
+is a root of $g = (y - 2)^2$. For $j = 1$ the matrix has the row $f$ and
+the rows $y g$, $g$, with columns $y^3, \dots, 1$, and its first three
+columns give
+$$
+\operatorname{psc}_1 = \det\begin{pmatrix} 1 & -3 & 0 \\ 1 & -4 & 4 \\ 0 & 1 & -4 \end{pmatrix}
+= 1 \cdot (16 - 4) + 3 \cdot (-4 - 0) = 0 .
+$$
+Both principal subresultant coefficients vanish, so by part 2
+of @thm-gcd-degree-psc the gcd has degree $\min(3, 2) = 2$; it is $g$
+itself, since $f = (y + 1)(y - 2)^2$.
+
+```{python}
+#| include: false
+ch6_f, ch6_g = ch6_y**3 - 3 * ch6_y**2 + 4, ch6_y**2 - 4 * ch6_y + 4
+check(ch6_f.subs(ch6_y, 2) == 0 and ch6_res(ch6_f, ch6_g, ch6_y) == 0, "psc_0 = 0")
+ch6_M = ch6_rows(ch6_shifted(ch6_f, ch6_g, ch6_y, 1), ch6_y, [3, 2, 1, 0])
+check(ch6_M[:, :3] == sp.Matrix([[1, -3, 0], [1, -4, 4], [0, 1, -4]]), "the 3x3 matrix")
+check(1 * (16 - 4) + 3 * (-4 - 0) == 0 and ch6_psc(ch6_f, ch6_g, ch6_y, 1) == 0, "psc_1 = 0")
+check(ch6_degree(sp.gcd(ch6_f, ch6_g), ch6_y) == 2, "the gcd has degree 2")
+check(sp.factor(ch6_f) == (ch6_y - 2)**2 * (ch6_y + 1) and sp.gcd(ch6_f, ch6_g) == ch6_g, "gcd = g")
+```
+
+**@exr-ch6-linear.** Here $m = 2$, $n = 1$ and
+$S_0 = \operatorname{Res}(f, g)$. Expanding the Sylvester matrix along
+its first row,
+$$
+\det\begin{pmatrix} a_2 & a_1 & a_0 \\ b_1 & b_0 & 0 \\ 0 & b_1 & b_0 \end{pmatrix}
+= a_2 b_0^2 - a_1 b_1 b_0 + a_0 b_1^2 = b_1^2 f(-b_0/b_1).
+$$
+On the other side,
+$\operatorname{prem}(f, g) = \operatorname{rem}(b_1^2 f, g)$, and the
+remainder on division by the linear polynomial $g$, whose root is
+$-b_0/b_1$, is the value at that root, by @eq-signs-factor. So
+$\operatorname{prem}(f, g) = b_1^2 f(-b_0/b_1)$ as well.
+
+```{python}
+#| include: false
+ch6_a0, ch6_a1, ch6_a2, ch6_b0, ch6_b1 = sp.symbols("a0 a1 a2 b0 b1")
+ch6_fl = ch6_a2 * ch6_y**2 + ch6_a1 * ch6_y + ch6_a0
+ch6_gl = ch6_b1 * ch6_y + ch6_b0
+sym_equal(ch6_subres(ch6_fl, ch6_gl, ch6_y, 0), ch6_a2 * ch6_b0**2 - ch6_a1 * ch6_b1 * ch6_b0 + ch6_a0 * ch6_b1**2,
+          "S_0 expanded")
+sym_equal(ch6_subres(ch6_fl, ch6_gl, ch6_y, 0), ch6_b1**2 * ch6_fl.subs(ch6_y, -ch6_b0 / ch6_b1), "S_0 = b1^2 f(-b0/b1)")
+sym_equal(ch6_prem(ch6_fl, ch6_gl, ch6_y), ch6_b1**2 * ch6_fl.subs(ch6_y, -ch6_b0 / ch6_b1), "prem = b1^2 f(-b0/b1)")
+```
+
+**@exr-ch6-parameter.** Both polynomials are monic in $y$,
+so @thm-psc-specialisation applies at every $x$. Computing as
+in @exm-subres-parameter,
+$$
+\operatorname{psc}_0 = (x - 1)^2 (x + 2), \qquad \operatorname{psc}_1 = 1 - x, \qquad
+S_1 = -(x - 1)(y - 1).
+$$
+For $x \notin \{1, -2\}$ the gcd has degree $0$. At $x = -2$,
+$\operatorname{psc}_0 = 0$ and $\operatorname{psc}_1 = 3$, so the gcd
+has degree $1$ and is $S_1/\operatorname{psc}_1 = y - 1$: indeed
+$y^2 - 2y + 1 = (y - 1)^2$ and $y^2 + y - 2 = (y - 1)(y + 2)$. At
+$x = 1$ both vanish and the gcd has degree $2$; the two polynomials are
+both $y^2 + y + 1$.
+
+```{python}
+#| include: false
+ch6_F, ch6_G = ch6_y**2 + ch6_x * ch6_y + 1, ch6_y**2 + ch6_y + ch6_x
+check(sp.factor(ch6_psc(ch6_F, ch6_G, ch6_y, 0)) == (ch6_x - 1)**2 * (ch6_x + 2), "psc_0")
+check(ch6_psc(ch6_F, ch6_G, ch6_y, 1) == 1 - ch6_x, "psc_1")
+sym_equal(ch6_subres(ch6_F, ch6_G, ch6_y, 1), -(ch6_x - 1) * (ch6_y - 1), "S_1")
+check(sp.gcd(ch6_F.subs(ch6_x, -2), ch6_G.subs(ch6_x, -2)) == ch6_y - 1, "gcd y - 1 at x = -2")
+sym_equal(ch6_F.subs(ch6_x, -2), (ch6_y - 1)**2, "F at x = -2")
+sym_equal(ch6_G.subs(ch6_x, -2), (ch6_y - 1) * (ch6_y + 2), "G at x = -2")
+check(ch6_F.subs(ch6_x, 1) == ch6_G.subs(ch6_x, 1) == ch6_y**2 + ch6_y + 1, "equal at x = 1")
+check(all(sp.gcd(ch6_F.subs(ch6_x, a), ch6_G.subs(ch6_x, a)) == 1 for a in (-3, -1, 0, 2, 5)), "coprime elsewhere")
+```
+
+**@exr-ch6-leading.** The matrix $M_0$ is the Sylvester matrix
+$$
+\begin{pmatrix} x & 0 & 1 \\ x & 1 & 0 \\ 0 & x & 1 \end{pmatrix},
+$$
+whose determinant is
+$\operatorname{psc}_0 = x \cdot 1 + 1 \cdot x^2 = x(x + 1)$. Since
+$\min(2, 1) = 1$ there is no other principal subresultant coefficient,
+and $\operatorname{psc}_0$ vanishes at $x = 0$, so the theorem, if it
+applied, would give a gcd of degree $1$. But $f_0 = g_0 = 1$, whose gcd
+is $1$, of degree $0$. The hypothesis that fails is
+$a_m(\mathbf a) \ne 0$ and $b_n(\mathbf a) \ne 0$: both leading
+coefficients equal $x$, so both degrees drop at $x = 0$, the matrices of
+$f_0$ and $g_0$ are not the specialisations of those of $f$ and $g$, and
+the theorem says nothing.
+
+```{python}
+#| include: false
+ch6_Fl, ch6_Gl = ch6_x * ch6_y**2 + 1, ch6_x * ch6_y + 1
+check(ch6_rows(ch6_shifted(ch6_Fl, ch6_Gl, ch6_y, 0), ch6_y, [2, 1, 0])
+      == sp.Matrix([[ch6_x, 0, 1], [ch6_x, 1, 0], [0, ch6_x, 1]]), "the Sylvester matrix")
+check(sp.factor(ch6_psc(ch6_Fl, ch6_Gl, ch6_y, 0)) == ch6_x * (ch6_x + 1), "psc_0 = x(x + 1)")
+check(sp.gcd(ch6_Fl.subs(ch6_x, 0), ch6_Gl.subs(ch6_x, 0)) == 1, "coprime at x = 0")
+check(ch6_Fl.subs(ch6_x, 0) == 1 and ch6_Gl.subs(ch6_x, 0) == 1, "f_0 = g_0 = 1")
+```
+
+**@exr-ch6-distinct-roots.** Write $f = a\prod_{i=1}^{k}(y - r_i)^{e_i}$
+with distinct roots $r_1, \dots, r_k$ and $e_1 + \dots + e_k = m$, and
+let $P = \prod_i (y - r_i)^{e_i - 1}$, a monic polynomial of degree
+$m - k$. We show that $\gcd(f, f') = P$.
+
+By the product rule, $f'$ is a sum of terms
+$a e_i (y - r_i)^{e_i - 1}\prod_{l \ne i}(y - r_l)^{e_l}$, each
+divisible by $P$; so $P$ divides $f$ and $f'$, and hence $\gcd(f, f')$.
+The gcd divides $f$, so by unique
+factorisation (@thm-unique-factorisation) it is $\prod_i (y - r_i)^{c_i}$ with
+$c_i \le e_i$, and $c_i \ge e_i - 1$ since $P$ divides it. Suppose
+$c_i = e_i$ for some $i$. Write $f = (y - r_i)^{e_i} q$ with
+$q(r_i) \ne 0$. Then
+$f' = (y - r_i)^{e_i - 1}\big(e_i q + (y - r_i) q'\big)$, and the
+bracket takes the value $e_i q(r_i) \ne 0$ at $r_i$, so
+$(y - r_i)^{e_i}$ does not divide $f'$, a contradiction. So
+$\gcd(f, f') = P$.
+
+Now $f$ and $f'$ have degrees $m$ and $m - 1 \ge 1$, so
+$\min(m, m - 1) = m - 1$, and parts 1 and 2 of @thm-gcd-degree-psc give
+$d = \deg\gcd(f, f') = m - k$, so $k = m - d$. For
+$f = y^4 - 2y^2 + 1 = (y - 1)^2 (y + 1)^2$ the coefficients
+$\operatorname{psc}_0, \operatorname{psc}_1, \operatorname{psc}_2$ of
+$f$ and $f' = 4y^3 - 4y$ are $0, 0, -16$, so $d = 2$ and $f$ has
+$4 - 2 = 2$ distinct roots, $\pm 1$.
+
+```{python}
+#| include: false
+ch6_q = ch6_y**4 - 2 * ch6_y**2 + 1
+check([ch6_psc(ch6_q, sp.diff(ch6_q, ch6_y), ch6_y, j) for j in range(3)] == [0, 0, -16], "psc list")
+check(sp.factor(ch6_q) == (ch6_y - 1)**2 * (ch6_y + 1)**2, "f = (y - 1)^2 (y + 1)^2")
+check(sp.gcd(ch6_q, sp.diff(ch6_q, ch6_y)) == ch6_y**2 - 1, "gcd(f, f') = y^2 - 1 = P")
+ch6_e = sp.expand((ch6_y - 1)**3 * (ch6_y + 2)**2 * (ch6_y - 3))
+ch6_d = next(j for j in range(5) if ch6_psc(ch6_e, sp.diff(ch6_e, ch6_y), ch6_y, j) != 0)
+check(ch6_d == 3 and 6 - ch6_d == 3, "a degree 6 example with 3 distinct roots")
+```
+
+**@exr-ch6-chain.** The functions of @sec-subres-definitions, or the
+conventions of @sec-subres-chain, give
+$$
+S_6 = y^6 + 1,\ S_5 = y^5 + y^2,\ S_4 = 1 - y^3,\ S_3 = y^3 - 1,\ S_2 = 2y^2,\ S_1 = -4,\ S_0 = 8,
+$$
+with $R_6 = 1$, $R_5 = 1$, $R_4 = 0$, $R_3 = 1$, $R_2 = 2$, $R_1 = 0$
+and $R_0 = 8$. The regular ones are $S_6, S_5, S_3, S_2, S_0$; $S_4$ is
+defective of degree $3$ and $S_1$ of degree $0$.
+
+For $j = 5$, $S_6$ and $S_5$ are regular, and part 1 says
+$1^2 \cdot S_4 = \operatorname{prem}(y^6 + 1, y^5 + y^2) = 1 - y^3$,
+which holds since $y^6 + 1 = y(y^5 + y^2) + (1 - y^3)$.
+
+For $j = 4$, $S_5$ is regular and $S_4$ defective of degree $r = 3$.
+There are no subresultants strictly between $S_4$ and $S_3$, so the
+first claim of part 2 is empty. The second says
+$R_5^{1} S_3 = \operatorname{lc}(S_4)^1 S_4$, that is,
+$y^3 - 1 = -(1 - y^3)$, which holds. The third says
+$(-1)^3 S_2 = \operatorname{prem}(y^5 + y^2, 1 - y^3) = \operatorname{rem}\big(-(y^5 + y^2), 1 - y^3\big)$,
+and since $-(y^5 + y^2) = y^2 (1 - y^3) - 2y^2$ the remainder is
+$-2y^2 = -S_2$.
+
+```{python}
+#| include: false
+ch6_fc, ch6_gc = ch6_y**6 + 1, ch6_y**5 + ch6_y**2
+ch6_S = ch6_chain(ch6_fc, ch6_gc, ch6_y)
+check(ch6_S == {6: ch6_fc, 5: ch6_gc, 4: 1 - ch6_y**3, 3: ch6_y**3 - 1, 2: 2 * ch6_y**2, 1: -4, 0: 8},
+      "the chain")
+check(ch6_R(ch6_S, ch6_y) == {6: 1, 5: 1, 4: 0, 3: 1, 2: 2, 1: 0, 0: 8}, "the principal coefficients")
+check(ch6_prem(ch6_fc, ch6_gc, ch6_y) == 1 - ch6_y**3, "prem(S6, S5)")
+sym_equal(ch6_y * ch6_gc + (1 - ch6_y**3), ch6_fc, "the division")
+check(ch6_prem(ch6_gc, 1 - ch6_y**3, ch6_y) == -2 * ch6_y**2, "prem(S5, S4) = -2y^2")
+sym_equal(ch6_y**2 * (1 - ch6_y**3) - 2 * ch6_y**2, -(ch6_y**5 + ch6_y**2), "the second division")
+check(ch6_relations(ch6_fc, ch6_gc, ch6_y) == 5, "all the relations of the theorem")
+```
+
+**@exr-ch6-zero.** By @lem-subres-combination,
+$S_j(f, g) = u_j f + v_j g$, so a common factor $h$ of $f$ and $g$
+divides $S_j(f, g)$. If $\deg h = d > j$, then $S_j(f, g)$, whose degree
+is at most $j$, is divisible by a polynomial of larger degree, so it is
+zero. Its coefficient of $y^j$, which is $\operatorname{psc}_j(f, g)$,
+is then zero too.
+
+```{python}
+#| include: false
+ch6_h = ch6_y**3 + ch6_y + 1
+ch6_fz, ch6_gz = sp.expand(ch6_h * (ch6_y**2 + 2)), sp.expand(ch6_h * (ch6_y - 4))
+check([ch6_subres(ch6_fz, ch6_gz, ch6_y, j) for j in range(3)] == [0, 0, 0], "S_0 = S_1 = S_2 = 0")
+check([ch6_psc(ch6_fz, ch6_gz, ch6_y, j) for j in range(3)] == [0, 0, 0], "psc_0 = psc_1 = psc_2 = 0")
+check(ch6_psc(ch6_fz, ch6_gz, ch6_y, 3) != 0, "psc_3 is not zero")
+```
