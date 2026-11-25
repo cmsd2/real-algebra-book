@@ -1,0 +1,175 @@
+## Chapter 2 {#sec-solutions-2}
+
+```{python}
+#| include: false
+ch2_x = sp.symbols("x")
+
+
+def ch2_remainders(f, g):
+    rs = [sp.expand(f), sp.expand(g)]
+    while rs[-1] != 0:
+        rs.append(sp.expand(sp.rem(rs[-2], rs[-1], ch2_x)))
+    return rs
+```
+
+**@exr-ch2-divide.** Long division gives the quotient
+$x^3 - x^2 + 1$ and the remainder $-x$:
+$$
+x^5 + 1 = (x^3 - x^2 + 1)(x^2 + x + 1) - x .
+$$
+
+```{python}
+#| include: false
+ch2_q, ch2_r = sp.div(ch2_x**5 + 1, ch2_x**2 + ch2_x + 1, ch2_x)
+check(ch2_q == ch2_x**3 - ch2_x**2 + 1 and ch2_r == -ch2_x, "quotient and remainder")
+check(maxima("divide(x^5 + 1, x^2 + x + 1, x)") == "[x^3-x^2+1,-x]", "Maxima agrees")
+```
+
+**@exr-ch2-gcd.** The remainders are
+$$
+r_2 = \operatorname{rem}(f, g) = 7x^2 - x - 8, \qquad
+r_3 = \operatorname{rem}(g, r_2) = -\tfrac{6}{49}(x + 1), \qquad
+r_4 = 0,
+$$
+with quotients $q_1 = x + 3$ and $q_2 = \tfrac17 x - \tfrac{13}{49}$. So
+$\gcd(f, g) = x + 1$. Following the proof of @thm-bezout-poly,
+$r_3 = g - q_2 r_2 = -q_2 f + (1 + q_1 q_2)\, g$, and multiplying by
+$-\tfrac{49}{6}$,
+$$
+x + 1 = \tfrac16 (7x - 13)\, f - \tfrac16 (7x^2 + 8x + 10)\, g .
+$$
+Indeed $f = (x + 1)(x^3 - 2)$ and $g = (x + 1)(x - 1)(x - 2)$.
+
+```{python}
+#| include: false
+ch2_f = ch2_x**4 + ch2_x**3 - 2 * ch2_x - 2
+ch2_g = ch2_x**3 - 2 * ch2_x**2 - ch2_x + 2
+ch2_rs = ch2_remainders(ch2_f, ch2_g)
+check(ch2_rs[2:] == [7 * ch2_x**2 - ch2_x - 8, sp.expand(-sp.Rational(6, 49) * (ch2_x + 1)), 0], "remainders")
+check(sp.div(ch2_f, ch2_g, ch2_x)[0] == ch2_x + 3, "q1")
+check(sp.div(ch2_g, ch2_rs[2], ch2_x)[0] == ch2_x / 7 - sp.Rational(13, 49), "q2")
+ch2_q1, ch2_q2 = ch2_x + 3, ch2_x / 7 - sp.Rational(13, 49)
+sym_equal(-ch2_q2 * ch2_f + (1 + ch2_q1 * ch2_q2) * ch2_g, ch2_rs[3], "r3 as a combination")
+ch2_u = (7 * ch2_x - 13) / 6
+ch2_v = -(7 * ch2_x**2 + 8 * ch2_x + 10) / 6
+sym_equal(ch2_u * ch2_f + ch2_v * ch2_g, ch2_x + 1, "Bezout identity")
+sym_equal(-sp.Rational(49, 6) * (-ch2_q2), ch2_u, "u from the proof")
+sym_equal(ch2_f, (ch2_x + 1) * (ch2_x**3 - 2), "factorisation of f")
+sym_equal(ch2_g, (ch2_x + 1) * (ch2_x - 1) * (ch2_x - 2), "factorisation of g")
+```
+
+**@exr-ch2-finite-field.** A polynomial of degree $2$ is irreducible
+exactly when it has no root in the field. The values of $x^2 + x + 1$
+at $0, 1$ in $\mathbb{F}_2$ are $1, 1$, and at $0, 1, 2, 3, 4$ in
+$\mathbb{F}_5$ they are $1, 3, 2, 3, 1$; neither list contains $0$, so
+the polynomial is irreducible over both fields. In $\mathbb{F}_3$ the
+value at $1$ is $3 = 0$, and $x^2 + x + 1 = (x - 1)^2$ there. In
+$\mathbb{F}_7$ the values at $2$ and $4$ are $7 = 0$ and $21 = 0$, and
+$x^2 + x + 1 = (x - 2)(x - 4)$.
+
+```{python}
+#| include: false
+check([(t * t + t + 1) % 2 for t in range(2)] == [1, 1], "values on F_2")
+check([(t * t + t + 1) % 5 for t in range(5)] == [1, 3, 2, 3, 1], "values on F_5")
+check((1 + 1 + 1) % 3 == 0 and sp.Poly((ch2_x - 1)**2, ch2_x, modulus=3) == sp.Poly(ch2_x**2 + ch2_x + 1, ch2_x, modulus=3), "F_3")
+check((4 + 2 + 1, 16 + 4 + 1) == (7, 21), "values at 2 and 4")
+check(sp.Poly((ch2_x - 2) * (ch2_x - 4), ch2_x, modulus=7) == sp.Poly(ch2_x**2 + ch2_x + 1, ch2_x, modulus=7), "F_7")
+```
+
+**@exr-ch2-multiplicity.** Let $f = x^5 - 5x + 4$. Then $f(1) = 0$,
+$f'(1) = 5 - 5 = 0$ and $f''(1) = 20 \ne 0$.
+By @thm-repeated-root-derivative, $1$ is a repeated root of $f$ but not a
+repeated root of $f'$, where it is a root. So $1$ is a simple root of
+$f'$, and @lem-poly-multiplicity-derivative says its multiplicity in
+$f$ is $2$. Indeed $f = (x - 1)^2 (x^3 + 2x^2 + 3x + 4)$.
+
+```{python}
+#| include: false
+ch2_h = ch2_x**5 - 5 * ch2_x + 4
+check([sp.diff(ch2_h, ch2_x, k).subs(ch2_x, 1) for k in range(3)] == [0, 0, 20], "f(1), f'(1), f''(1)")
+sym_equal(ch2_h, (ch2_x - 1)**2 * (ch2_x**3 + 2 * ch2_x**2 + 3 * ch2_x + 4), "factorisation")
+check(sp.roots(ch2_h, ch2_x)[1] == 2, "multiplicity 2")
+```
+
+**@exr-ch2-squarefree.** Euclid's algorithm gives
+$\gcd(f, f') = x^3 - x^2 - x + 1$, and dividing,
+$f / \gcd(f, f') = x^2 - 1$. By @thm-squarefree-part, $f$ has the same
+roots as $x^2 - 1$, namely $1$ and $-1$. In fact
+$f = (x - 1)^3 (x + 1)^2$, and $\gcd(f, f') = (x - 1)^2 (x + 1)$.
+
+```{python}
+#| include: false
+ch2_F = ch2_x**5 - ch2_x**4 - 2 * ch2_x**3 + 2 * ch2_x**2 + ch2_x - 1
+ch2_G = sp.gcd(ch2_F, sp.diff(ch2_F, ch2_x))
+check(ch2_G == ch2_x**3 - ch2_x**2 - ch2_x + 1, "gcd(f, f')")
+check(sp.expand(sp.cancel(ch2_F / ch2_G)) == ch2_x**2 - 1, "squarefree part")
+sym_equal(ch2_F, (ch2_x - 1)**3 * (ch2_x + 1)**2, "factorisation")
+sym_equal(ch2_G, (ch2_x - 1)**2 * (ch2_x + 1), "gcd factorised")
+check(maxima("ratsimp(f / gcd(f, diff(f, x)))", setup="f : x^5 - x^4 - 2*x^3 + 2*x^2 + x - 1$") == "x^2-1", "Maxima agrees")
+```
+
+**@exr-ch2-squarefree-iff.** Write $f = c\, p_1^{e_1} \cdots p_k^{e_k}$
+as in @thm-unique-factorisation. By @thm-squarefree-part,
+$\gcd(f, f') = p_1^{e_1 - 1} \cdots p_k^{e_k - 1}$, which equals $1$ if
+and only if every $e_i = 1$. By the remark after @def-squarefree, that
+happens if and only if $f$ is squarefree.
+
+```{python}
+#| include: false
+for ch2_p in (ch2_x**3 - 3 * ch2_x + 2, (ch2_x**2 + 1) * (ch2_x - 2), (ch2_x - 1)**3 * (ch2_x + 4)**2):
+    ch2_p = sp.expand(ch2_p)
+    ch2_sqf = all(e == 1 for _, e in sp.factor_list(ch2_p)[1])
+    check(ch2_sqf == (sp.gcd(ch2_p, sp.diff(ch2_p, ch2_x)) == 1), "squarefree iff gcd(f, f') = 1 on samples")
+```
+
+**@exr-ch2-x4-plus-1.** The complex roots of $x^4 + 1$ are the fourth
+roots of $-1$, namely $e^{\pm i\pi/4} = \tfrac{1}{\sqrt 2}(1 \pm i)$ and
+$e^{\pm 3i\pi/4} = \tfrac{1}{\sqrt 2}(-1 \pm i)$. Pairing conjugates as in
+the proof of @thm-real-factorisation,
+$$
+x^4 + 1 = \big(x^2 - \sqrt2\, x + 1\big)\big(x^2 + \sqrt2\, x + 1\big),
+$$
+and both quadratics have discriminant $2 - 4 = -2 < 0$, so they are
+irreducible over $\mathbb{R}$.
+
+```{python}
+#| include: false
+sym_equal((ch2_x**2 - sp.sqrt(2) * ch2_x + 1) * (ch2_x**2 + sp.sqrt(2) * ch2_x + 1), ch2_x**4 + 1, "factorisation of x^4 + 1")
+check(sp.discriminant(ch2_x**2 - sp.sqrt(2) * ch2_x + 1, ch2_x) == -2, "discriminant -2")
+check(sp.simplify(sp.expand_complex(sp.exp(sp.I * sp.pi / 4) - (1 + sp.I) / sp.sqrt(2))) == 0, "e^(i pi/4)")
+check(all(sp.simplify(z**4 + 1) == 0 for z in [(s1 + s2 * sp.I) / sp.sqrt(2) for s1 in (1, -1) for s2 in (1, -1)]), "the four roots")
+```
+
+**@exr-ch2-parity.** By @cor-fta-linear, the complex roots of $f$
+counted with multiplicity number $n$. By @lem-poly-conjugate-roots the
+nonreal roots pair off, $z$ with $\bar z \ne z$, and paired roots have
+equal multiplicities, so the nonreal roots contribute an even number to
+this count. The real roots therefore contribute a number with the same
+parity as $n$. (For a real root $r$ the multiplicity is the same
+whether we divide in $\mathbb{R}[x]$ or in $\mathbb{C}[x]$, because the
+quotient of a real polynomial by $(x - r)^m$ in $\mathbb{C}[x]$ is real
+by the uniqueness in @thm-division.)
+
+```{python}
+#| include: false
+for ch2_p in (ch2_x**5 - ch2_x - 1, (ch2_x - 1)**2 * (ch2_x**2 + 1), ch2_x**4 + 4, ch2_x**3 - 2 * ch2_x):
+    ch2_n = sp.degree(ch2_p, ch2_x)
+    check((len(sp.real_roots(ch2_p)) - ch2_n) % 2 == 0, "real roots with multiplicity have the parity of the degree")
+check(len(sp.real_roots((ch2_x - 1)**2 * (ch2_x**2 + 1))) == 2, "real_roots counts multiplicity")
+```
+
+**@exr-ch2-bounds.** Here $|a_i / a_3|$ takes the values
+$\tfrac32, 6, \tfrac12$. Cauchy's bound is $1 + 6 = 7$, so every root
+satisfies $|r| < 7$. The bound of @cor-signs-root-bound uses the sum
+$M = \tfrac32 + 6 + \tfrac12 = 8$, giving $|r| \le 8$. Cauchy's bound is
+better here. The real roots are about $-1.86$, $0.08$ and $3.28$.
+
+```{python}
+#| include: false
+ch2_c = 2 * ch2_x**3 - 3 * ch2_x**2 - 12 * ch2_x + 1
+ch2_cs = [abs(sp.Rational(c, 2)) for c in sp.Poly(ch2_c, ch2_x).all_coeffs()[1:]]
+check(ch2_cs == [sp.Rational(3, 2), 6, sp.Rational(1, 2)], "ratios")
+check(1 + max(ch2_cs) == 7 and sum(ch2_cs) == 8, "bounds 7 and 8")
+ch2_rr = sorted(float(r) for r in sp.real_roots(ch2_c))
+check(all(abs(a - b) < 0.005 for a, b in zip(ch2_rr, [-1.86, 0.08, 3.28])), "roots about -1.86, 0.08, 3.28")
+```

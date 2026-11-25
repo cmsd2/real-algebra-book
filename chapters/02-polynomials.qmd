@@ -1,14 +1,1000 @@
 # Polynomials over a field {#sec-polynomials}
 
-::: {.callout-note}
-## Not yet written
+The decision procedure of @sec-signs reduced questions about signs to
+the real roots of polynomials, and found those roots with `solve`. The algorithms of the
+next two chapters count and trap real roots without solving anything.
+They work only with the coefficients: they divide one polynomial by
+another, take remainders, compute greatest common divisors and
+differentiate. This chapter develops that algebra.
 
-This chapter will cover:
+The reader knows the integer versions of the main tools, from division
+with remainder to Euclid's algorithm and Bézout's identity. Polynomials obey
+the same rules, provided the coefficients can be divided by any nonzero
+number. So we work over a *field*, a number system with that property,
+and prove each result once for every field. The chapter ends with the
+facts about roots that the rest of the book uses: how a repeated root
+shows up in the derivative, how to remove repeated factors without
+factorising, how real polynomials factor, and how large a root can be.
 
-- the fields Q, R and C; the division theorem for polynomials
-- Euclid's algorithm, greatest common divisors and Bezout's identity
-- roots, factors and multiplicity; repeated roots and the derivative
-- unique factorisation and the squarefree part
-- the fundamental theorem of algebra; real factorisation into linear and quadratic factors
-- bounds on the size of roots
+```{python}
+#| include: false
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.show import maxima_show
+
+x = sp.symbols("x")
+
+
+def remainders(f, g):
+    """The remainder sequence f, g, rem(f, g), ... ending in 0."""
+    rs = [sp.expand(f), sp.expand(g)]
+    while rs[-1] != 0:
+        rs.append(sp.expand(sp.rem(rs[-2], rs[-1], x)))
+    return rs
+
+
+def monic(p):
+    return sp.expand(p / sp.LC(p, x))
+
+
+EUCLID_CODE = r"""euclid(f, g) := block([r],
+  while g # 0 do (
+    r : remainder(f, g, x),
+    f : g,
+    g : r),
+  expand(f / coeff(expand(f), x, hipow(expand(f), x))))$
+remainders(f, g) := block([rs : [f, g]],
+  while last(rs) # 0 do
+    rs : endcons(remainder(rs[length(rs) - 1], last(rs), x), rs),
+  rs)$"""
+```
+
+## Fields and polynomials {#sec-poly-fields}
+
+Long division of $x^3 + 2x + 1$ by $2x^2 + 1$ starts with the term
+$x^3 / (2x^2) = \tfrac12 x$ of the quotient, and ends with
+$$
+x^3 + 2x + 1 = \tfrac12 x \,(2x^2 + 1) + \big(\tfrac32 x + 1\big).
+$$
+The quotient has the coefficient $\tfrac12$ although every coefficient we
+started with was an integer. Among polynomials with integer
+coefficients there is no quotient $q$ and remainder $r$ of degree less
+than $2$ with $x^3 + 2x + 1 = q\,(2x^2 + 1) + r$: comparing the
+coefficients of $x^3$ would need $2 \operatorname{lc}(q) = 1$. Division
+needs coefficients that can themselves be divided. Maxima's `divide`
+returns the quotient and the remainder as a list.
+
+```{python}
+#| echo: false
+maxima_show("", "divide(x^3 + 2*x + 1, 2*x^2 + 1, x)")
+```
+
+```{python}
+#| include: false
+q0, r0 = sp.div(x**3 + 2 * x + 1, 2 * x**2 + 1, x)
+check(q0 == x / 2 and sp.expand(r0 - (sp.Rational(3, 2) * x + 1)) == 0, "quotient x/2, remainder 3x/2 + 1")
+check(maxima("divide(x^3 + 2*x + 1, 2*x^2 + 1, x)") == "[x/2,(3*x+2)/2]", "Maxima's divide")
+```
+
+::: {#def-field}
+## Field
+
+A *field* is a set $K$ with two operations, addition and
+multiplication, and two distinct elements $0$ and $1$, such that for all
+$a, b, c \in K$:
+
+- $a + b = b + a$, $(a + b) + c = a + (b + c)$, $a + 0 = a$, and there
+  is an element $-a$ with $a + (-a) = 0$;
+- $ab = ba$, $(ab)c = a(bc)$, $1a = a$, and if $a \ne 0$ there is an
+  element $a^{-1}$ with $a a^{-1} = 1$;
+- $a(b + c) = ab + ac$.
+:::
+
+The rational numbers $\mathbb{Q}$, the real numbers $\mathbb{R}$ and the
+complex numbers $\mathbb{C}$ are fields. The integers $\mathbb{Z}$ are
+not, because $2$ has no inverse in $\mathbb{Z}$. In a field the product
+of two nonzero elements is nonzero: if $ab = 0$ and $a \ne 0$, then
+$b = a^{-1}ab = 0$.
+
+The reader has met another family of fields through congruences. Let
+$p$ be a prime and let $\mathbb{F}_p = \{0, 1, \dots, p - 1\}$, with
+addition and multiplication taken modulo $p$. All the rules except the
+existence of inverses carry over from $\mathbb{Z}$. For inverses, let
+$a \in \mathbb{F}_p$ be nonzero. Then $p$ does not divide $a$, so
+$\gcd(a, p) = 1$, and Bézout's identity for integers gives $u, v$ with
+$ua + vp = 1$. Reducing modulo $p$, $ua \equiv 1$, so $u$ modulo $p$ is
+the inverse of $a$. In $\mathbb{F}_5$, for example, $2 \cdot 3 = 6 \equiv 1$,
+so $2^{-1} = 3$. When $p$ is not prime the construction fails: modulo
+$6$, $2 \cdot 3 \equiv 0$, a product of nonzero elements that is zero.
+
+```{python}
+#| include: false
+check((2 * 3) % 5 == 1, "2 * 3 = 1 in F_5")
+check(all(any((a * b) % 5 == 1 for b in range(1, 5)) for a in range(1, 5)), "every nonzero element of F_5 has an inverse")
+check((2 * 3) % 6 == 0, "2 * 3 = 0 modulo 6")
+check(sp.gcdex(2, 5) == (-2, 1, 1) and (-2) % 5 == 3, "Bezout gives the inverse 3 of 2 modulo 5")
+```
+
+In $\mathbb{F}_p$, adding $1$ to itself $p$ times gives $0$. In
+$\mathbb{Q}$, $\mathbb{R}$ and $\mathbb{C}$ this never happens. A field
+has *characteristic zero* if $1 + 1 + \dots + 1 \ne 0$ for every
+positive number of terms; $\mathbb{F}_p$ has *characteristic $p$*. Two
+results of this chapter hold only in characteristic zero, and the
+examples show what goes wrong in $\mathbb{F}_p$. For a positive
+integer $m$ and $a \in K$ we write $ma$ for $a + \dots + a$ with $m$
+terms. In characteristic zero $ma \ne 0$ whenever $a \ne 0$, because
+$ma = (m \cdot 1)\, a$ is a product of nonzero elements.
+
+Polynomials over $K$ are defined as the real polynomials
+of @def-polynomial-function were, with coefficients in $K$.
+
+::: {#def-poly-over-field}
+## Polynomials over a field
+
+A *polynomial* over a field $K$ in the variable $x$ is an expression
+$f = a_n x^n + \dots + a_1 x + a_0$ with coefficients $a_i \in K$. Two
+polynomials are equal when their coefficients agree. They form the set
+$K[x]$, with the usual addition and multiplication. If $f \ne 0$ and
+$a_n \ne 0$, then $n$ is the *degree* $\deg f$ and $a_n$ the *leading
+coefficient* $\operatorname{lc}(f)$; the zero polynomial has no
+degree. A polynomial is *monic* if its leading coefficient is $1$, and
+*constant* if it is $0$ or has degree $0$. Each $f \in K[x]$ defines a
+function $K \to K$, $t \mapsto f(t)$, and $r \in K$ is a *root* of $f$
+if $f(r) = 0$.
+:::
+
+Equality means equal coefficients, not equal values. Over
+$\mathbb{F}_2$, the polynomial $x^2 + x$ is not zero, but it takes the
+value $0$ at both elements $0$ and $1$ of the field. Over an infinite
+field such as $\mathbb{Q}$ or $\mathbb{R}$ the two notions agree,
+because a nonzero polynomial has only finitely many
+roots (@cor-poly-factor below).
+
+```{python}
+#| include: false
+check([(t * t + t) % 2 for t in (0, 1)] == [0, 0], "x^2 + x vanishes on F_2")
+```
+
+::: {#lem-poly-degree-product}
+Let $f, g \in K[x]$ be nonzero. Then $fg \ne 0$,
+$\deg(fg) = \deg f + \deg g$ and
+$\operatorname{lc}(fg) = \operatorname{lc}(f)\operatorname{lc}(g)$.
+:::
+
+::: {.proof}
+Let $f$ have degree $n$ and leading coefficient $a$, and $g$ degree
+$m$ and leading coefficient $b$. Every term of $fg$ has degree at most
+$n + m$, and the only product of terms of degree $n + m$ is
+$a x^n \cdot b x^m$. So the coefficient of $x^{n+m}$ in $fg$ is $ab$,
+which is nonzero because $a$ and $b$ are.
+:::
+
+In particular $fg = fh$ with $f \ne 0$ implies $g = h$, since
+$f(g - h) = 0$. We use this cancellation rule without comment.
+
+## Division with remainder {#sec-poly-division}
+
+The division theorem for integers says that for integers $a$ and
+$b \ne 0$ there are unique integers $q$ and $r$ with $a = qb + r$ and
+$0 \le r < |b|$; for example $17 = 3 \cdot 5 + 2$. For polynomials the
+degree measures size, and the remainder must be smaller than the
+divisor in degree.
+
+::: {#thm-division}
+## Division with remainder
+
+Let $K$ be a field and $f, g \in K[x]$ with $g \ne 0$. There are unique
+polynomials $q, r \in K[x]$ such that
+$$
+f = qg + r, \qquad r = 0 \text{ or } \deg r < \deg g.
+$$
+:::
+
+::: {.proof}
+*Existence.* We use induction on the degree of $f$. If $f = 0$ or
+$\deg f < \deg g$, take $q = 0$ and $r = f$. Otherwise let
+$n = \deg f \ge m = \deg g$, and let
+$$
+f_1 = f - \frac{\operatorname{lc}(f)}{\operatorname{lc}(g)}\, x^{n-m} g .
+$$
+Here we divide by $\operatorname{lc}(g) \ne 0$, which needs a field. The
+subtracted polynomial has degree $n$ and the same leading coefficient
+as $f$, so $f_1 = 0$ or $\deg f_1 < n$. By induction
+$f_1 = q_1 g + r$ with $r = 0$ or $\deg r < m$, and then
+$f = \big(q_1 + \tfrac{\operatorname{lc}(f)}{\operatorname{lc}(g)} x^{n-m}\big) g + r$.
+
+*Uniqueness.* Suppose $f = qg + r = q'g + r'$, with each of $r, r'$
+either zero or of degree less than $m$. Then $(q - q')\,g = r' - r$. The
+right side is zero or has degree less than $m$. If $q \ne q'$, the left
+side has degree $\deg(q - q') + m \ge m$ by @lem-poly-degree-product, a
+contradiction. So $q = q'$, and then $r = r'$.
+:::
+
+The proof is long division: each step removes the leading term of what
+remains. We write $\operatorname{quo}(f, g) = q$ and
+$\operatorname{rem}(f, g) = r$. The opening example of the chapter is
+the case $f = x^3 + 2x + 1$, $g = 2x^2 + 1$ in $\mathbb{Q}[x]$, with
+$\operatorname{quo}(f, g) = \tfrac12 x$ and
+$\operatorname{rem}(f, g) = \tfrac32 x + 1$.
+
+Division by $x - r$ leaves a constant remainder $c$, and evaluating
+$f = q\,(x - r) + c$ at $r$ shows $c = f(r)$. This is the factor theorem
+of @sec-signs-polynomials, now over any field.
+
+::: {#cor-poly-factor}
+## Factor theorem
+
+Let $f \in K[x]$ and $r \in K$. Then $f = (x - r)\,q + f(r)$ for some
+$q \in K[x]$, so $r$ is a root of $f$ if and only if $x - r$ divides
+$f$. A nonzero $f$ of degree $n$ has at most $n$ roots in $K$.
+:::
+
+::: {.proof}
+The first two statements were proved above. The proof
+of @lem-signs-root-count uses only the factor theorem and the fact
+that a product of nonzero numbers is nonzero, so it applies word for
+word over $K$.
+:::
+
+## Greatest common divisors {#sec-poly-gcd}
+
+For $f, g \in K[x]$ we say $g$ *divides* $f$, written $g \mid f$, if
+$f = gh$ for some $h \in K[x]$. Every nonzero constant $c$ divides
+every polynomial, since $f = c \cdot (c^{-1} f)$. So divisors come in
+families $g, 2g, -g, \dots$ that differ by a constant factor, and each
+family has exactly one monic member when $g \ne 0$. The integers have
+the same ambiguity in sign, and the convention there is to take the
+positive gcd; here we take the monic one.
+
+::: {#def-gcd-poly}
+## Greatest common divisor
+
+Let $f, g \in K[x]$. A *greatest common divisor* of $f$ and $g$ is a
+polynomial $d \in K[x]$ such that
+
+- $d \mid f$ and $d \mid g$;
+- every $e \in K[x]$ with $e \mid f$ and $e \mid g$ divides $d$;
+- $d$ is monic, or $d = 0$ when $f = g = 0$.
+
+We write it $\gcd(f, g)$, and call $f$ and $g$ *coprime* if
+$\gcd(f, g) = 1$.
+:::
+
+There is at most one such $d$: if $d$ and $d'$ both qualify, each
+divides the other, so $d' = cd$ for a polynomial $c$ that must be a
+nonzero constant by @lem-poly-degree-product (or $d = d' = 0$), and
+$c = 1$ because both are monic. The definition does not say that a
+greatest common divisor exists. Euclid's algorithm constructs one,
+exactly as for integers, from the following observation.
+
+::: {#lem-poly-gcd-rem}
+Let $f, g \in K[x]$ with $g \ne 0$, and let $r = \operatorname{rem}(f, g)$.
+Then $f$ and $g$ have the same common divisors as $g$ and $r$.
+For $f \ne 0$, $\gcd(f, 0) = f / \operatorname{lc}(f)$.
+:::
+
+::: {.proof}
+Write $f = qg + r$. If $e$ divides $f$ and $g$ then it divides
+$r = f - qg$, and if $e$ divides $g$ and $r$ then it divides
+$f = qg + r$. For the second statement, the common divisors of $f$ and
+$0$ are the divisors of $f$, and $f / \operatorname{lc}(f)$ is a monic
+divisor of $f$ that every divisor of $f$ divides.
+:::
+
+::: {#thm-euclid-poly}
+## Euclid's algorithm
+
+Let $f, g \in K[x]$ with $g \ne 0$. Put $r_0 = f$, $r_1 = g$ and, while
+$r_i \ne 0$, $r_{i+1} = \operatorname{rem}(r_{i-1}, r_i)$. The sequence
+reaches $0$ after at most $\deg g + 1$ divisions. If $r_k$ is its last
+nonzero term, then $\gcd(f, g)$ exists and equals
+$r_k / \operatorname{lc}(r_k)$.
+:::
+
+::: {.proof}
+For $i \ge 1$, each $r_{i+1}$ is zero or has degree less than
+$\deg r_i$, so the degrees $\deg r_1 > \deg r_2 > \cdots$ fall by at
+least one at each step and a zero arrives after at most $\deg g + 1$
+steps. By @lem-poly-gcd-rem, each pair $(r_{i-1}, r_i)$ has the same
+common divisors as the next pair $(r_i, r_{i+1})$, so $(f, g)$ has the
+same common divisors as $(r_k, 0)$, which are the divisors of $r_k$.
+The monic polynomial $r_k / \operatorname{lc}(r_k)$ divides $r_k$ and is
+divisible by every divisor of $r_k$, so it satisfies @def-gcd-poly for
+$f$ and $g$.
+:::
+
+With $\gcd(0, 0) = 0$ and $\gcd(f, 0) = f / \operatorname{lc}(f)$, every
+pair of polynomials has a greatest common divisor.
+
+::: {#exm-poly-euclid}
+Take $f = x^4 - 1$ and $g = x^3 + 2x^2 + 2x + 1$ in $\mathbb{Q}[x]$. The
+function `remainders` below lists $r_0, r_1, \dots$, and `euclid` returns
+the last nonzero remainder divided by its leading coefficient.
+
+```{python}
+#| echo: false
+maxima_show(EUCLID_CODE, "remainders(x^4 - 1, x^3 + 2*x^2 + 2*x + 1)")
+```
+
+The remainders are $r_2 = 2x^2 + 3x + 1$ and
+$r_3 = \tfrac34 x + \tfrac34$, and $r_4 = 0$. So
+$\gcd(f, g) = x + 1$. As a check, $f = (x + 1)(x - 1)(x^2 + 1)$ and
+$g = (x + 1)(x^2 + x + 1)$, and the other factors have no common
+divisor of positive degree.
+:::
+
+```{python}
+#| include: false
+fe, ge = x**4 - 1, x**3 + 2 * x**2 + 2 * x + 1
+rse = remainders(fe, ge)
+check(rse[2:] == [2 * x**2 + 3 * x + 1, sp.Rational(3, 4) * x + sp.Rational(3, 4), 0], "remainder sequence")
+check(monic(rse[3]) == x + 1 and sp.gcd(fe, ge) == x + 1, "gcd is x + 1")
+sym_equal(fe, (x + 1) * (x - 1) * (x**2 + 1), "factorisation of f")
+sym_equal(ge, (x + 1) * (x**2 + x + 1), "factorisation of g")
+check(sp.gcd((x - 1) * (x**2 + 1), x**2 + x + 1) == 1, "cofactors coprime")
+check(maxima("euclid(x^4 - 1, x^3 + 2*x^2 + 2*x + 1)", setup=EUCLID_CODE) == "x+1", "Maxima's euclid")
+check(maxima("remainders(x^4 - 1, x^3 + 2*x^2 + 2*x + 1)", setup=EUCLID_CODE)
+      == "[x^4-1,x^3+2*x^2+2*x+1,2*x^2+3*x+1,(3*x+3)/4,0]", "Maxima's remainders")
+```
+
+Both inputs had integer coefficients and so does the gcd, but the
+remainder $\tfrac34 x + \tfrac34$ does not. For larger inputs the
+numerators and denominators of the intermediate remainders grow
+quickly; @sec-subresultants shows how to compute the same sequence up
+to constant factors while keeping the coefficients integers of
+controlled size.
+
+The integer Bézout identity writes $\gcd(a, b)$ as $ua + vb$, and its
+proof keeps track of each remainder as such a combination. The same
+bookkeeping works for polynomials.
+
+::: {#thm-bezout-poly}
+## Bézout's identity
+
+Let $f, g \in K[x]$. There are $u, v \in K[x]$ with
+$$
+\gcd(f, g) = uf + vg.
+$$
+:::
+
+::: {.proof}
+If $g = 0$, take $v = 0$, and $u = 0$ when $f = 0$ or
+$u = 1/\operatorname{lc}(f)$ otherwise. If $g \ne 0$, run Euclid's
+algorithm and write $r_{i+1} = r_{i-1} - q_i r_i$ with
+$q_i = \operatorname{quo}(r_{i-1}, r_i)$. We show by induction that
+each $r_i = u_i f + v_i g$ for some $u_i, v_i \in K[x]$. For $i = 0, 1$
+take $(u_0, v_0) = (1, 0)$ and $(u_1, v_1) = (0, 1)$. If the claim holds
+for $r_{i-1}$ and $r_i$, then
+$$
+r_{i+1} = (u_{i-1} - q_i u_i)\, f + (v_{i-1} - q_i v_i)\, g .
+$$
+In particular $r_k = u_k f + v_k g$, and dividing by
+$\operatorname{lc}(r_k)$ gives the identity by @thm-euclid-poly.
+:::
+
+::: {#exm-poly-bezout}
+For the polynomials of @exm-poly-euclid, the first two quotients are
+$q_1 = x - 2$ and $q_2 = \tfrac12 x + \tfrac14$, so
+$$
+\begin{aligned}
+r_2 &= f - (x - 2)\, g, \\
+r_3 &= g - q_2 r_2
+     = -\big(\tfrac12 x + \tfrac14\big) f
+       + \big(1 + (\tfrac12 x + \tfrac14)(x - 2)\big)\, g .
+\end{aligned}
+$$
+Multiplying by $\tfrac43$ to make $r_3$ monic,
+$$
+x + 1 = -\tfrac13 (2x + 1)\, f + \tfrac13 (2x^2 - 3x + 2)\, g .
+$$
+Maxima's `gcdex` returns $u$, $v$ and a gcd that need not be monic. Here
+it returns our $u$ and $v$ multiplied by $\tfrac34$, with the gcd
+$\tfrac34(x + 1)$.
+
+```{python}
+#| echo: false
+maxima_show("", "gcdex(x^4 - 1, x^3 + 2*x^2 + 2*x + 1, x)")
+```
+
+The pair $(u, v)$ is not unique: replacing $u$ by $u + g/(x + 1)$ and
+$v$ by $v - f/(x + 1)$ gives another.
+:::
+
+```{python}
+#| include: false
+q1b, _ = sp.div(fe, ge, x)
+q2b, _ = sp.div(ge, rse[2], x)
+check(q1b == x - 2 and q2b == x / 2 + sp.Rational(1, 4), "the quotients q1 and q2")
+sym_equal(fe - (x - 2) * ge, rse[2], "r2 as a combination")
+sym_equal(-(x / 2 + sp.Rational(1, 4)) * fe + (1 + (x / 2 + sp.Rational(1, 4)) * (x - 2)) * ge, rse[3], "r3 as a combination")
+ub = -sp.Rational(1, 3) * (2 * x + 1)
+vb = sp.Rational(1, 3) * (2 * x**2 - 3 * x + 2)
+sym_equal(ub * fe + vb * ge, x + 1, "Bezout identity for the example")
+check(maxima("gcdex(x^4 - 1, x^3 + 2*x^2 + 2*x + 1, x)") == "[-((2*x+1)/4),(2*x^2-3*x+2)/4,(3*x+3)/4]", "Maxima's gcdex")
+sym_equal(-(2 * x + 1) / 4, sp.Rational(3, 4) * ub, "Maxima's u is 3/4 of ours")
+sym_equal((2 * x**2 - 3 * x + 2) / 4, sp.Rational(3, 4) * vb, "Maxima's v is 3/4 of ours")
+sym_equal((ub + sp.cancel(ge / (x + 1))) * fe + (vb - sp.cancel(fe / (x + 1))) * ge, x + 1, "another Bezout pair")
+```
+
+Two consequences of Bézout's identity are used repeatedly.
+
+::: {#lem-poly-coprime-divides}
+Let $f, g, h \in K[x]$ with $\gcd(f, g) = 1$. If $f \mid gh$, then
+$f \mid h$.
+:::
+
+::: {.proof}
+Write $1 = uf + vg$. Then $h = ufh + vgh$, and $f$ divides both terms.
+:::
+
+::: {#lem-poly-common-roots}
+Let $f, g \in K[x]$ and $r \in K$. Then $\gcd(f, g)(r) = 0$ if and
+only if $f(r) = 0$ and $g(r) = 0$.
+:::
+
+::: {.proof}
+If $\gcd(f, g)(r) = 0$, then $f(r) = g(r) = 0$ because $\gcd(f, g)$
+divides $f$ and $g$. Conversely, if $f(r) = g(r) = 0$, then
+$\gcd(f, g)(r) = u(r) f(r) + v(r) g(r) = 0$ by @thm-bezout-poly.
+:::
+
+So the common roots of two polynomials are the roots of one polynomial,
+found by Euclid's algorithm without finding any root.
+
+## Multiplicity and the derivative {#sec-poly-multiplicity}
+
+The polynomial $x^3 - 3x + 2 = (x - 1)^2 (x + 2)$ has the roots $1$ and
+$-2$, but $1$ occurs twice. Repeated roots cause trouble for the
+algorithms of later chapters: at a root of even multiplicity a
+polynomial touches zero without changing sign. We first measure how
+often a root occurs.
+
+::: {#def-multiplicity}
+## Multiplicity
+
+Let $f \in K[x]$ be nonzero and $r \in K$. The *multiplicity* of $r$ as
+a root of $f$ is the largest integer $m \ge 0$ such that $(x - r)^m$
+divides $f$. The root is *simple* if $m = 1$ and *repeated* if
+$m \ge 2$.
+:::
+
+The largest $m$ exists because $(x - r)^m \mid f$ forces
+$m \le \deg f$. The multiplicity is positive exactly when $r$ is a root,
+by @cor-poly-factor. If $r$ has multiplicity $m$, then
+$f = (x - r)^m q$ with $q(r) \ne 0$: otherwise $x - r$ divides $q$ and
+$(x - r)^{m+1}$ divides $f$. Conversely, if $f = (x - r)^m q$ with
+$q(r) \ne 0$, the multiplicity is exactly $m$: if
+$(x - r)^{m+1} \mid f$, cancelling $(x - r)^m$ shows $(x - r) \mid q$.
+
+To detect multiplicity we use the derivative. Over $\mathbb{R}$ it is
+the derivative of calculus; over a general field there are no limits,
+so we take the familiar formula as the definition.
+
+::: {#def-poly-derivative}
+## Formal derivative
+
+The *derivative* of $f = a_n x^n + \dots + a_1 x + a_0 \in K[x]$ is
+$$
+f' = n a_n x^{n-1} + (n - 1) a_{n-1} x^{n-2} + \dots + 2 a_2 x + a_1 .
+$$
+:::
+
+The rules of calculus hold: $(f + g)' = f' + g'$, $(cf)' = cf'$ for
+$c \in K$, and the product rule $(fg)' = f'g + fg'$. The first two are
+immediate from the definition. Both sides of the product rule are
+additive in $f$ and in $g$ separately, so it is enough to check it for
+$f = x^i$ and $g = x^j$, where both sides equal $(i + j) x^{i + j - 1}$.
+By induction on $m$ the product rule gives
+$\big((x - r)^m\big)' = m (x - r)^{m-1}$ for $m \ge 1$.
+
+::: {#thm-repeated-root-derivative}
+## Repeated roots and the derivative
+
+Let $K$ be a field, $f \in K[x]$ nonzero and $r \in K$. Then $r$ is a
+repeated root of $f$ if and only if $f(r) = 0$ and $f'(r) = 0$. So the
+repeated roots of $f$ in $K$ are exactly the roots in $K$ of
+$\gcd(f, f')$.
+:::
+
+::: {.proof}
+If $r$ has multiplicity $m \ge 2$, write $f = (x - r)^m q$. Then
+$$
+f' = m (x - r)^{m-1} q + (x - r)^m q',
+$$
+and both terms vanish at $r$ since $m - 1 \ge 1$. Conversely, suppose
+$f(r) = f'(r) = 0$. By @cor-poly-factor, $f = (x - r) h$, so
+$f' = h + (x - r) h'$ and $h(r) = f'(r) = 0$. Then $x - r$ divides $h$,
+and $(x - r)^2$ divides $f$. The last sentence follows
+from @lem-poly-common-roots.
+:::
+
+::: {#exm-poly-repeated}
+For $f = x^3 - 3x + 2$, $f' = 3x^2 - 3$ and $\gcd(f, f') = x - 1$, so
+$1$ is the only repeated root, found without factorising $f$.
+:::
+
+```{python}
+#| include: false
+fr = x**3 - 3 * x + 2
+sym_equal(fr, (x - 1)**2 * (x + 2), "factorisation of x^3 - 3x + 2")
+check(sp.diff(fr, x) == 3 * x**2 - 3, "derivative")
+check(sp.gcd(fr, sp.diff(fr, x)) == x - 1, "gcd(f, f') = x - 1")
+check(sp.roots(fr, x) == {1: 2, -2: 1}, "multiplicities 2 and 1")
+```
+
+In characteristic zero the derivative lowers the multiplicity of a root
+by exactly one.
+
+::: {#lem-poly-multiplicity-derivative}
+Let $K$ be a field of characteristic zero, $f \in K[x]$ of degree at
+least $1$, and $r \in K$ a root of $f$ of multiplicity $m \ge 1$. Then
+$r$ is a root of $f'$ of multiplicity exactly $m - 1$.
+:::
+
+::: {.proof}
+Write $f = (x - r)^m q$ with $q(r) \ne 0$. Then
+$$
+f' = (x - r)^{m-1} \big(m q + (x - r) q'\big),
+$$
+and the second factor takes the value $m\, q(r)$ at $r$. This is nonzero
+in characteristic zero, so the multiplicity of $r$ in $f'$ is $m - 1$
+by the remark after @def-multiplicity.
+:::
+
+The lemma fails in characteristic $p$. In $\mathbb{F}_3[x]$,
+$(x - 1)^3 = x^3 - 3x^2 + 3x - 1 = x^3 - 1$, so $1$ is a root of
+multiplicity $3$ of $f = x^3 - 1$. But $f' = 3x^2 = 0$, and the zero
+polynomial has no multiplicities at all.
+
+```{python}
+#| include: false
+F3 = sp.Poly((x - 1)**3, x, modulus=3)
+check(F3 == sp.Poly(x**3 - 1, x, modulus=3), "(x - 1)^3 = x^3 - 1 over F_3")
+check(sp.Poly(x**3 - 1, x, modulus=3).diff(x).is_zero, "the derivative of x^3 - 1 is 0 over F_3")
+```
+
+## Unique factorisation and the squarefree part {#sec-poly-factorisation}
+
+Every integer greater than $1$ is a product of primes in essentially one
+way. Polynomials over a field have the same property, with irreducible
+polynomials in the role of primes.
+
+::: {#def-irreducible}
+## Irreducible polynomial
+
+A polynomial $p \in K[x]$ of degree at least $1$ is *irreducible over
+$K$* if it is not the product of two polynomials in $K[x]$ of degree at
+least $1$.
+:::
+
+Polynomials of degree $1$ are irreducible. A polynomial of degree $2$
+or $3$ that factors has a factor of degree $1$, hence a root, so it is
+irreducible over $K$ exactly when it has no root in $K$. Irreducibility
+depends on the field:
+
+- $x^2 - 2$ is irreducible over $\mathbb{Q}$, because $\sqrt 2$ is
+  irrational, but equals $(x - \sqrt 2)(x + \sqrt 2)$ over $\mathbb{R}$;
+- $x^2 + 1$ is irreducible over $\mathbb{R}$ but equals
+  $(x - i)(x + i)$ over $\mathbb{C}$;
+- $x^2 + 1$ takes the values $1, 2, 2$ at $0, 1, 2$ in $\mathbb{F}_3$,
+  so it is irreducible over $\mathbb{F}_3$; over $\mathbb{F}_5$ it has
+  the root $2$, and $x^2 + 1 = (x - 2)(x + 2)$.
+
+```{python}
+#| include: false
+check(sp.factor_list(x**2 - 2) == (1, [(x**2 - 2, 1)]), "x^2 - 2 irreducible over Q")
+check([(t * t + 1) % 3 for t in range(3)] == [1, 2, 2], "values of x^2 + 1 on F_3")
+check((2 * 2 + 1) % 5 == 0, "2 is a root of x^2 + 1 in F_5")
+check(sp.Poly((x - 2) * (x + 2), x, modulus=5) == sp.Poly(x**2 + 1, x, modulus=5), "x^2 + 1 = (x - 2)(x + 2) over F_5")
+```
+
+An irreducible polynomial behaves like a prime number.
+
+::: {#lem-poly-prime}
+Let $p \in K[x]$ be irreducible and $g, h \in K[x]$. If $p \mid gh$,
+then $p \mid g$ or $p \mid h$. More generally, if $p$ divides a product
+$g_1 \cdots g_s$, it divides one of the factors.
+:::
+
+::: {.proof}
+Let $d = \gcd(p, g)$. It divides $p$, so $p = de$ for some $e$. Since $p$
+is irreducible, $d$ or $e$ is constant. If $e$ is a constant $c$, then
+$p = cd$ divides $g$, because $d$ does. If $d$ is constant, it is
+$1$ because it is monic, and @lem-poly-coprime-divides gives $p \mid h$.
+The general statement follows by induction on $s$.
+:::
+
+::: {#thm-unique-factorisation}
+## Unique factorisation
+
+Let $K$ be a field and $f \in K[x]$ nonzero. Then
+$$
+f = c\, p_1^{e_1} p_2^{e_2} \cdots p_k^{e_k},
+$$
+where $c = \operatorname{lc}(f)$, $k \ge 0$, the $p_i$ are distinct
+monic irreducible polynomials and each $e_i \ge 1$. Apart from the
+order of the factors, this expression is unique.
+:::
+
+::: {.proof}
+*Existence.* We use induction on $\deg f$. If $f$ is constant, take
+$k = 0$. Otherwise, if $f / \operatorname{lc}(f)$ is irreducible we are
+done. If not, $f = gh$ with $g$ and $h$ of smaller positive degree.
+Both factor by the induction hypothesis, and multiplying the two
+factorisations and collecting equal irreducible factors gives one for
+$f$, with $\operatorname{lc}(f) = \operatorname{lc}(g)\operatorname{lc}(h)$
+by @lem-poly-degree-product.
+
+*Uniqueness.* Write the irreducible factors with repetition, so that
+$f = c\, q_1 q_2 \cdots q_s = c'\, q'_1 q'_2 \cdots q'_t$ with all
+$q_i, q'_j$ monic irreducible. Comparing leading coefficients,
+$c = c'$. We use induction on $s$. If $s = 0$ then $f$ is constant and
+$t = 0$. If $s \ge 1$, $q_1$ divides $q'_1 \cdots q'_t$, so
+by @lem-poly-prime it divides some $q'_j$. As $q'_j$ is irreducible,
+$q'_j = a\, q_1$ for a constant $a$, and $a = 1$ because both are
+monic. Cancelling $q_1 = q'_j$ from both sides leaves two factorisations
+of $f / (c\, q_1)$ with $s - 1$ irreducible factors on the left, which
+agree up to order by induction.
+:::
+
+Repeated irreducible factors are the polynomial version of repeated
+roots, and the algorithms of @sec-counting-roots work best without
+them.
+
+::: {#def-squarefree}
+## Squarefree
+
+A nonzero polynomial $f \in K[x]$ is *squarefree* if there is no
+$g \in K[x]$ of degree at least $1$ with $g^2 \mid f$.
+:::
+
+By @thm-unique-factorisation, $f$ is squarefree exactly when every
+exponent $e_i$ in its factorisation is $1$. If some $e_i \ge 2$ then
+$p_i^2 \mid f$. Conversely, if $g^2 \mid f$ with $\deg g \ge 1$, let
+$q$ be a monic irreducible factor of $g$; then $q^2 \mid f$, and by the
+uniqueness of factorisation $q$ is one of the $p_i$, with $e_i \ge 2$.
+
+Factorising a polynomial takes much more work than computing a gcd. The
+next theorem removes every repeated factor without finding any of them,
+using only Euclid's algorithm and one division.
+
+::: {#thm-squarefree-part}
+## Squarefree part
+
+Let $K$ be a field of characteristic zero and $f \in K[x]$ of degree at
+least $1$, with factorisation
+$f = c\, p_1^{e_1} \cdots p_k^{e_k}$ as in @thm-unique-factorisation.
+Then
+$$
+\gcd(f, f') = p_1^{e_1 - 1} \cdots p_k^{e_k - 1}, \qquad
+\frac{f}{\gcd(f, f')} = c\, p_1 p_2 \cdots p_k .
+$$
+The polynomial $f / \gcd(f, f')$, the *squarefree part* of $f$, is
+squarefree. It has the same roots in $K$ as $f$, and each of them is a
+simple root of $f / \gcd(f, f')$.
+:::
+
+::: {.proof}
+Let $D = p_1^{e_1 - 1} \cdots p_k^{e_k - 1}$. By the product rule,
+$$
+f' = c \sum_{i=1}^{k} e_i\, p_i^{e_i - 1} p_i' \prod_{j \ne i} p_j^{e_j}
+   = c\, D\, S, \qquad
+S = \sum_{i=1}^{k} e_i\, p_i' \prod_{j \ne i} p_j .
+$$
+We claim no $p_i$ divides $S$. Every term of $S$ except the $i$th
+contains the factor $p_i$. The $i$th term is
+$e_i\, p_i' \prod_{j \ne i} p_j$. Here $p_i' \ne 0$ has degree
+$\deg p_i - 1$, because the leading coefficient of $p_i'$ is
+$(\deg p_i) \cdot 1 \ne 0$ in characteristic zero, so $p_i$ does not
+divide $e_i p_i'$; and $p_i$ divides no $p_j$ with $j \ne i$, since
+they are distinct monic irreducibles. By @lem-poly-prime, $p_i$ does not
+divide the $i$th term, and so it does not divide $S$.
+
+Every monic divisor of $f$ has the form $p_1^{d_1} \cdots p_k^{d_k}$
+with $0 \le d_i \le e_i$, by @thm-unique-factorisation applied to the
+divisor and its cofactor. Such a divisor divides $f' = cDS$ exactly
+when $d_i \le e_i - 1$ for every $i$: if some $d_i = e_i$, then
+$p_i^{e_i}$ divides $c D S$, and cancelling $p_i^{e_i - 1}$ shows
+$p_i \mid S$, which is false. So the common divisors of $f$ and $f'$
+are exactly the divisors of $D$, and $\gcd(f, f') = D$. Dividing,
+$f / D = c\, p_1 \cdots p_k$, which is squarefree by the remark
+after @def-squarefree.
+
+Finally, $r \in K$ is a root of $f$ if and only if the irreducible
+polynomial $x - r$ divides $f$, that is, if $x - r$ is one of the
+$p_i$. The same holds for $f / D$, in which $x - r$ appears to the
+first power, so $r$ is a simple root of $f/D$.
+:::
+
+::: {#exm-poly-squarefree}
+Let $f = x^4 - 2x^3 + 2x - 1$. Maxima computes $\gcd(f, f')$ and the
+squarefree part.
+
+```{python}
+#| echo: false
+maxima_show("f : x^4 - 2*x^3 + 2*x - 1$",
+            "[gcd(f, diff(f, x)), ratsimp(f / gcd(f, diff(f, x)))]")
+```
+
+So $\gcd(f, f') = (x - 1)^2$ and the squarefree part is $x^2 - 1$. The
+theorem predicts this from $f = (x - 1)^3 (x + 1)$: the exponent $3$
+drops to $2$ in the gcd and to $1$ in the quotient. The roots of $f$
+are $1$ and $-1$, and both are simple roots of $x^2 - 1$.
+:::
+
+```{python}
+#| include: false
+fs = x**4 - 2 * x**3 + 2 * x - 1
+sym_equal(fs, (x - 1)**3 * (x + 1), "factorisation")
+check(sp.gcd(fs, sp.diff(fs, x)) == x**2 - 2 * x + 1, "gcd(f, f') = (x - 1)^2")
+check(sp.expand(sp.cancel(fs / sp.gcd(fs, sp.diff(fs, x)))) == x**2 - 1, "squarefree part x^2 - 1")
+check(maxima("[gcd(f, diff(f, x)), ratsimp(f / gcd(f, diff(f, x)))]", setup="f : x^4 - 2*x^3 + 2*x - 1$")
+      == "[x^2-2*x+1,x^2-1]", "Maxima's gcd and squarefree part")
+```
+
+Characteristic zero is needed. In $\mathbb{F}_3[x]$, the polynomial
+$f = x^3 - 1 = (x - 1)^3$ has $f' = 0$, so $\gcd(f, f') = f$ and
+$f / \gcd(f, f') = 1$, which has lost the root $1$.
+
+## The fundamental theorem of algebra {#sec-poly-fta}
+
+Over $\mathbb{R}$, the polynomial $x^2 + 1$ has no roots. Over
+$\mathbb{C}$ every nonconstant polynomial has one. The book quotes this
+theorem without proof.
+
+::: {#thm-fta}
+## Fundamental theorem of algebra
+
+Every polynomial of degree $n \ge 1$ with complex coefficients has a
+root in $\mathbb{C}$.
+:::
+
+A proof is in @zorich2015analysis1 [Section 5.5.5, Theorem 2]. It shows
+that $|f(z)|$ attains a smallest value on $\mathbb{C}$ and that a point
+where $f(z) \ne 0$ cannot give the smallest value; it needs facts about
+continuous functions on closed discs that this book does not develop.
+
+::: {#cor-fta-linear}
+Let $f \in \mathbb{C}[x]$ have degree $n \ge 1$. Then
+$$
+f = \operatorname{lc}(f)\, (x - z_1)(x - z_2) \cdots (x - z_n)
+$$
+for some $z_1, \dots, z_n \in \mathbb{C}$, not necessarily distinct.
+Each root of $f$ appears in the list as many times as its multiplicity,
+so the multiplicities of the distinct roots add up to $n$.
+:::
+
+::: {.proof}
+By induction on $n$. For $n = 1$, $f = a_1 x + a_0 = a_1 (x - z_1)$
+with $z_1 = -a_0/a_1$. For $n \ge 2$, @thm-fta gives a root $z_n$,
+and @cor-poly-factor gives $f = (x - z_n) g$ with $\deg g = n - 1$ and
+$\operatorname{lc}(g) = \operatorname{lc}(f)$; apply the induction
+hypothesis to $g$. If $z$ appears $m$ times in the list, then
+$f = (x - z)^m q$ where $q$ is the product of the other factors, and
+$q(z) \ne 0$, so $z$ has multiplicity $m$ by the remark
+after @def-multiplicity.
+:::
+
+A real polynomial may have nonreal roots, but they come in pairs. For a
+complex number $z$, $\bar z$ denotes its complex conjugate.
+
+::: {#lem-poly-conjugate-roots}
+Let $f$ be a nonzero real polynomial and $z \in \mathbb{C}$. Then
+$f(\bar z) = \overline{f(z)}$, and $\bar z$ is a root of $f$ of the same
+multiplicity as $z$.
+:::
+
+::: {.proof}
+Conjugation respects sums and products and fixes the real coefficients
+of $f$, so $\overline{f(z)} = f(\bar z)$. If $z$ has multiplicity $m$,
+then $f = (x - z)^m q$ with $q \in \mathbb{C}[x]$ and $q(z) \ne 0$.
+Conjugating every coefficient of this identity gives
+$f = (x - \bar z)^m \bar q$, where $\bar q$ has the conjugate
+coefficients of $q$ and $\bar q(\bar z) = \overline{q(z)} \ne 0$. By the
+remark after @def-multiplicity, $\bar z$ has multiplicity $m$.
+:::
+
+::: {#thm-real-factorisation}
+## Real factorisation
+
+Every nonzero real polynomial $f$ is a product
+$$
+f = \operatorname{lc}(f) \prod_{i} (x - r_i)^{m_i} \prod_{j} \big(x^2 + b_j x + c_j\big)^{n_j}
+$$
+where the $r_i$ are distinct real numbers and the quadratic factors are
+distinct, with real coefficients and $b_j^2 - 4c_j < 0$ (either product
+may be empty). In
+particular, the irreducible real polynomials are those of degree $1$
+and those of degree $2$ with negative discriminant.
+:::
+
+::: {.proof}
+We use induction on $\deg f$; constants need no factors. Let
+$\deg f \ge 1$. By @thm-fta, $f$ has a complex root $z$. If $z$ is
+real, $f = (x - z) g$ with $g$ real by @cor-poly-factor, and we factor
+$g$ by induction.
+
+If $z$ is not real, then $\bar z \ne z$ is also a root,
+by @lem-poly-conjugate-roots. Let
+$$
+h = (x - z)(x - \bar z) = x^2 - 2\operatorname{Re}(z)\, x + |z|^2 ,
+$$
+a real polynomial with discriminant
+$4\operatorname{Re}(z)^2 - 4|z|^2 = -4\operatorname{Im}(z)^2 < 0$.
+Divide in $\mathbb{R}[x]$: $f = qh + r$ with $q, r$ real and $r = 0$ or
+$\deg r < 2$. In $\mathbb{C}[x]$, $f$ is divisible by $x - z$ and by
+$x - \bar z$, and these are coprime, so $f = q'h$ for some
+$q' \in \mathbb{C}[x]$ by @lem-poly-coprime-divides. Both $f = qh + r$
+and $f = q'h + 0$ are divisions of $f$ by $h$ in $\mathbb{C}[x]$, and
+the uniqueness in @thm-division gives $r = 0$. So $f = qh$ with $q$
+real of smaller degree, and we factor $q$ by induction. Collecting equal
+factors gives the stated form.
+
+A real quadratic with negative discriminant has no real root, by
+completing the square, so it is irreducible over $\mathbb{R}$.
+Conversely, if $p$ is irreducible over $\mathbb{R}$, its factorisation
+above has a single factor, so $p$ is a constant times $x - r$ or a
+constant times a quadratic with negative discriminant.
+:::
+
+::: {#exm-poly-real-factor}
+The polynomial $x^4 + 4$ has no real roots, and its complex roots are
+$\pm 1 \pm i$. Pairing conjugates,
+$(x - 1 - i)(x - 1 + i) = x^2 - 2x + 2$ and
+$(x + 1 - i)(x + 1 + i) = x^2 + 2x + 2$, so
+$x^4 + 4 = (x^2 - 2x + 2)(x^2 + 2x + 2)$, a product of two quadratics
+with discriminant $-4$.
+
+```{python}
+#| echo: false
+maxima_show("", "factor(x^4 + 4)")
+```
+:::
+
+```{python}
+#| include: false
+f4 = x**4 + 4
+check(set(sp.roots(f4, x)) == {1 + sp.I, 1 - sp.I, -1 + sp.I, -1 - sp.I}, "roots of x^4 + 4")
+sym_equal((x - 1 - sp.I) * (x - 1 + sp.I), x**2 - 2 * x + 2, "first pair")
+sym_equal((x + 1 - sp.I) * (x + 1 + sp.I), x**2 + 2 * x + 2, "second pair")
+sym_equal(f4, (x**2 - 2 * x + 2) * (x**2 + 2 * x + 2), "x^4 + 4 factors")
+check(sp.discriminant(x**2 - 2 * x + 2, x) == -4 and sp.discriminant(x**2 + 2 * x + 2, x) == -4, "discriminants")
+check(maxima("factor(x^4 + 4)") == "(x^2-2*x+2)*(x^2+2*x+2)", "Maxima's factor")
+```
+
+## Bounds on the roots {#sec-poly-root-bounds}
+
+Algorithms that search for real roots need an interval known to contain
+all of them. @cor-signs-root-bound gave one: every real root $r$ of
+$a_n x^n + \dots + a_0$ satisfies $|r| \le \max(1, M)$, where $M$ is the
+sum of the numbers $|a_i / a_n|$ for $i < n$. Replacing the sum by the
+largest term gives a second bound, which also covers complex roots.
+
+::: {#thm-cauchy-bound}
+## Cauchy's bound
+
+Let $f = a_n x^n + \dots + a_1 x + a_0$ be a complex polynomial of
+degree $n \ge 1$, and let
+$$
+A = \max_{0 \le i < n} \left| \frac{a_i}{a_n} \right| .
+$$
+Then every complex root $z$ of $f$ satisfies $|z| < 1 + A$.
+:::
+
+::: {.proof}
+If $|z| < 1$ there is nothing to prove, because $1 \le 1 + A$. If
+$|z| = 1$ and $A > 0$, then $|z| < 1 + A$. If $|z| = 1$ and $A = 0$,
+then $f = a_n x^n$, whose only root is $0$, so this case cannot occur.
+
+Suppose $|z| > 1$. From $f(z) = 0$,
+$z^n = -\sum_{i<n} (a_i/a_n)\, z^i$, and by the triangle inequality and
+the sum of a geometric progression,
+$$
+|z|^n \le A \big(|z|^{n-1} + \dots + |z| + 1\big)
+       = A\, \frac{|z|^n - 1}{|z| - 1}
+       < A\, \frac{|z|^n}{|z| - 1} ,
+$$
+where the last step needs $A > 0$, which holds because $z \ne 0$ is a
+root. Dividing by $|z|^n > 0$ gives $|z| - 1 < A$.
+:::
+
+For $f = x^5 - x - 1$, $A = 1$, so every complex root has $|z| < 2$.
+For a polynomial with integer coefficients, $|a_n| \ge 1$, so every
+root satisfies $|z| < 1 + \max_{i<n} |a_i|$.
+
+Neither bound is always the smaller. For
+$x^5 - x^4 - x^3 - x^2 - x - 1$, Cauchy's bound is $2$ and the bound
+of @cor-signs-root-bound is $5$; the real root is about $1.9659$. For
+$x^3 - 10$, Cauchy's bound is $11$ and the other bound is $10$; the
+real root is $\sqrt[3]{10} \approx 2.1544$. An algorithm can compute both
+and use the smaller.
+
+```{python}
+#| include: false
+def cauchy(p):
+    cs = sp.Poly(p, x).all_coeffs()
+    return 1 + max(abs(sp.Rational(c) / cs[0]) for c in cs[1:])
+
+
+def sum_bound(p):
+    cs = sp.Poly(p, x).all_coeffs()
+    return max(1, sum(abs(sp.Rational(c) / cs[0]) for c in cs[1:]))
+
+
+fq = x**5 - x - 1
+check(cauchy(fq) == 2, "Cauchy bound 2 for the quintic")
+check(all(abs(complex(r)) < 2 for r in sp.Poly(fq, x).all_roots()), "all complex roots of the quintic inside |z| < 2")
+f6 = x**5 - x**4 - x**3 - x**2 - x - 1
+check(cauchy(f6) == 2 and sum_bound(f6) == 5, "bounds 2 and 5")
+r6 = [float(r) for r in sp.real_roots(f6)]
+check(len(r6) == 1 and abs(r6[0] - 1.9659) < 5e-5, "real root about 1.9659")
+check(all(abs(complex(r)) < 2 for r in sp.Poly(f6, x).all_roots()), "all roots within Cauchy's bound")
+f7 = x**3 - 10
+check(cauchy(f7) == 11 and sum_bound(f7) == 10, "bounds 11 and 10")
+check(abs(10 ** (1 / 3) - 2.1544) < 5e-5, "cube root of 10")
+```
+
+## Notes and further reading {#sec-poly-notes}
+
+The algebra of this chapter is standard. @basu2006algorithms [ch. 1]
+develops it with algorithms in mind, including the signed remainder
+sequences that the next chapter uses. @mishra1993algorithmic
+[Section 8.3] proves @thm-cauchy-bound together with lower bounds for
+the nonzero roots. @zorich2015analysis1 [Section 5.5.5]
+proves @thm-fta with the tools of analysis.
+
+The file `lean/RealAlgebraBook/Ch02.lean` checks several results of
+this chapter in Lean against
+Mathlib: @thm-division, @thm-bezout-poly with Mathlib's monic
+gcd, @thm-repeated-root-derivative, @lem-poly-multiplicity-derivative, the description of irreducible real
+polynomials in @thm-real-factorisation, and @thm-cauchy-bound for
+complex polynomials.
+
+## Exercises {#sec-poly-exercises}
+
+::: {#exr-ch2-divide}
+Find the quotient and remainder when $x^5 + 1$ is divided by
+$x^2 + x + 1$ in $\mathbb{Q}[x]$.
+:::
+
+::: {#exr-ch2-gcd}
+Use Euclid's algorithm to find $\gcd(f, g)$ for
+$f = x^4 + x^3 - 2x - 2$ and $g = x^3 - 2x^2 - x + 2$, and find $u$ and
+$v$ with $\gcd(f, g) = uf + vg$.
+:::
+
+::: {#exr-ch2-finite-field}
+Show that $x^2 + x + 1$ is irreducible over $\mathbb{F}_2$ and over
+$\mathbb{F}_5$, but not over $\mathbb{F}_3$ or $\mathbb{F}_7$.
+:::
+
+::: {#exr-ch2-multiplicity}
+Find the multiplicity of $1$ as a root of $x^5 - 5x + 4$, using
+derivatives.
+:::
+
+::: {#exr-ch2-squarefree}
+Find the squarefree part of $f = x^5 - x^4 - 2x^3 + 2x^2 + x - 1$, and
+use it to list the distinct roots of $f$.
+:::
+
+::: {#exr-ch2-squarefree-iff}
+Let $K$ be a field of characteristic zero and $f \in K[x]$ of degree at
+least $1$. Prove that $f$ is squarefree if and only if
+$\gcd(f, f') = 1$.
+:::
+
+::: {#exr-ch2-x4-plus-1}
+Factor $x^4 + 1$ into irreducible real polynomials.
+:::
+
+::: {#exr-ch2-parity}
+Let $f$ be a real polynomial of degree $n \ge 1$. Prove that the number
+of real roots of $f$, counted with multiplicity, has the same parity as
+$n$.
+:::
+
+::: {#exr-ch2-bounds}
+Compare Cauchy's bound with the bound of @cor-signs-root-bound for
+$f = 2x^3 - 3x^2 - 12x + 1$, the polynomial of @exm-signs-cubic.
 :::

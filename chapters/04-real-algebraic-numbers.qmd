@@ -1,13 +1,737 @@
 # Real algebraic numbers {#sec-algebraic-numbers}
 
-::: {.callout-note}
-## Not yet written
+The sample points of @sec-signs-deciding include the roots of the
+input polynomials. Some are rational, but most are numbers such as
+$\sqrt 2$ or the real root of $x^5 - x - 1$, which have no finite
+decimal expansion and, in the second case, no formula in radicals. A
+decision procedure must still compute with them exactly: evaluate the
+sign of another polynomial at them, and compare them with each other.
+In the plane (@sec-cad-plane) these numbers become the coordinates of
+sample points, and a single wrong sign there gives a wrong answer.
 
-This chapter will cover:
+This chapter represents such a number by a polynomial with rational
+coefficients together with an interval with rational ends that contains
+exactly one of its roots. @sec-counting-roots supplies the tools: Sturm
+counts decide equality and order, and the Sturm–Tarski theorem gives
+signs. A second representation uses the signs of the derivatives at the
+root and needs no interval at all. The last section bounds how close
+two distinct roots can be, which tells us how far bisection must go.
 
-- algebraic numbers and minimal polynomials
-- isolating intervals; comparing two real algebraic numbers
-- the sign of a polynomial at a real algebraic number
-- Thom's lemma and Thom encodings
-- root separation bounds
+```{python}
+#| include: false
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.show import maxima_show
+from checks.ch03 import (REFINE_CODE, SIGN_CODE, STURM_CODE, distinct_real_roots,
+                         maxima_show_after, sign_at, sturm, sturm_count, sturm_tarski,
+                         v_at, x)
+
+SAME_CODE = r"""same_number(f, uv, g, uv2) := block(
+  [h : gcd(f, g), a : max(uv[1], uv2[1]),
+   b : min(uv[2], uv2[2]), s],
+  if is(a >= b) then false
+  else (s : sturm_seq(h, diff(h, x)),
+        is(v_at(s, a) - v_at(s, b) > 0)))$"""
+
+
+def halve(f, u, v):
+    """One bisection step for a simple root of f in (u, v)."""
+    m = (u + v) / 2
+    if f.subs(x, m) == 0:
+        return m, m
+    return (u, m) if f.subs(x, u) * f.subs(x, m) < 0 else (m, v)
+
+
+def thom(f, r):
+    """Signs of f', f'', ..., f^(n) at the exact real number r."""
+    n = sp.degree(f, x)
+    return [sign_at(sp.diff(f, x, k), r) for k in range(1, n + 1)]
+```
+
+## Algebraic numbers and minimal polynomials {#sec-alg-minimal}
+
+The number $\sqrt 2$ is a root of $x^2 - 2$, and $x^2 - 2$ determines it
+up to a choice between two roots. A number that is a root of some
+polynomial with rational coefficients can be stored through that
+polynomial.
+
+::: {#def-algebraic-number}
+## Algebraic number
+
+A complex number $\alpha$ is *algebraic* if $f(\alpha) = 0$ for some
+nonzero $f \in \mathbb{Q}[x]$. A *real algebraic number* is a real
+number that is algebraic.
+:::
+
+Multiplying $f$ by a common denominator of its coefficients, we may
+take its coefficients to be integers. Examples:
+
+- every rational number $p/q$ is algebraic, a root of $qx - p$;
+- $\sqrt 2$ and $\sqrt[3]{2}$ are roots of $x^2 - 2$ and $x^3 - 2$;
+- the golden ratio $\tfrac12(1 + \sqrt 5)$ is a root of $x^2 - x - 1$;
+- the real root of $x^5 - x - 1$ is a real algebraic number;
+- $\sqrt 2 + \sqrt 3$ is a root of $x^4 - 10x^2 + 1$: squaring
+  $x - \sqrt2 = \sqrt3$ gives $x^2 - 2\sqrt2\, x - 1 = 0$, and squaring
+  $x^2 - 1 = 2\sqrt2\, x$ gives $x^4 - 10x^2 + 1 = 0$.
+
+```{python}
+#| include: false
+check(sp.expand(((1 + sp.sqrt(5)) / 2)**2 - (1 + sp.sqrt(5)) / 2 - 1) == 0, "golden ratio")
+a23 = sp.sqrt(2) + sp.sqrt(3)
+check(sp.expand(a23**4 - 10 * a23**2 + 1) == 0, "sqrt 2 + sqrt 3 is a root of x^4 - 10x^2 + 1")
+sym_equal(sp.expand((x**2 - 1)**2 - 8 * x**2), x**4 - 10 * x**2 + 1, "the second squaring")
+check(sp.expand((x - sp.sqrt(2))**2 - 3) == x**2 - 2 * sp.sqrt(2) * x - 1, "the first squaring")
+```
+
+A polynomial of degree $2$ or $3$ with rational coefficients is
+irreducible over $\mathbb{Q}$ exactly when it has no rational
+root (@sec-poly-factorisation). The rational roots can be found from the
+coefficients.
+
+::: {#lem-rational-root}
+## Rational roots
+
+Let $f = a_n x^n + \dots + a_0$ have integer coefficients, $a_n \ne 0$,
+and let $p/q$ be a root of $f$ with $p, q$ coprime integers and $q > 0$.
+Then $p$ divides $a_0$ and $q$ divides $a_n$.
+:::
+
+::: {.proof}
+Multiplying $f(p/q) = 0$ by $q^n$,
+$$
+a_n p^n + a_{n-1} p^{n-1} q + \dots + a_1 p q^{n-1} + a_0 q^n = 0 .
+$$
+Every term except the first is divisible by $q$, so $q$ divides
+$a_n p^n$. As $q$ and $p$ are coprime, so are $q$ and $p^n$, and $q$
+divides $a_n$ by the integer version of @lem-poly-coprime-divides.
+Similarly every term except the last is divisible by $p$, so $p$
+divides $a_0 q^n$ and hence $a_0$.
+:::
+
+For example, a rational root of $x^3 - 2$ would be one of $\pm 1, \pm 2$,
+where the polynomial takes the values $-1, -3, 6, -10$. So $x^3 - 2$ has
+no rational root and is irreducible over $\mathbb{Q}$.
+
+```{python}
+#| include: false
+check([t**3 - 2 for t in (1, -1, 2, -2)] == [-1, -3, 6, -10], "values of x^3 - 2 at the candidates")
+check(sp.factor_list(x**3 - 2) == (1, [(x**3 - 2, 1)]), "x^3 - 2 irreducible over Q")
+```
+
+An algebraic number is a root of many polynomials: if $f(\alpha) = 0$
+then $(fg)(\alpha) = 0$ for every $g$. One of them is smallest.
+
+::: {#def-minimal-polynomial}
+## Minimal polynomial
+
+Let $\alpha$ be algebraic. The *minimal polynomial* of $\alpha$ is a
+monic polynomial $m \in \mathbb{Q}[x]$ of least degree with
+$m(\alpha) = 0$. Its degree is the *degree* of $\alpha$.
+:::
+
+::: {#thm-alg-minpoly}
+Let $\alpha$ be algebraic, and let $m$ be a minimal polynomial of
+$\alpha$. Then:
+
+1. for $f \in \mathbb{Q}[x]$, $f(\alpha) = 0$ if and only if $m$
+   divides $f$;
+2. $m$ is irreducible over $\mathbb{Q}$, and it is the only monic
+   irreducible polynomial in $\mathbb{Q}[x]$ with root $\alpha$; in
+   particular $m$ is unique;
+3. $m$ is squarefree, and $\alpha$ is a simple root of $m$.
+:::
+
+::: {.proof}
+1. If $m \mid f$ then $f(\alpha) = 0$. Conversely, divide:
+   $f = qm + r$ with $r = 0$ or $\deg r < \deg m$. Then
+   $r(\alpha) = f(\alpha) - q(\alpha) m(\alpha) = 0$. If $r \ne 0$, then
+   $r / \operatorname{lc}(r)$ is monic of smaller degree than $m$ with
+   root $\alpha$, which is impossible. So $r = 0$.
+2. If $m = gh$ with $g, h \in \mathbb{Q}[x]$ of degree at least $1$,
+   then $g(\alpha) h(\alpha) = 0$, so $\alpha$ is a root of $g$ or of
+   $h$, a polynomial of smaller degree than $m$; dividing by its leading
+   coefficient contradicts the choice of $m$. If $p$ is monic and
+   irreducible with $p(\alpha) = 0$, then $m \mid p$ by item 1, so
+   $p = cm$ with $c$ constant because $p$ is irreducible, and $c = 1$
+   because both are monic.
+3. $\gcd(m, m')$ divides $m$, so by irreducibility it is $1$ or
+   $m$. It is not $m$, because $m$ does not divide the nonzero
+   polynomial $m'$ of smaller degree ($m' \ne 0$ in characteristic
+   zero). So $\gcd(m, m') = 1$, and $m$ is squarefree
+   by @thm-squarefree-part. Euclid's algorithm for $m$ and $m'$ uses
+   only arithmetic on their rational coefficients, so it produces the
+   same $\gcd(m, m') = 1$ whether we regard them as polynomials over
+   $\mathbb{Q}$ or over $\mathbb{C}$. By @thm-repeated-root-derivative
+   over $\mathbb{C}$, a repeated root of $m$ would be a root of
+   $\gcd(m, m') = 1$, so $\alpha$ is a simple root.
+:::
+
+The observation in item 3 applies to any two rational polynomials: their
+gcd is the same over $\mathbb{Q}$, $\mathbb{R}$ and $\mathbb{C}$. We use
+it below without comment.
+
+The minimal polynomials of $\sqrt 2$ and $\sqrt[3]2$ are $x^2 - 2$ and
+$x^3 - 2$, which are monic, irreducible over $\mathbb{Q}$ and have these
+roots. The polynomial $x^4 - 10x^2 + 1$ is irreducible over
+$\mathbb{Q}$ (@exr-ch4-quartic-minpoly), so it is the minimal polynomial of
+$\sqrt 2 + \sqrt 3$, which has degree $4$. Maxima's `factor`, which
+factorises over the integers, returns both $x^5 - x - 1$ and
+$x^4 - 10x^2 + 1$ unchanged.
+
+```{python}
+#| include: false
+check(maxima("factor(x^5 - x - 1)") == "x^5-x-1" and maxima("factor(x^4 - 10*x^2 + 1)") == "x^4-10*x^2+1",
+      "Maxima's factor leaves both unchanged")
+check(sp.minimal_polynomial(sp.sqrt(2) + sp.sqrt(3), x) == x**4 - 10 * x**2 + 1, "minimal polynomial of sqrt 2 + sqrt 3")
+check(sp.minimal_polynomial(sp.cbrt(2), x) == x**3 - 2, "minimal polynomial of the cube root of 2")
+```
+
+Sums and products of algebraic numbers are algebraic, so the real
+algebraic numbers form a field [@mishra1993algorithmic, Lemma 8.5.2 and
+Corollary 8.5.3]. The proof produces a polynomial for $\alpha + \beta$
+from polynomials $f$ and $g$ for $\alpha$ and $\beta$: it is the
+resultant $\operatorname{Res}_y\big(f(x - y), g(y)\big)$
+of @def-resultant, which @sec-resultants defines. For $\sqrt 2 + \sqrt 3$
+this resultant is $x^4 - 10x^2 + 1$ again.
+
+```{python}
+#| include: false
+y = sp.symbols("y")
+check(sp.expand(sp.resultant((x - y)**2 - 2, y**2 - 3, y)) == x**4 - 10 * x**2 + 1, "resultant gives x^4 - 10x^2 + 1")
+```
+
+Finding a minimal polynomial means factorising over $\mathbb{Q}$, which
+costs far more than the rest of the work in this chapter. The methods
+below need only a squarefree polynomial with $\alpha$ as a root, and the
+squarefree part of any rational polynomial with root
+$\alpha$ (@thm-squarefree-part) will do.
+
+## Isolating intervals {#sec-alg-isolating}
+
+The polynomial $x^2 - 2$ has two real roots, and the interval $(1, 2)$
+contains only the positive one. The pair $\big(x^2 - 2, (1, 2)\big)$
+therefore names $\sqrt 2$ exactly, using only rational numbers.
+
+::: {#def-isolating-interval}
+## Isolating interval
+
+An *isolating interval representation* of a real algebraic number
+$\alpha$ is a pair $\big(f, (u, v)\big)$ where $f \in \mathbb{Q}[x]$ is
+nonzero and squarefree, $u < v$ are rational numbers that are not roots
+of $f$, and $\alpha$ is the only root of $f$ in the interval $(u, v)$.
+The interval $(u, v)$ is an *isolating interval* for $\alpha$.
+:::
+
+Whether a given pair qualifies can be checked exactly: $f$ is
+squarefree if $\gcd(f, f') = 1$ (@exr-ch2-squarefree-iff), and
+$(u, v)$ contains exactly one root if $V(u) - V(v) = 1$ for
+$\operatorname{Sturm}(f, f')$ (@thm-sturm). Every real algebraic number
+has such a representation: take $f$ to be its minimal polynomial, or the
+squarefree part of any rational polynomial with root $\alpha$, and run
+the procedure of @thm-root-isolation, which outputs an isolating
+interval for each real root of $f$.
+
+::: {#exm-alg-representations}
+The pairs $\big(x^2 - 2, (1, 2)\big)$ and
+$\big(x^5 - x - 1, (1, 2)\big)$ represent $\sqrt 2$ and the real root
+of $x^5 - x - 1$; in both cases $\gcd(f, f') = 1$ and $V(1) - V(2) = 1$.
+A rational number $q$ is represented by $\big(x - q, (q - 1, q + 1)\big)$.
+:::
+
+```{python}
+#| include: false
+fq = x**5 - x - 1
+for fr in (x**2 - 2, fq):
+    check(sp.gcd(fr, sp.diff(fr, x)) == 1, "squarefree")
+    check(sturm_count(fr, 1, 2) == 1 and fr.subs(x, 1) != 0 and fr.subs(x, 2) != 0, "one root in (1, 2)")
+alpha = distinct_real_roots(fq)[0]
+```
+
+The roots of a squarefree $f$ are simple, since a repeated root would
+be a root of $\gcd(f, f') = 1$ by @thm-repeated-root-derivative. So
+by @lem-count-simple-sign-change $f(u)$ and $f(v)$ have opposite signs,
+and the bisection of @sec-count-isolation shrinks an isolating interval
+as far as we like: if $m = \tfrac{u + v}{2}$ is a root then
+$\alpha = m$, and otherwise $(u, m)$ or $(m, v)$, whichever has values
+of opposite sign at its ends, is a new isolating interval of half the
+length.
+
+::: {#exm-alg-refine-sqrt2}
+Starting from $\big(x^2 - 2, (1, 2)\big)$: $f(\tfrac32) = \tfrac14 > 0$
+gives $(1, \tfrac32)$; $f(\tfrac54) = -\tfrac{7}{16} < 0$ gives
+$(\tfrac54, \tfrac32)$; $f(\tfrac{11}{8}) = -\tfrac{7}{64} < 0$ gives
+$(\tfrac{11}{8}, \tfrac32)$; and $f(\tfrac{23}{16}) = \tfrac{17}{256} > 0$
+gives $(\tfrac{11}{8}, \tfrac{23}{16}) = (1.375, 1.4375)$. The function
+`refine` of @sec-count-isolation does the same.
+
+```{python}
+#| echo: false
+maxima_show(REFINE_CODE, "refine(x^2 - 2, 1, 2, 4)")
+```
+:::
+
+```{python}
+#| include: false
+f2 = x**2 - 2
+check([f2.subs(x, t) for t in (sp.Rational(3, 2), sp.Rational(5, 4), sp.Rational(11, 8), sp.Rational(23, 16))]
+      == [sp.Rational(1, 4), sp.Rational(-7, 16), sp.Rational(-7, 64), sp.Rational(17, 256)], "values at the midpoints")
+iv = (sp.Integer(1), sp.Integer(2))
+steps = []
+for _ in range(4):
+    iv = halve(f2, *iv)
+    steps.append(iv)
+check(steps == [(1, sp.Rational(3, 2)), (sp.Rational(5, 4), sp.Rational(3, 2)), (sp.Rational(11, 8), sp.Rational(3, 2)),
+                (sp.Rational(11, 8), sp.Rational(23, 16))], "the four bisection steps")
+check(maxima("refine(x^2 - 2, 1, 2, 4)", setup=REFINE_CODE) == "[11/8,23/16]", "Maxima's refine")
+check(float(sp.Rational(11, 8)) == 1.375 and float(sp.Rational(23, 16)) == 1.4375, "decimals")
+```
+
+## Comparing real algebraic numbers {#sec-alg-compare}
+
+Two representations can name the same number. The pairs
+$\big(x^2 - 2, (1, 2)\big)$ and $\big(x^4 - 4, (0, 3)\big)$ both name
+$\sqrt 2$, because $x^4 - 4 = (x^2 - 2)(x^2 + 2)$ has the single root
+$\sqrt 2$ in $(0, 3)$. Deciding equality cannot rely on comparing the
+pairs symbol by symbol, and decimals can show that two numbers differ
+but never that they are equal. The gcd decides it.
+
+::: {#thm-compare-algebraic}
+## Comparing algebraic numbers
+
+Let $\big(f, (u, v)\big)$ and $\big(g, (u', v')\big)$ be isolating
+interval representations of real algebraic numbers $\alpha$ and
+$\beta$. Let $a = \max(u, u')$, $b = \min(v, v')$ and
+$h = \gcd(f, g)$.
+
+1. $\alpha = \beta$ if and only if $a < b$ and $h$ has a root in
+   $(a, b)$. When $a < b$, the numbers $a$ and $b$ are not roots of $h$,
+   so the number of roots of $h$ in $(a, b)$ is $V(a) - V(b)$ for
+   $\operatorname{Sturm}(h, h')$.
+2. If $\alpha \ne \beta$, bisecting both intervals as in @sec-alg-isolating
+   eventually gives isolating intervals that are
+   disjoint, or shows one of the numbers to be a rational $m$ that lies
+   outside the other's interval or can be compared with it by one sign
+   test. Then $\alpha < \beta$ if and only if the interval of $\alpha$
+   lies to the left of that of $\beta$.
+
+So the equality and the order of two real algebraic numbers given by
+isolating intervals can be decided with rational arithmetic alone.
+:::
+
+::: {.proof}
+1. Suppose $\alpha = \beta$. Then $\alpha$ lies in both intervals, so
+   $a < \alpha < b$, and $\alpha$ is a root of $f$ and of $g$, hence of
+   $h$ by @lem-poly-common-roots. Conversely, let $\gamma \in (a, b)$
+   be a root of $h$. Since $h$ divides $f$ and $g$, $\gamma$ is a root
+   of $f$ in $(u, v)$, so $\gamma = \alpha$, and a root of $g$ in
+   $(u', v')$, so $\gamma = \beta$. For the last statement, $a$ is $u$
+   or $u'$; if $a = u$ it is not a root of $f$, hence not of $h$, and if
+   $a = u'$ it is not a root of $g$, hence not of $h$. The same holds
+   for $b$, and @thm-sturm applies. If $h$ is a nonzero constant, the
+   sequence is $(h)$ and the count is $0$, as it should be.
+2. Each bisection halves an interval or finds the number exactly. Once
+   both intervals are shorter than $\tfrac12 |\alpha - \beta|$, they
+   are disjoint: a point in both would lie within
+   $\tfrac12|\alpha - \beta|$ of $\alpha$ and of $\beta$. If a
+   bisection finds $\alpha = m$ rational, then either $m$ lies outside
+   $(u', v')$ and the order is clear, or $m \in (u', v')$, $g(m) \ne 0$
+   because $m \ne \beta$, and $\beta < m$ exactly when $g(u')$ and
+   $g(m)$ have opposite signs, by @lem-count-simple-sign-change and
+   the fact that $\beta$ is the only root of $g$ in $(u', v')$.
+:::
+
+The function `same_number` below implements the first part. It uses
+`sturm_seq` and `v_at` from @sec-count-sturm.
+
+```{python}
+#| echo: false
+maxima_show_after(STURM_CODE, SAME_CODE,
+                  "[same_number(x^2 - 2, [1, 2], x^4 - 4, [0, 3]),\n same_number(x^3 - 2, [1, 2], x^5 - x - 1, [1, 2])]")
+```
+
+::: {#exm-alg-compare}
+For $\big(x^2 - 2, (1, 2)\big)$ and $\big(x^4 - 4, (0, 3)\big)$,
+$h = x^2 - 2$ and $(a, b) = (1, 2)$, where $h$ has one root. So both
+represent the same number.
+
+For $\alpha = \sqrt[3]2$, given by $\big(x^3 - 2, (1, 2)\big)$, and the
+root $\beta$ of $x^5 - x - 1$ in $(1, 2)$, the gcd is $1$, so
+$\alpha \ne \beta$. Bisecting: $\tfrac32$ is a root of neither, and
+$f(\tfrac32) = \tfrac{11}{8}$ and $g(\tfrac32) = \tfrac{163}{32}$ are
+both positive, so both numbers lie in $(1, \tfrac32)$. At $\tfrac54$,
+$f(\tfrac54) = -\tfrac{3}{64}$ and $g(\tfrac54) = \tfrac{821}{1024}$,
+so $\alpha \in (\tfrac54, \tfrac32)$ and $\beta \in (1, \tfrac54)$.
+The intervals are now disjoint, and $\beta < \alpha$. Numerically
+$\beta \approx 1.1673$ and $\alpha \approx 1.2599$.
+:::
+
+```{python}
+#| include: false
+check(sp.gcd(x**4 - 4, x**2 - 2) == x**2 - 2 and sturm_count(x**2 - 2, 1, 2) == 1, "equal representations")
+check(sp.gcd(x**3 - 2, fq) == 1, "gcd 1 for the cube root and the quintic")
+f3 = x**3 - 2
+check((f3.subs(x, sp.Rational(3, 2)), fq.subs(x, sp.Rational(3, 2))) == (sp.Rational(11, 8), sp.Rational(163, 32)), "values at 3/2")
+check((f3.subs(x, sp.Rational(5, 4)), fq.subs(x, sp.Rational(5, 4))) == (sp.Rational(-3, 64), sp.Rational(821, 1024)), "values at 5/4")
+check((f3.subs(x, 1), fq.subs(x, 1)) == (-1, -1), "values at 1")
+check(halve(f3, *halve(f3, sp.Integer(1), sp.Integer(2))) == (sp.Rational(5, 4), sp.Rational(3, 2)), "interval for the cube root")
+check(halve(fq, *halve(fq, sp.Integer(1), sp.Integer(2))) == (1, sp.Rational(5, 4)), "interval for the quintic root")
+check(alpha < sp.cbrt(2) and abs(float(alpha) - 1.1673) < 5e-5 and abs(2 ** (1 / 3) - 1.2599) < 5e-5, "order and decimals")
+check(maxima("[same_number(x^2 - 2, [1, 2], x^4 - 4, [0, 3]),\n same_number(x^3 - 2, [1, 2], x^5 - x - 1, [1, 2])]",
+             setup=STURM_CODE + "\n" + SAME_CODE) == "[true,false]", "Maxima's same_number")
+```
+
+## The sign of a polynomial at an algebraic number {#sec-alg-sign}
+
+A cylindrical decomposition needs the sign of each input polynomial at
+each sample point. With an isolating interval this is one application
+of @lem-sign-at-root.
+
+::: {#cor-alg-sign}
+Let $\big(f, (u, v)\big)$ be an isolating interval representation of
+$\alpha$ and let $g \in \mathbb{Q}[x]$. Then $\operatorname{sgn} g(\alpha)
+= V(u) - V(v)$, where $V$ counts the sign variations of
+$\operatorname{Sturm}(f, f'g)$.
+:::
+
+::: {.proof}
+The interval $(u, v)$ contains exactly one root of $f$, namely $\alpha$,
+and $u, v$ are not roots of $f$, so @lem-sign-at-root applies.
+:::
+
+The answer is exact, including the answer $0$: no amount of decimal
+precision can show that $g(\alpha) = 0$, but the corollary does. In
+particular $\alpha < q$ for a rational $q$ exactly when
+$\operatorname{sgn}(\alpha - q) = -1$, which compares an algebraic
+number with a rational one in a single step.
+
+::: {#exm-alg-sign-quintic}
+Let $\alpha$ be the real root of $x^5 - x - 1$, with isolating interval
+$(1, 2)$. The function `sign_at_root` of @sec-count-tarski gives the
+signs of $3x - \tfrac72$, $x - \tfrac65$ and $x^5 - x - 1$ at $\alpha$.
+
+```{python}
+#| echo: false
+maxima_show_after(STURM_CODE + "\n" + SIGN_CODE, "",
+                  "makelist(sign_at_root(g, x^5 - x - 1, 1, 2),\n  g, [3*x - 7/2, x - 6/5, x^5 - x - 1])")
+```
+
+So $\tfrac76 < \alpha < \tfrac65$, and $\alpha$ is a root, as it should
+be. The first sign is a close call: $3\alpha - \tfrac72 \approx 0.0019$.
+:::
+
+```{python}
+#| include: false
+gs = [3 * x - sp.Rational(7, 2), x - sp.Rational(6, 5), fq]
+check([sturm_tarski(g, fq, 1, 2) for g in gs] == [1, -1, 0], "Sturm-Tarski signs")
+check([sign_at(g, alpha) for g in gs] == [1, -1, 0], "signs from the root itself")
+check(abs(float(3 * alpha - sp.Rational(7, 2)) - 0.0019) < 5e-5, "3 alpha - 7/2 is about 0.0019")
+check(sp.Rational(7, 6) < alpha < sp.Rational(6, 5), "7/6 < alpha < 6/5")
+check(maxima("makelist(sign_at_root(g, x^5 - x - 1, 1, 2),\n  g, [3*x - 7/2, x - 6/5, x^5 - x - 1])",
+             setup=STURM_CODE + "\n" + SIGN_CODE) == "[1,-1,0]", "Maxima's signs")
+```
+
+## Thom's lemma and Thom encodings {#sec-alg-thom}
+
+An isolating interval depends on choices: $(1, 2)$, $(0, 3)$ and
+$(\tfrac{11}{8}, \tfrac{23}{16})$ all isolate $\sqrt 2$ among the roots
+of $x^2 - 2$. There is a description of a root that involves no
+choices. The derivative of $x^2 - 2$ is $2x$, which is negative at
+$-\sqrt 2$ and positive at $\sqrt 2$, so the sign of $f'$ alone tells
+the two roots apart. For polynomials of higher degree one derivative is
+not enough, but all of them together are.
+
+::: {#thm-thom-lemma}
+## Thom's lemma
+
+Let $f$ be a nonzero real polynomial of degree $n$, and let
+$\sigma_0, \sigma_1, \dots, \sigma_n \in \{-1, 0, 1\}$. Then the set
+$$
+S = \{\, t \in \mathbb{R} : \operatorname{sgn} f^{(i)}(t) = \sigma_i \text{ for } i = 0, 1, \dots, n \,\}
+$$
+is empty, a single point, or an open interval (possibly unbounded).
+:::
+
+::: {.proof}
+We use induction on $n$. If $n = 0$, $f$ is a nonzero constant $c$, and
+$S$ is $\mathbb{R} = (-\infty, \infty)$ if $\sigma_0 = \operatorname{sgn} c$
+and empty otherwise.
+
+Let $n \ge 1$. The derivative $f'$ is nonzero of degree $n - 1$, and
+its derivatives are $f'', \dots, f^{(n)}$. By the induction hypothesis
+the set $S'$ of points where $\operatorname{sgn} f^{(i)} = \sigma_i$ for
+$i = 1, \dots, n$ is empty, a point, or an open interval, and $S$ is
+the part of $S'$ where $\operatorname{sgn} f = \sigma_0$. If $S'$ is
+empty or a point, so is $S$, or $S$ is empty.
+
+Suppose $S'$ is an open interval $I$. Then $f'$ has the sign $\sigma_1$
+at every point of $I$. If $\sigma_1 = 0$, $f'$ has infinitely many
+roots, so $f' = 0$ by @cor-poly-factor, which contradicts $n \ge 1$.
+Replacing $f$ by $-f$ and each $\sigma_i$ by $-\sigma_i$ if necessary,
+we may assume $\sigma_1 = 1$. Then $f$ is strictly increasing on $I$, by
+the consequence of the mean value theorem recalled
+after @thm-count-rolle.
+
+- If $\sigma_0 = 0$, then $S$ is the set of roots of $f$ in $I$, which
+  has at most one point because $f$ is strictly increasing there.
+- If $\sigma_0 = 1$, then $S = \{t \in I : f(t) > 0\}$. If $s < w < t$
+  with $s, t \in S$, then $w \in I$ and $f(w) > f(s) > 0$, so
+  $w \in S$; thus $S$ is an interval. If $s \in S$ then $f > 0$ on some
+  open interval around $s$, by continuity, and $I$ is open, so $S$
+  contains no endpoint of itself. So $S$ is empty or an open interval.
+- If $\sigma_0 = -1$, the same argument applies to
+  $\{t \in I : f(t) < 0\}$.
+:::
+
+The lemma is due to Thom; @basu2006algorithms [Proposition 2.27]
+and @mishra1993algorithmic [Lemma 8.5.9] prove it as here. Its main
+consequence is that the signs of the derivatives single out a root.
+
+::: {#cor-thom-roots}
+Let $f$ be a real polynomial of degree $n \ge 1$, and let $r \ne s$ be
+real roots of $f$. Then $\operatorname{sgn} f^{(i)}(r) \ne
+\operatorname{sgn} f^{(i)}(s)$ for some $i$ with $1 \le i \le n - 1$.
+:::
+
+::: {.proof}
+Suppose not. The signs at $r$ and $s$ also agree for $i = 0$, where both
+are $0$, and for $i = n$, where $f^{(n)}$ is a nonzero constant. So $r$
+and $s$ lie in the same set $S$ of @thm-thom-lemma, with $\sigma_0 = 0$.
+That set contains two points, so it is an open interval on which $f$ is
+zero, and $f$ has infinitely many roots, which is impossible.
+:::
+
+::: {#def-thom-encoding}
+## Thom encoding
+
+Let $f$ be a real polynomial of degree $n \ge 1$ and $r$ a real root of
+$f$. The *Thom encoding* of $r$ is the sequence of signs
+$$
+\big(\operatorname{sgn} f'(r), \operatorname{sgn} f''(r), \dots, \operatorname{sgn} f^{(n)}(r)\big).
+$$
+:::
+
+By @cor-thom-roots, different roots of $f$ have different Thom
+encodings, so the pair consisting of $f$ and an encoding names a root
+without any interval. The encodings also show the order of the roots.
+
+::: {#cor-thom-order}
+Let $f$ be a real polynomial of degree $n \ge 1$, and let $r \ne s$ be
+real roots of $f$. Let $k$ be the largest index with
+$\operatorname{sgn} f^{(k)}(r) \ne \operatorname{sgn} f^{(k)}(s)$, so
+$1 \le k \le n - 1$. Then $f^{(k+1)}$ has the same nonzero sign
+$\varepsilon$ at $r$ and at $s$, and
+$$
+r < s \iff
+\begin{cases}
+\operatorname{sgn} f^{(k)}(r) < \operatorname{sgn} f^{(k)}(s) & \text{if } \varepsilon = 1, \\
+\operatorname{sgn} f^{(k)}(r) > \operatorname{sgn} f^{(k)}(s) & \text{if } \varepsilon = -1.
+\end{cases}
+$$
+:::
+
+::: {.proof}
+The index $k$ exists by @cor-thom-roots, and $k \le n - 1$ because
+$f^{(n)}$ is constant. Apply @thm-thom-lemma to $f^{(k+1)}$, whose
+derivatives are $f^{(k+2)}, \dots, f^{(n)}$: the set $T$ of points where
+$f^{(k+1)}, \dots, f^{(n)}$ have the signs they have at $r$ (which are
+those at $s$) contains $r$ and $s$, so it is an open interval and
+contains every number between them. On $T$, $f^{(k+1)}$ has the
+constant sign $\varepsilon$, and $\varepsilon \ne 0$, since otherwise
+$f^{(k+1)}$ would have infinitely many roots, while it is a nonzero
+polynomial because $k + 1 \le n$. Suppose $\varepsilon = 1$, so
+$f^{(k)}$ is strictly increasing on $T$. If $r < s$ then
+$f^{(k)}(r) < f^{(k)}(s)$, so $\operatorname{sgn} f^{(k)}(r) \le
+\operatorname{sgn} f^{(k)}(s)$, and the signs differ, so the inequality
+is strict. If $s < r$, the same argument gives the opposite strict
+inequality. This proves the case $\varepsilon = 1$, and the case
+$\varepsilon = -1$ is the same with $f^{(k)}$ decreasing.
+:::
+
+::: {#exm-alg-thom-cubic}
+For $f = x^3 - 2x$, the derivatives are $f' = 3x^2 - 2$, $f'' = 6x$ and
+$f''' = 6$. At the roots $-\sqrt2$, $0$, $\sqrt2$ the values of $f'$ are
+$4, -2, 4$ and those of $f''$ are $-6\sqrt2, 0, 6\sqrt 2$, so the Thom
+encodings are
+$$
+-\sqrt 2 : (1, -1, 1), \qquad 0 : (-1, 0, 1), \qquad \sqrt 2 : (1, 1, 1).
+$$
+They are distinct, as @cor-thom-roots promises. To order $-\sqrt2$ and
+$0$ from their encodings alone: the last place where they differ is
+$k = 2$, where the signs are $-1$ and $0$, and $f'''$ has the sign
+$\varepsilon = 1$, so the root with the smaller sign $-1$ is the
+smaller root. SARAG's `thomEncoding` lists the encodings of the roots
+in increasing order.
+
+```{python}
+#| echo: false
+maxima_show('load("sarag")$', "thomEncoding(x^3 - 2*x, x)")
+```
+:::
+
+```{python}
+#| include: false
+fc = x**3 - 2 * x
+rc = distinct_real_roots(fc)
+check([sp.diff(fc, x).subs(x, r) for r in rc] == [4, -2, 4], "values of f'")
+check([sp.diff(fc, x, 2).subs(x, r) for r in rc] == [-6 * sp.sqrt(2), 0, 6 * sp.sqrt(2)], "values of f''")
+check([thom(fc, r) for r in rc] == [[1, -1, 1], [-1, 0, 1], [1, 1, 1]], "Thom encodings")
+check(maxima("thomEncoding(x^3 - 2*x, x)", setup='load("sarag")$') == "[[1,-1,1],[-1,0,1],[1,1,1]]", "SARAG's encodings")
+```
+
+To compute the Thom encoding of a root given by an isolating interval,
+apply @cor-alg-sign to $g = f', f'', \dots, f^{(n)}$. @basu2006algorithms
+[Section 10.4] computes the encodings of all roots of $f$ without
+isolating intervals, from Tarski queries alone.
+
+## Root separation {#sec-alg-separation}
+
+The roots of a polynomial with small integer coefficients cannot be
+arbitrarily close together. A bound on their distance tells us in
+advance how many bisections separate them, and when a floating-point
+approximation is accurate enough to tell them
+apart (@sec-exact-approximate).
+
+For rational roots the bound is easy.
+
+::: {#lem-alg-rational-separation}
+Let $f = a_n x^n + \dots + a_0$ have integer coefficients, $a_n \ne 0$.
+Two distinct rational roots of $f$ differ by at least $1/a_n^2$.
+:::
+
+::: {.proof}
+Write the roots in lowest terms as $p/q$ and $p'/q'$ with $q, q' > 0$.
+By @lem-rational-root, $q$ and $q'$ divide $a_n$, so
+$qq' \le a_n^2$. Then
+$$
+\left| \frac{p}{q} - \frac{p'}{q'} \right| = \frac{|pq' - p'q|}{qq'} \ge \frac{1}{a_n^2},
+$$
+because the numerator is a nonzero integer.
+:::
+
+For irrational roots the distance can be much smaller. The real roots
+of $ax^2 + bx + c$, with integer coefficients and positive discriminant
+$D$, differ by $\sqrt{D}/|a| \ge 1/|a|$, since $D \ge 1$ is an integer.
+The polynomial
+$$
+x^3 - 2(10x - 1)^2 = x^3 - 200x^2 + 40x - 2
+$$
+has two roots, about $0.097836$ and $0.102314$, that differ by about
+$0.0045$: near $x = \tfrac1{10}$ the term $x^3 \approx 0.001$ is small,
+so $(10x - 1)^2 \approx 0.0005$. Replacing $10$ by a larger integer
+brings the two roots closer still. The general bound is due to Rump;
+this book states it and does not prove it.
+
+```{python}
+#| include: false
+fm = x**3 - 200 * x**2 + 40 * x - 2
+sym_equal(x**3 - 2 * (10 * x - 1)**2, fm, "expansion of the close-root cubic")
+rm = distinct_real_roots(fm)
+check(len(rm) == 3 and abs(float(rm[0]) - 0.097836) < 5e-7 and abs(float(rm[1]) - 0.102314) < 5e-7, "the two close roots")
+check(abs(float(rm[1] - rm[0]) - 0.0045) < 5e-5, "they differ by about 0.0045")
+qa, qb, qc = 1, -3, 1
+check(sp.simplify(abs(sp.solve(qa * x**2 + qb * x + qc, x)[0] - sp.solve(qa * x**2 + qb * x + qc, x)[1]) - sp.sqrt(5)) == 0, "quadratic root gap sqrt(D)/|a|")
+```
+
+::: {#thm-root-separation}
+## Root separation
+
+Let $f = a_n x^n + \dots + a_0$ have integer coefficients and degree
+$n \ge 2$, and let $\|f\|_1 = |a_0| + |a_1| + \dots + |a_n|$. If
+$\alpha \ne \beta$ are real roots of $f$, then
+$$
+|\alpha - \beta| > \frac{1}{n^{n+1} \big(1 + \|f\|_1\big)^{2n}} .
+$$
+:::
+
+This is Theorem 8.5.5 of @mishra1993algorithmic. The idea of the proof
+is the mean value theorem: if $\alpha$ is a root and $f$ has no root in
+$(\alpha, \alpha + h)$, then $|f(\alpha + h)| = h\, |f'(\mu)|$ for some
+$\mu$ between, so $h$ cannot be small when $|f(\alpha + h)|$ is large
+and $|f'|$ is small. The bound on $|f'|$ comes from the size of the
+coefficients. The lower bound on $|f(\alpha + h)|$, at a point where
+$f' = 0$, comes from the fact that this value is a nonzero root of a
+resultant with integer coefficients (@sec-resultants), and it is the
+part of the proof this book does not
+reach. @basu2006algorithms [Proposition 10.21] proves a bound of a different
+shape for all the complex roots of $f$, using the
+discriminant (@def-discriminant).
+
+For the cubic above, $n = 3$ and $\|f\|_1 = 243$, and the bound is
+about $5.9 \times 10^{-17}$, far below the true distance $0.0045$. The
+bound is pessimistic, but it is explicit. It shows that the procedure
+of @thm-root-isolation splits no interval shorter than this number, so the
+number of splittings is known before the computation starts.
+
+```{python}
+#| include: false
+check(sum(abs(c) for c in sp.Poly(fm, x).all_coeffs()) == 243, "||f||_1 = 243")
+bm = sp.Rational(1, 3**4 * 244**6)
+check(round(float(bm) * 1e17, 1) == 5.9, "bound about 5.9e-17")
+check(rm[1] - rm[0] > bm, "the bound holds for the close roots")
+```
+
+## Notes and further reading {#sec-alg-notes}
+
+Section 8.5 of @mishra1993algorithmic treats real algebraic numbers in
+the same way: Definition 8.5.1 defines them, Section 8.5.2 bounds root
+separation (Theorem 8.5.5) and compares the isolating interval
+representation with two others, one by the index of the root among the
+real roots and one by Thom encoding. @basu2006algorithms [Chapter 10] develops the algorithms with complexity
+bounds: Section 10.1 gives bounds on roots and their separation, Section
+10.2 isolates real roots, and Section 10.4 computes Thom encodings. The
+comparison of two Thom encodings, @cor-thom-order, is Proposition 2.28
+of @basu2006algorithms. Arithmetic on algebraic numbers (sums,
+products and the polynomials that define them) uses resultants and
+returns in @sec-resultants.
+
+The file `lean/RealAlgebraBook/Ch04.lean` proves, for real numbers and
+real polynomials, @thm-thom-lemma, @cor-thom-roots and @cor-thom-order,
+and the main properties of minimal polynomials in @thm-alg-minpoly. The
+Thom results specialise theorems of the TauCeti library, which proves
+them over any real closed field; the minimal polynomial results come
+from Mathlib.
+
+## Exercises {#sec-alg-exercises}
+
+::: {#exr-ch4-minpoly}
+Show that $1 + \sqrt 2$ is algebraic, find its minimal polynomial, and
+prove that it is minimal.
+:::
+
+::: {#exr-ch4-cubic}
+Prove that $x^3 - 3x + 1$ is irreducible over $\mathbb{Q}$, and deduce
+that it is the minimal polynomial of each of its three real roots.
+:::
+
+::: {#exr-ch4-quartic-minpoly}
+Show that $x^4 - 10x^2 + 1$ has no rational root and is not a product
+of two quadratics with rational coefficients. Deduce that it is the
+minimal polynomial of $\sqrt2 + \sqrt3$.
+:::
+
+::: {#exr-ch4-refine}
+Starting from $\big(x^3 - 2, (1, 2)\big)$, find an isolating interval
+of length $\tfrac18$ for $\sqrt[3]2$.
+:::
+
+::: {#exr-ch4-compare}
+Decide which is larger: $\sqrt 3$, given by $\big(x^2 - 3, (1, 2)\big)$,
+or the root of $x^3 - 3x + 1$ in $(1, 2)$.
+:::
+
+::: {#exr-ch4-sign}
+Let $\alpha$ be the real root of $x^5 - x - 1$. Use @cor-alg-sign to
+find the sign of $\alpha^4 - 2$. Then find the same sign without Sturm
+sequences, using $\alpha^5 = \alpha + 1$.
+:::
+
+::: {#exr-ch4-thom}
+Find the Thom encodings of the three real roots of $x^3 - 3x + 1$, and
+use @cor-thom-order to put the roots in increasing order.
+:::
+
+::: {#exr-ch4-separation}
+Compute the bound of @thm-root-separation for $x^2 - 2$ and for
+$x^3 - 2x$, and compare it with the smallest distance between their real
+roots.
 :::

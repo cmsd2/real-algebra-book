@@ -1,0 +1,233 @@
+## Chapter 3 {#sec-solutions-3}
+
+```{python}
+#| include: false
+from checks.ch03 import (distinct_real_roots as ch3_roots, isolate as ch3_isolate,
+                         sign_at as ch3_sign_at, sturm as ch3_sturm, sturm_count as ch3_count,
+                         sturm_tarski as ch3_st, taq as ch3_taq, v_at as ch3_v, var as ch3_var,
+                         x as ch3_x)
+
+
+def ch3_values(seq, t):
+    return [h.subs(ch3_x, t) for h in seq]
+```
+
+**@exr-ch3-descartes.** Let $f = x^3 - 3x + 1$. Its coefficients
+$1, 0, -3, 1$ have two sign variations, so $f$ has two positive roots
+or none. The coefficients $-1, 0, 3, 1$ of $f(-x) = -x^3 + 3x + 1$ have
+one, so $f$ has exactly one negative root. The classical Sturm sequence
+is
+$$
+x^3 - 3x + 1, \quad 3x^2 - 3, \quad 2x - 1, \quad \tfrac94 ,
+$$
+with values $-17, 24, -7, \tfrac94$ at $-3$, values
+$1, -3, -1, \tfrac94$ at $0$, and values $19, 24, 5, \tfrac94$ at $3$.
+So $V(-3) = 3$, $V(0) = 2$ and $V(3) = 0$, none of $-3, 0, 3$ is a root,
+and @thm-sturm gives one root in $(-3, 0)$ and two in $(0, 3)$. By
+Cauchy's bound, $|r| < 1 + 3 = 4$ for every root, and $V(-4) - V(-3)$
+and $V(3) - V(4)$ are both $0$, so these are all the roots: two
+positive and one negative. They are about $-1.879$, $0.347$ and
+$1.532$.
+
+```{python}
+#| include: false
+ch3_f1 = ch3_x**3 - 3 * ch3_x + 1
+check(ch3_var([1, 0, -3, 1]) == 2 and ch3_var([-1, 0, 3, 1]) == 1, "Descartes counts")
+check(sp.expand(ch3_f1.subs(ch3_x, -ch3_x)) == -ch3_x**3 + 3 * ch3_x + 1, "f(-x)")
+ch3_s1 = ch3_sturm(ch3_f1, sp.diff(ch3_f1, ch3_x))
+check(ch3_s1 == [ch3_f1, 3 * ch3_x**2 - 3, 2 * ch3_x - 1, sp.Rational(9, 4)], "Sturm sequence")
+check(ch3_values(ch3_s1, -3) == [-17, 24, -7, sp.Rational(9, 4)], "values at -3")
+check(ch3_values(ch3_s1, 0) == [1, -3, -1, sp.Rational(9, 4)], "values at 0")
+check(ch3_values(ch3_s1, 3) == [19, 24, 5, sp.Rational(9, 4)], "values at 3")
+check([ch3_v(ch3_s1, t) for t in (-4, -3, 0, 3, 4)] == [3, 3, 2, 0, 0], "V at -4, -3, 0, 3, 4")
+check(all(abs(float(r) - e) < 5e-4 for r, e in zip(ch3_roots(ch3_f1), [-1.879, 0.347, 1.532])), "roots")
+```
+
+**@exr-ch3-quartic.** For $f = x^4 - 4x + 1$, $f' = 4x^3 - 4$, and the
+classical Sturm sequence is
+$$
+x^4 - 4x + 1, \quad 4x^3 - 4, \quad 3x - 1, \quad \tfrac{104}{27} .
+$$
+Cauchy's bound is $1 + 4 = 5$. The values at $-5, 0, 1, 2, 5$ are
+$$
+\begin{array}{c|cccc}
+t & h_0 & h_1 & h_2 & h_3 \\ \hline
+-5 & 646 & -504 & -16 & \tfrac{104}{27} \\
+0 & 1 & -4 & -1 & \tfrac{104}{27} \\
+1 & -2 & 0 & 2 & \tfrac{104}{27} \\
+2 & 9 & 28 & 5 & \tfrac{104}{27} \\
+5 & 606 & 496 & 14 & \tfrac{104}{27}
+\end{array}
+$$
+so $V = 2, 2, 1, 0, 0$ (the zero at $t = 1$ is dropped). There are
+$V(-5) - V(5) = 2$ real roots, one in $(0, 1)$ and one in $(1, 2)$;
+they are about $0.2510$ and $1.4934$.
+
+```{python}
+#| include: false
+ch3_f2 = ch3_x**4 - 4 * ch3_x + 1
+ch3_s2 = ch3_sturm(ch3_f2, sp.diff(ch3_f2, ch3_x))
+check(ch3_s2 == [ch3_f2, 4 * ch3_x**3 - 4, 3 * ch3_x - 1, sp.Rational(104, 27)], "Sturm sequence")
+ch3_c = sp.Rational(104, 27)
+check([ch3_values(ch3_s2, t) for t in (-5, 0, 1, 2, 5)]
+      == [[646, -504, -16, ch3_c], [1, -4, -1, ch3_c], [-2, 0, 2, ch3_c], [9, 28, 5, ch3_c], [606, 496, 14, ch3_c]],
+      "table of values")
+check([ch3_v(ch3_s2, t) for t in (-5, 0, 1, 2, 5)] == [2, 2, 1, 0, 0], "V values")
+check(all(abs(float(r) - e) < 5e-5 for r, e in zip(ch3_roots(ch3_f2), [0.2510, 1.4934])), "roots")
+```
+
+**@exr-ch3-repeated.** Here $f = (x - 1)^2 (x + 1)$ and
+$f' = 3x^2 - 2x - 1$. Dividing, $\operatorname{rem}(f, f') =
+-\tfrac89 x + \tfrac89$, and $f'$ is divisible by $x - 1$, so
+$$
+\operatorname{Sturm}(f, f') = \big(x^3 - x^2 - x + 1,\ 3x^2 - 2x - 1,\ \tfrac89 (x - 1)\big).
+$$
+At $-2$ the values are $-9, 15, -\tfrac83$, with two variations; at $2$
+they are $3, 7, \tfrac89$, with none. So $V(-2) - V(2) = 2$, the number
+of distinct roots $1$ and $-1$, although $f$ has three roots counted
+with multiplicity. The last term is a constant times
+$\gcd(f, f') = x - 1$ (@lem-sturm-chain), and it is not constant
+because $1$ is a repeated root of
+$f$ (@thm-repeated-root-derivative).
+
+```{python}
+#| include: false
+ch3_f3 = sp.expand((ch3_x - 1)**2 * (ch3_x + 1))
+ch3_s3 = ch3_sturm(ch3_f3, sp.diff(ch3_f3, ch3_x))
+check(ch3_s3 == [ch3_x**3 - ch3_x**2 - ch3_x + 1, 3 * ch3_x**2 - 2 * ch3_x - 1, sp.Rational(8, 9) * ch3_x - sp.Rational(8, 9)],
+      "Sturm sequence")
+check(ch3_values(ch3_s3, -2) == [-9, 15, sp.Rational(-8, 3)] and ch3_values(ch3_s3, 2) == [3, 7, sp.Rational(8, 9)], "values")
+check(ch3_v(ch3_s3, -2) - ch3_v(ch3_s3, 2) == 2, "two distinct roots")
+check(sp.gcd(ch3_f3, sp.diff(ch3_f3, ch3_x)) == ch3_x - 1, "gcd(f, f') = x - 1")
+```
+
+**@exr-ch3-quadratic.** Here $f' = 2x + b$, and
+$f = \big(\tfrac12 x + \tfrac14 b\big) f' + \big(c - \tfrac14 b^2\big)$,
+so $\operatorname{rem}(f, f') = -\tfrac14 D$. If $D \ne 0$, the Sturm
+sequence is $\big(f,\ 2x + b,\ \tfrac14 D\big)$; if $D = 0$ it is
+$(f, 2x + b)$. Choose $T$ larger than the bound
+of @lem-sign-at-infinity for $f$ and for $2x + b$. Then $\pm T$ are not
+roots, and the signs at $T$ are those of the leading coefficients,
+$+, +$, while at $-T$ they are $+, -$.
+
+- If $D > 0$: the signs are $+, -, +$ at $-T$ and $+, +, +$ at $T$, so
+  $V(-T) - V(T) = 2 - 0 = 2$.
+- If $D < 0$: they are $+, -, -$ and $+, +, -$, so
+  $V(-T) - V(T) = 1 - 1 = 0$.
+- If $D = 0$: they are $+, -$ and $+, +$, so $V(-T) - V(T) = 1$.
+
+By @thm-sturm these are the numbers of distinct real roots in
+$(-T, T)$, which contains all real roots by @cor-signs-root-bound.
+
+```{python}
+#| include: false
+ch3_b, ch3_cc = sp.symbols("b c")
+ch3_q = ch3_x**2 + ch3_b * ch3_x + ch3_cc
+check(sp.expand(sp.rem(ch3_q, 2 * ch3_x + ch3_b, ch3_x) + (ch3_b**2 - 4 * ch3_cc) / 4) == 0, "rem(f, f') = -D/4")
+sym_equal((ch3_x / 2 + ch3_b / 4) * (2 * ch3_x + ch3_b) + ch3_cc - ch3_b**2 / 4, ch3_q, "division identity")
+check(ch3_var([1, -1, 1]) - ch3_var([1, 1, 1]) == 2, "D > 0")
+check(ch3_var([1, -1, -1]) - ch3_var([1, 1, -1]) == 0, "D < 0")
+check(ch3_var([1, -1]) - ch3_var([1, 1]) == 1, "D = 0")
+for ch3_bv, ch3_cv, ch3_n in [(0, -1, 2), (2, 1, 1), (0, 1, 0)]:
+    check(len(ch3_roots(ch3_q.subs({ch3_b: ch3_bv, ch3_cc: ch3_cv}))) == ch3_n, "root counts for sample quadratics")
+```
+
+**@exr-ch3-taq.** The three Tarski queries on $(-2, 2)$, computed from
+$V(-2) - V(2)$ for $\operatorname{Sturm}(f, f'h)$ with $h = 1, g, g^2$,
+are
+$$
+\operatorname{TaQ}(1) = 3 - 0 = 3, \quad
+\operatorname{TaQ}(g) = 1 - 2 = -1, \quad
+\operatorname{TaQ}(g^2) = 4 - 1 = 3 .
+$$
+By @cor-count-sign-conditions, $g > 0$ at $\tfrac12(3 - 1) = 1$ root,
+$g < 0$ at $\tfrac12(3 + 1) = 2$ roots, and $g = 0$ at $3 - 3 = 0$
+roots. Directly, the roots are $-\sqrt2, 0, \sqrt2$, where $x - 1$
+takes the values $-\sqrt2 - 1 < 0$, $-1 < 0$ and $\sqrt 2 - 1 > 0$.
+
+```{python}
+#| include: false
+ch3_f5, ch3_g5 = ch3_x**3 - 2 * ch3_x, ch3_x - 1
+ch3_vs = []
+for ch3_h in (1, ch3_g5, ch3_g5**2):
+    ch3_s = ch3_sturm(ch3_f5, sp.expand(sp.diff(ch3_f5, ch3_x) * ch3_h))
+    ch3_vs.append((ch3_v(ch3_s, -2), ch3_v(ch3_s, 2)))
+check(ch3_vs == [(3, 0), (1, 2), (4, 1)], "V(-2) and V(2) for the three sequences")
+check([ch3_taq(h, ch3_f5, -2, 2) for h in (1, ch3_g5, ch3_g5**2)] == [3, -1, 3], "Tarski queries from the roots")
+check([ch3_sign_at(ch3_g5, r) for r in ch3_roots(ch3_f5)] == [-1, -1, 1], "signs of x - 1 at the roots")
+```
+
+**@exr-ch3-sign-cbrt.** Let $f = x^3 - 2$ and $g = x^2 - x - 1$. Then
+$f(1) = -1$ and $f(2) = 6$, and the classical Sturm sequence
+$(x^3 - 2, 3x^2, 2)$ has $V(1) - V(2) = 1 - 0 = 1$, so $(1, 2)$ holds
+only the root $\sqrt[3]2$. The sequence $\operatorname{Sturm}(f, f'g)$
+is
+$$
+x^3 - 2, \quad 3x^4 - 3x^3 - 3x^2, \quad 2 - x^3, \quad 3x^2 - 6x + 6, \quad 2x - 6, \quad -15,
+$$
+with values $-1, -3, 1, 3, -4, -15$ at $1$ (two variations) and
+$6, 12, -6, 6, -2, -15$ at $2$ (three variations).
+By @lem-sign-at-root the sign of $g(\sqrt[3]2)$ is $2 - 3 = -1$. Indeed
+$\sqrt[3]4 - \sqrt[3]2 - 1 \approx -0.6725$.
+
+```{python}
+#| include: false
+ch3_f6, ch3_g6 = ch3_x**3 - 2, ch3_x**2 - ch3_x - 1
+check(ch3_sturm(ch3_f6, sp.diff(ch3_f6, ch3_x)) == [ch3_x**3 - 2, 3 * ch3_x**2, 2], "classical sequence")
+check(ch3_count(ch3_f6, 1, 2) == 1, "one root in (1, 2)")
+ch3_s6 = ch3_sturm(ch3_f6, sp.expand(sp.diff(ch3_f6, ch3_x) * ch3_g6))
+check(ch3_s6 == [ch3_x**3 - 2, 3 * ch3_x**4 - 3 * ch3_x**3 - 3 * ch3_x**2, 2 - ch3_x**3,
+                 3 * ch3_x**2 - 6 * ch3_x + 6, 2 * ch3_x - 6, -15], "Sturm(f, f'g)")
+check(ch3_values(ch3_s6, 1) == [-1, -3, 1, 3, -4, -15] and ch3_values(ch3_s6, 2) == [6, 12, -6, 6, -2, -15], "values")
+check(ch3_v(ch3_s6, 1) == 2 and ch3_v(ch3_s6, 2) == 3, "variation counts")
+check(ch3_sign_at(ch3_g6, sp.cbrt(2)) == -1, "sign at the cube root of 2")
+check(abs(2 ** (2 / 3) - 2 ** (1 / 3) - 1 + 0.6725) < 5e-5, "value about -0.6725")
+```
+
+**@exr-ch3-isolate.** For $f = x^2 - 2$, $B = 1 + 2 = 3$ and the
+classical Sturm sequence is $(x^2 - 2, 2x, 2)$, with $V(-3) = 2$,
+$V(0) = 1$ and $V(3) = 0$. The first interval $(-3, 3)$ holds two
+roots, and its midpoint $0$ is not a root, so the procedure splits it
+into $(-3, 0)$ and $(0, 3)$. Each holds one root, so the output is
+$(-3, 0)$, containing $-\sqrt 2$, and $(0, 3)$, containing $\sqrt 2$.
+
+```{python}
+#| include: false
+ch3_s7 = ch3_sturm(ch3_x**2 - 2, 2 * ch3_x)
+check(ch3_s7 == [ch3_x**2 - 2, 2 * ch3_x, 2] and [ch3_v(ch3_s7, t) for t in (-3, 0, 3)] == [2, 1, 0], "Sturm data")
+check(ch3_isolate(ch3_x**2 - 2) == [(-3, 0), (0, 3)], "output intervals")
+```
+
+**@exr-ch3-all-real.** List the nonzero coefficients of $f$ in order,
+$a_{i_0}, a_{i_1}, \dots, a_{i_s}$ with $0 = i_0 < i_1 < \dots < i_s = n$
+(here $a_0 \ne 0$ and $a_n \ne 0$). The coefficient of $x^i$ in $f(-x)$
+is $(-1)^i a_i$, so $f(-x)$ has the same nonzero positions. Each sign
+variation of $f$ or of $f(-x)$ comes from a pair of consecutive
+positions $i_{j-1}, i_j$. Let $g = i_j - i_{j-1} \ge 1$. If $g = 1$, the
+signs of the pair agree in exactly one of $f$ and $f(-x)$, because
+passing to $f(-x)$ flips exactly one of the two signs; so the pair
+contributes exactly $1 \le g$ variation in total. If $g \ge 2$, it
+contributes at most $2 \le g$. Adding over the pairs,
+$\operatorname{Var}(f(x)) + \operatorname{Var}(f(-x)) \le
+\sum_j (i_j - i_{j-1}) = n$.
+
+Now suppose all roots are real. None is $0$, since $a_0 \ne 0$, so
+by @cor-fta-linear the positive and the negative roots, counted with
+multiplicity, add up to $n$. The negative roots of $f$ are the positive
+roots of $f(-x)$, so by @thm-descartes
+$$
+n = \operatorname{pos}(f) + \operatorname{pos}(f(-x))
+  \le \operatorname{Var}(f(x)) + \operatorname{Var}(f(-x)) \le n .
+$$
+Equality holds throughout, and since each of the two bounds
+of @thm-descartes holds separately, $\operatorname{pos}(f) =
+\operatorname{Var}(f)$.
+
+```{python}
+#| include: false
+ch3_f8 = sp.expand((ch3_x - 1) * (ch3_x - 2) * (ch3_x + 3) * (ch3_x + sp.Rational(1, 2)) * (ch3_x - 5))
+ch3_c8 = sp.Poly(ch3_f8, ch3_x).all_coeffs()
+ch3_c8m = sp.Poly(ch3_f8.subs(ch3_x, -ch3_x), ch3_x).all_coeffs()
+check(ch3_var(ch3_c8) + ch3_var(ch3_c8m) <= 5, "the inequality on a sample with all roots real")
+check(ch3_var(ch3_c8) == 3, "Var equals the three positive roots")
+```

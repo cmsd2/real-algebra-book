@@ -1,12 +1,829 @@
 # Counting real roots {#sec-counting-roots}
 
-::: {.callout-note}
-## Not yet written
+The procedure of @sec-signs-deciding needs the real roots of the
+polynomials involved, and it found them with Maxima's `solve`. That
+works for $(x - 1)(x - 3)$ and for $x^2 - 2$, but for $x^5 - x - 1$
+`solve` returns the equation unchanged: no formula in radicals exists
+for its roots. A decision procedure cannot depend on formulas.
 
-This chapter will cover:
+This chapter counts the real roots of a polynomial in an interval
+using nothing but arithmetic with its coefficients, and then traps each
+root in an interval with rational ends, as small as we like. The main
+tool is Sturm's theorem, and its extension by Tarski also finds the
+sign of a second polynomial at each root. The next chapter builds exact
+arithmetic with real roots on these counts, and every later chapter
+uses them to choose sample points.
 
-- sign variations and Descartes' rule of signs
-- Sturm sequences and Sturm's theorem
-- the Sturm-Tarski theorem and Tarski queries
-- isolating and refining real roots
+```{python}
+#| include: false
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.show import maxima_show
+from checks.ch03 import (ISOLATE_CODE, REFINE_CODE, SIGN_CODE, STURM_CODE, cauchy_bound,
+                         distinct_real_roots, isolate, sign_at, sturm,
+                         sturm_count, sturm_tarski, taq, v_at, var, x)
+```
+
+```{python}
+#| include: false
+check(maxima("solve(x^5 - x - 1, x)") == "[0 = x^5-x-1]", "solve returns the quintic unchanged")
+```
+
+## Sign variations and Descartes' rule {#sec-count-descartes}
+
+The coefficients of $x^5 - x - 1$, read from the highest power down,
+are $1, 0, 0, 0, -1, -1$. Ignoring the zeros, the sign changes once,
+from $+$ to $-$. Descartes observed that a polynomial cannot have more
+positive roots than its coefficients have sign changes. Here that
+allows at most one positive root, and we will see that it has exactly
+one.
+
+::: {#def-sign-variations}
+## Sign variations
+
+Let $c_0, c_1, \dots, c_k$ be real numbers. Delete the zeros to get a
+sequence $d_1, \dots, d_s$ of nonzero numbers. The number of *sign
+variations* $\operatorname{Var}(c_0, \dots, c_k)$ is the number of
+indices $j$ with $d_j d_{j+1} < 0$. For a real polynomial
+$f = a_n x^n + \dots + a_0$ we write
+$\operatorname{Var}(f) = \operatorname{Var}(a_0, a_1, \dots, a_n)$.
+:::
+
+Reading a sequence backwards does not change the count, so the order
+of the coefficients does not matter. For example
+$\operatorname{Var}(1, -1, 2, 0, 0, 3, 4, -5, -2, 0, 3) = 4$, and
+$\operatorname{Var}(x^5 - x - 1) = 1$. Multiplying every entry by the
+same nonzero number does not change the count either.
+
+```{python}
+#| include: false
+check(var([1, -1, 2, 0, 0, 3, 4, -5, -2, 0, 3]) == 4, "Var example is 4")
+check(var(sp.Poly(x**5 - x - 1, x).all_coeffs()) == 1, "Var of the quintic is 1")
+check(var([-3 * c for c in [1, -1, 2, 0, 0, 3, 4, -5, -2, 0, 3]]) == 4, "scaling keeps Var")
+```
+
+The proof of Descartes' rule uses Rolle's theorem, which this book
+quotes.
+
+::: {#thm-count-rolle}
+## Rolle's theorem
+
+Let $f$ be a real polynomial and $a < b$ with $f(a) = f(b)$. Then
+$f'(c) = 0$ for some $c \in (a, b)$.
+:::
+
+A proof, for every function continuous on $[a, b]$ and differentiable
+on $(a, b)$, is in @abbott2015understanding [Theorem 5.3.1]. The same
+book derives the mean value theorem from it [Theorem 5.3.2]: for $s < t$
+there is a $c \in (s, t)$ with $f(t) - f(s) = f'(c)\,(t - s)$. So if
+$f' > 0$ at every point of an interval, then $f(s) < f(t)$ whenever
+$s < t$ lie in it, and $f$ is strictly increasing
+there; @sec-algebraic-numbers uses this.
+
+For a real polynomial $f$ we write $\operatorname{pos}(f)$ for the
+number of positive roots of $f$, each counted as many times as its
+multiplicity.
+
+::: {#thm-descartes}
+## Descartes' rule of signs
+
+Let $f$ be a nonzero real polynomial. Then
+$\operatorname{pos}(f) \le \operatorname{Var}(f)$, and
+$\operatorname{Var}(f) - \operatorname{pos}(f)$ is even.
+:::
+
+::: {.proof}
+We use induction on $n = \deg f$. If $n = 0$, both numbers are $0$.
+Let $n \ge 1$, and write $f = a_n x^n + \dots + a_0$.
+
+If $a_0 = 0$, then $f = x^j f_1$ with $j \ge 1$ and $f_1(0) \ne 0$. The
+factor $x^j$ has no positive roots, so $\operatorname{pos}(f) =
+\operatorname{pos}(f_1)$, and the coefficients of $f_1$ are those of
+$f$ without some zeros, so $\operatorname{Var}(f) =
+\operatorname{Var}(f_1)$. The induction hypothesis for $f_1$, of
+smaller degree, gives the result. So assume $a_0 \ne 0$.
+
+*Parity.* As we read $a_0, \dots, a_n$ with the zeros deleted, the sign
+changes $\operatorname{Var}(f)$ times, so $\operatorname{Var}(f)$ is even
+exactly when $a_0$ and $a_n$ have the same sign. Now let
+$r_1, \dots, r_k$ be the distinct positive roots of $f$, of
+multiplicities $m_1, \dots, m_k$. By @cor-poly-factor applied
+repeatedly, $f = (x - r_1)^{m_1} \cdots (x - r_k)^{m_k}\, h$ where $h$ is
+a real polynomial with no positive root and leading coefficient $a_n$.
+Since $f(0) = a_0 \ne 0$, also $h(0) \ne 0$, so $h$ has no root in the
+interval $[0, \infty)$ and keeps one sign there
+by @thm-sign-between-roots. For large $t$ that sign is the sign of
+$a_n$, by @lem-sign-at-infinity. So
+$$
+a_0 = f(0) = (-r_1)^{m_1} \cdots (-r_k)^{m_k}\, h(0)
+$$
+has the sign of $(-1)^{\operatorname{pos}(f)} a_n$, and
+$\operatorname{pos}(f)$ is even exactly when $a_0$ and $a_n$ have the
+same sign. Hence $\operatorname{pos}(f)$ and $\operatorname{Var}(f)$
+have the same parity.
+
+*Bound.* The derivative $f' = n a_n x^{n-1} + \dots + 2a_2 x + a_1$ has
+coefficients with the signs of $a_1, \dots, a_n$, so
+$\operatorname{Var}(f') = \operatorname{Var}(a_1, \dots, a_n) \le
+\operatorname{Var}(f)$. If $k = 0$ then $\operatorname{pos}(f) = 0$
+and there is nothing to prove. Otherwise order the roots
+$r_1 < \dots < r_k$. By @lem-poly-multiplicity-derivative each $r_i$ is
+a root of $f'$ of multiplicity $m_i - 1$, and by @thm-count-rolle $f'$
+has a root in each interval $(r_i, r_{i+1})$, which is positive and
+differs from all the $r_i$. So
+$$
+\operatorname{pos}(f') \ge \sum_{i=1}^{k} (m_i - 1) + (k - 1)
+  = \operatorname{pos}(f) - 1 .
+$$
+By the induction hypothesis for $f'$, which is nonzero of degree
+$n - 1$,
+$\operatorname{pos}(f) \le \operatorname{pos}(f') + 1 \le
+\operatorname{Var}(f') + 1 \le \operatorname{Var}(f) + 1$. A number
+at most $\operatorname{Var}(f) + 1$ with the same parity as
+$\operatorname{Var}(f)$ is at most $\operatorname{Var}(f)$.
+:::
+
+Replacing $x$ by $-x$ turns negative roots into positive ones, so the
+rule also bounds the negative roots, by $\operatorname{Var}(f(-x))$.
+
+::: {#exm-count-descartes}
+For $f = x^5 - x - 1$, $\operatorname{Var}(f) = 1$, so $f$ has at most
+one positive root, and by the parity statement exactly one. The
+polynomial $f(-x) = -x^5 + x - 1$ has coefficients $-1, 0, 0, 0, 1, -1$
+with two sign variations, so $f$ has either two negative roots or none.
+Descartes' rule cannot decide between these, and it is no help with
+roots in a bounded interval such as $(1, 2)$. Sturm's theorem decides
+both.
+:::
+
+```{python}
+#| include: false
+fq = x**5 - x - 1
+check(var(sp.Poly(fq, x).all_coeffs()) == 1, "Var(f) = 1")
+check(sp.Poly(fq.subs(x, -x), x).all_coeffs() == [-1, 0, 0, 0, 1, -1], "coefficients of f(-x)")
+check(var(sp.Poly(fq.subs(x, -x), x).all_coeffs()) == 2, "Var(f(-x)) = 2")
+rq = distinct_real_roots(fq)
+check(len(rq) == 1 and rq[0] > 0, "one real root, positive")
+```
+
+## Sturm sequences {#sec-count-sturm}
+
+Euclid's algorithm applied to $f$ and $f'$ produces a sequence of
+polynomials. Sturm discovered that if each remainder is negated, the
+signs of the sequence at a point $t$ record how many roots of $f$ lie
+to the right of $t$. We define the sequence for any pair $f, g$,
+because @sec-count-tarski needs the general case.
+
+::: {#def-sturm-sequence}
+## Sturm sequence
+
+Let $f, g$ be real polynomials with $f \ne 0$. The *Sturm sequence*
+$\operatorname{Sturm}(f, g) = (h_0, h_1, \dots, h_k)$ is defined by
+$h_0 = f$, $h_1 = g$ and
+$$
+h_{i+1} = -\operatorname{rem}(h_{i-1}, h_i) \qquad (i \ge 1),
+$$
+stopping at the last nonzero term $h_k$. If $g = 0$, the sequence is
+$(f)$. The *classical Sturm sequence* of $f$ is
+$\operatorname{Sturm}(f, f')$. For a real number $t$ we write
+$$
+V(t) = \operatorname{Var}\big(h_0(t), h_1(t), \dots, h_k(t)\big).
+$$
+:::
+
+Up to signs, the terms are the remainders of Euclid's
+algorithm (@thm-euclid-poly), so the sequence ends after at most $\deg g + 1$
+steps.
+
+::: {#lem-sturm-chain}
+Let $f, g$ be nonzero real polynomials and
+$\operatorname{Sturm}(f, g) = (h_0, \dots, h_k)$. Then:
+
+1. $h_{i-1} = q_i h_i - h_{i+1}$ for $1 \le i \le k - 1$, where
+   $q_i = \operatorname{quo}(h_{i-1}, h_i)$, and $h_k$ divides $h_{k-1}$;
+2. $h_k$ divides every $h_i$, and $h_k / \operatorname{lc}(h_k) = \gcd(f, g)$;
+3. let $d = h_k$ and $\tilde h_i = h_i / d$. Then $\tilde h_k = 1$, the
+   relations of item 1 hold for the $\tilde h_i$, two consecutive
+   $\tilde h_i$ never vanish at the same real number, and if
+   $\tilde h_i(t) = 0$ with $0 < i < k$ then
+   $\tilde h_{i-1}(t)\, \tilde h_{i+1}(t) < 0$.
+:::
+
+::: {.proof}
+1. By @thm-division, $h_{i-1} = q_i h_i + \operatorname{rem}(h_{i-1}, h_i)
+   = q_i h_i - h_{i+1}$. The sequence stops at $h_k$ because
+   $\operatorname{rem}(h_{k-1}, h_k) = 0$.
+2. By item 1 and descending induction, $h_k$ divides $h_k$, $h_{k-1}$,
+   $h_{k-2}$, and so on down to $h_1 = g$ and $h_0 = f$. Conversely, by
+   ascending induction using $h_{i+1} = q_i h_i - h_{i-1}$, every common
+   divisor of $f$ and $g$ divides every $h_i$, in particular $h_k$. So
+   the monic polynomial $h_k / \operatorname{lc}(h_k)$ satisfies the
+   conditions of @def-gcd-poly.
+3. Dividing item 1 by $d$ gives the relations for the $\tilde h_i$, and
+   $\tilde h_k = 1$. If $\tilde h_i(t) = \tilde h_{i+1}(t) = 0$, the
+   relation $\tilde h_{i+2} = q_{i+1} \tilde h_{i+1} - \tilde h_i$ gives
+   $\tilde h_{i+2}(t) = 0$, and continuing, $\tilde h_k(t) = 0$, which
+   is false. Finally, if $\tilde h_i(t) = 0$ with $0 < i < k$, then
+   $\tilde h_{i-1}(t) = -\tilde h_{i+1}(t)$, and
+   $\tilde h_{i+1}(t) \ne 0$ because consecutive terms do not both
+   vanish, so $\tilde h_{i-1}(t)\, \tilde h_{i+1}(t) = -\tilde h_{i+1}(t)^2 < 0$.
+:::
+
+The Maxima functions below compute a Sturm sequence, count sign
+variations and evaluate $V(t)$. The function `sturm_seq`
+follows @def-sturm-sequence; `var_count` deletes the zeros from a list of
+numbers and counts the adjacent pairs of opposite sign; `v_at` evaluates
+a sequence at $t$ and counts.
+
+```{python}
+#| echo: false
+maxima_show(STURM_CODE + "\nf : x^3 - 2*x$\ns : sturm_seq(f, diff(f, x))$",
+            "[s, v_at(s, -2), v_at(s, 1), v_at(s, 2)]")
+```
+
+::: {#exm-count-sturm-cubic}
+For $f = x^3 - 2x$ the classical Sturm sequence is
+$$
+h_0 = x^3 - 2x, \quad h_1 = 3x^2 - 2, \quad h_2 = \tfrac43 x, \quad h_3 = 2 .
+$$
+At $t = -2$ the values are $-4, 10, -\tfrac83, 2$, with three sign
+variations; at $t = 2$ they are $4, 10, \tfrac83, 2$, with none; at
+$t = 1$ they are $-1, 1, \tfrac43, 2$, with one. So $V(-2) - V(2) = 3$
+and $V(1) - V(2) = 1$, and the theorem below says that $f$ has three
+distinct roots in $(-2, 2)$, one of them in $(1, 2)$. They are
+$-\sqrt2$, $0$ and $\sqrt2$.
+:::
+
+```{python}
+#| include: false
+fc = x**3 - 2 * x
+sc = sturm(fc, sp.diff(fc, x))
+check(sc == [x**3 - 2 * x, 3 * x**2 - 2, sp.Rational(4, 3) * x, 2], "Sturm sequence of x^3 - 2x")
+check([h.subs(x, -2) for h in sc] == [-4, 10, sp.Rational(-8, 3), 2], "values at -2")
+check([h.subs(x, 2) for h in sc] == [4, 10, sp.Rational(8, 3), 2], "values at 2")
+check([h.subs(x, 1) for h in sc] == [-1, 1, sp.Rational(4, 3), 2], "values at 1")
+check([v_at(sc, t) for t in (-2, 1, 2)] == [3, 1, 0], "V(-2), V(1), V(2)")
+check(distinct_real_roots(fc) == [-sp.sqrt(2), 0, sp.sqrt(2)], "roots of x^3 - 2x")
+check(maxima("[s, v_at(s, -2), v_at(s, 1), v_at(s, 2)]",
+             setup=STURM_CODE + "\nf : x^3 - 2*x$\ns : sturm_seq(f, diff(f, x))$")
+      == "[[x^3-2*x,3*x^2-2,(4*x)/3,2],3,1,0]", "Maxima's Sturm sequence and counts")
+```
+
+::: {#thm-sturm}
+## Sturm's theorem
+
+Let $f$ be a nonzero real polynomial, and let $a < b$ be real numbers
+that are not roots of $f$. Let $V(t)$ count the sign variations of the
+classical Sturm sequence $\operatorname{Sturm}(f, f')$ at $t$. Then the
+number of distinct real roots of $f$ in $(a, b)$ is $V(a) - V(b)$.
+:::
+
+The theorem does not ask $f$ to be squarefree, and it allows $a$ and
+$b$ to be roots of the other polynomials in the sequence. Its proof is
+in @sec-count-tarski, as the case $g = 1$ of a more general theorem.
+
+::: {#exm-count-sturm-quintic}
+For $f = x^5 - x - 1$, Cauchy's bound (@thm-cauchy-bound) puts every
+root in $(-2, 2)$, and $\pm 2$ are not roots. The classical Sturm
+sequence is
+$$
+x^5 - x - 1, \quad 5x^4 - 1, \quad \tfrac45 x + 1, \quad -\tfrac{2869}{256} .
+$$
+At $-2$ the values are $-31, 79, -\tfrac35, -\tfrac{2869}{256}$, with
+two variations; at $2$ they are $29, 79, \tfrac{13}{5},
+-\tfrac{2869}{256}$, with one. So $f$ has exactly one real root.
+With @exm-count-descartes, it is positive, and $f$ has no negative roots.
+:::
+
+```{python}
+#| include: false
+sq = sturm(fq, sp.diff(fq, x))
+check(sq == [fq, 5 * x**4 - 1, sp.Rational(4, 5) * x + 1, sp.Rational(-2869, 256)], "Sturm sequence of the quintic")
+check([h.subs(x, -2) for h in sq] == [-31, 79, sp.Rational(-3, 5), sp.Rational(-2869, 256)], "values at -2")
+check([h.subs(x, 2) for h in sq] == [29, 79, sp.Rational(13, 5), sp.Rational(-2869, 256)], "values at 2")
+check([v_at(sq, t) for t in (-2, 2)] == [2, 1], "V(-2) = 2, V(2) = 1")
+check(cauchy_bound(fq) == 2, "Cauchy bound 2")
+check(maxima("sturm_seq(x^5 - x - 1, 5*x^4 - 1)", setup=STURM_CODE)
+      == "[x^5-x-1,5*x^4-1,(4*x)/5+1,-(2869/256)]", "Maxima agrees")
+```
+
+## The Sturm–Tarski theorem {#sec-count-tarski}
+
+Counting roots is not always enough. @sec-cad-plane needs, at each root
+$c$ of one polynomial $f$, the sign of another polynomial $g$, and
+$c$ is known only through an interval that contains it. Tarski found
+that replacing $f'$ by $f'g$ in the Sturm sequence counts the roots of
+$f$ at which $g$ is positive, minus those at which $g$ is negative.
+
+::: {#def-tarski-query}
+## Tarski query
+
+Let $f, g$ be real polynomials with $f \ne 0$, and $a < b$. The *Tarski
+query* of $g$ for $f$ on $(a, b)$ is
+$$
+\operatorname{TaQ}(g, f; a, b) = \sum_{c} \operatorname{sgn} g(c),
+$$
+the sum over the distinct real roots $c$ of $f$ in $(a, b)$. It is the
+number of these roots at which $g > 0$ minus the number at which
+$g < 0$.
+:::
+
+For $g = 1$ the Tarski query is the number of distinct roots of $f$ in
+$(a, b)$. For $f = x^2 - 2$ and $g = x^3 - 3$ on $(-2, 2)$, both roots
+$\pm\sqrt 2$ give $g(\pm\sqrt2) = \pm 2\sqrt 2 - 3 < 0$, so
+$\operatorname{TaQ}(g, f; -2, 2) = -2$.
+
+```{python}
+#| include: false
+check(taq(x**3 - 3, x**2 - 2, -2, 2) == -2, "TaQ(x^3 - 3, x^2 - 2; -2, 2) = -2")
+check(maxima("tarskiQuery(x^3 - 3, x^2 - 2, x)", setup='load("sarag")$') == "-2", "SARAG's tarskiQuery agrees")
+```
+
+::: {#thm-sturm-tarski}
+## Sturm–Tarski theorem
+
+Let $f, g$ be real polynomials with $f \ne 0$, and let $a < b$ be real
+numbers that are not roots of $f$. Let $V(t)$ count the sign variations
+of $\operatorname{Sturm}(f, f'g)$ at $t$. Then
+$$
+V(a) - V(b) = \operatorname{TaQ}(g, f; a, b).
+$$
+:::
+
+The proof follows the sign variations from $a$ to $b$. They can change
+only at a root of some polynomial in the sequence, and the next two
+lemmas describe what happens there. The first says that a zero in the
+middle of the sequence does no harm when its neighbours have opposite
+signs.
+
+::: {#lem-sturm-crossing}
+Let $p_0, p_1, \dots, p_m$ be real polynomials with $p_m$ a nonzero
+constant, and let $c$ be a real number such that $p_0(c) \ne 0$ and
+$p_{i-1}(c)\, p_{i+1}(c) < 0$ whenever $0 < i < m$ and $p_i(c) = 0$.
+Let $s < c < t$ be such that no $p_i$ has a root in $[s, c)$ or in
+$(c, t]$. Then the sequence $(p_0, \dots, p_m)$ has the same number of
+sign variations at $s$, at $c$ and at $t$.
+:::
+
+::: {.proof}
+Let $Z$ be the set of indices $i$ with $p_i(c) = 0$; by assumption
+$0 \notin Z$ and $m \notin Z$. For $i \notin Z$, $p_i$ has no root in
+the interval $[s, t]$, so it has the same sign at $s$, $c$ and $t$
+by @thm-sign-between-roots. Delete the terms with index in $Z$. At $c$
+this does not change the count, because @def-sign-variations deletes
+zeros anyway. At $s$, every term is nonzero, and each deleted term
+$p_i(s)$ sits between $p_{i-1}(s)$ and $p_{i+1}(s)$, which have the
+signs of $p_{i-1}(c)$ and $p_{i+1}(c)$ and so are of opposite sign. Of
+the two adjacent pairs $(p_{i-1}(s), p_i(s))$ and $(p_i(s), p_{i+1}(s))$
+exactly one has opposite signs, whatever the sign of $p_i(s)$, and after
+the deletion the single pair $(p_{i-1}(s), p_{i+1}(s))$ has opposite
+signs. So the deletion does not change the count at $s$, and likewise
+at $t$. After the deletion all remaining terms have the same signs at
+$s$, $c$ and $t$, so the three counts agree.
+:::
+
+The second lemma describes a root $c$ of $f$. Here the multiplicities
+of @def-multiplicity enter, and through them the characteristic zero
+results of @sec-polynomials.
+
+::: {#lem-sturm-jump}
+Let $f, g$ be real polynomials with $f \ne 0$ and $f'g \ne 0$, let
+$\operatorname{Sturm}(f, f'g) = (h_0, \dots, h_k)$, and let
+$\tilde h_i = h_i / h_k$ as in @lem-sturm-chain. Let $c$ be a real root
+of $f$.
+
+1. If $g(c) = 0$, then $\tilde h_0(c) \ne 0$.
+2. If $g(c) \ne 0$, then $\tilde h_0(c) = 0$. If moreover $s < c < t$
+   and $f f' g$ has no root in $[s, c)$ or in $(c, t]$, then for every
+   $y$ in these two intervals
+   $$
+   \operatorname{sgn}\big(\tilde h_0(y)\, \tilde h_1(y)\big)
+     = \operatorname{sgn}(y - c)\, \operatorname{sgn} g(c) .
+   $$
+:::
+
+::: {.proof}
+Let $c$ have multiplicity $r \ge 1$ in $f$, so $f = (x - c)^r \varphi$
+with $\varphi(c) \ne 0$, and let $e \ge 0$ be the multiplicity of $c$ in
+$g$. By @lem-poly-multiplicity-derivative, $c$ has multiplicity $r - 1$
+in $f'$, so multiplicity $r - 1 + e$ in $f'g$: if $f' = (x - c)^{r-1}
+A$ and $g = (x - c)^e B$ with $A(c) B(c) \ne 0$, then
+$f'g = (x - c)^{r-1+e} AB$ with $(AB)(c) \ne 0$.
+
+A power $(x - c)^j$ divides $h_k$ exactly when it divides both $f$ and
+$f'g$, because $h_k$ is a constant times $\gcd(f, f'g)$
+by @lem-sturm-chain. So $c$ has multiplicity $\min(r, r - 1 + e)$ in
+$h_k$, and multiplicity $r - \min(r, r - 1 + e)$ in
+$\tilde h_0 = f / h_k$. If $e \ge 1$, this is $0$, so
+$\tilde h_0(c) \ne 0$. If $e = 0$, it is $1$, so $\tilde h_0(c) = 0$.
+
+For the sign, let $e = 0$. Since $h_0 = f$ and $h_1 = f'g$,
+$$
+\tilde h_0\, \tilde h_1 = \frac{f \cdot f' g}{h_k^2},
+\qquad
+f \cdot f' g = (x - c)^{2r - 1} P, \quad
+P = \varphi \cdot \big(r \varphi + (x - c)\varphi'\big) \cdot g ,
+$$
+using $f' = (x - c)^{r-1}\big(r\varphi + (x - c)\varphi'\big)$. Then
+$P(c) = r\, \varphi(c)^2 g(c)$ has the sign of $g(c)$. The polynomial
+$P$ has no root in $[s, t]$: it is nonzero at $c$, and elsewhere in
+$[s, t]$ the product $f f' g$ is nonzero. So $P$ has the sign of $g(c)$
+throughout $[s, t]$, by @thm-sign-between-roots. The denominator
+$h_k^2$ is positive at each $y \ne c$ in $[s, t]$, because $h_k$
+divides $f$, which has no root there. Finally $(y - c)^{2r - 1}$ has the
+sign of $y - c$, because $2r - 1$ is odd.
+:::
+
+We can now prove the Sturm–Tarski theorem.
+
+::: {.proof}
+If $f'g = 0$, then either $g = 0$, so
+every term of the Tarski query is $0$, or $f$ is a nonzero constant
+with no roots; in both cases the query is $0$, and so is
+$V(a) - V(b)$, because the sequence $(f)$ has no sign variations. So
+assume $f'g \ne 0$, and let $d = h_k$ and $\tilde h_i = h_i / d$ as
+in @lem-sturm-chain. Write $W(t)$ for the number of sign variations of
+$(\tilde h_0(t), \dots, \tilde h_k(t))$.
+
+Since $d$ divides $f$, and $f(a) \ne 0$, also $d(a) \ne 0$. The numbers
+$h_i(a) = d(a)\, \tilde h_i(a)$ are the numbers $\tilde h_i(a)$
+multiplied by the same nonzero number, so $V(a) = W(a)$. Likewise
+$V(b) = W(b)$.
+
+Let $c_1 < c_2 < \dots < c_m$ be the numbers in $(a, b)$ that are roots
+of $f f' g$ or of some $\tilde h_i$; there are finitely many, since all
+these polynomials are nonzero. Choose numbers $t_0, \dots, t_m$ with
+$$
+a < t_0 < c_1 < t_1 < c_2 < \dots < c_m < t_m < b
+$$
+(if $m = 0$, a single $t_0$ in $(a, b)$). On each of the intervals
+$(a, t_0]$, $[t_{j-1}, c_j)$, $(c_j, t_j]$ and $[t_m, b)$, none of
+these polynomials has a root. By @lem-sturm-chain the sequence
+$(\tilde h_0, \dots, \tilde h_k)$ satisfies the hypotheses
+of @lem-sturm-crossing at every point $c$ where $\tilde h_0(c) \ne 0$.
+
+*The ends.* $\tilde h_0(a) \ne 0$ because $\tilde h_0$ divides $f$.
+Choose $s < a$ so close to $a$ that no $\tilde h_i$ has a root in
+$[s, a)$; then @lem-sturm-crossing at $c = a$ gives $W(a) = W(t_0)$.
+In the same way $W(t_m) = W(b)$.
+
+*A point $c_j$ with $\tilde h_0(c_j) \ne 0$.* @lem-sturm-crossing gives
+$W(t_{j-1}) = W(t_j)$. Such a point is not a root of $f$, or it is a
+root at which $g(c_j) = 0$, by @lem-sturm-jump. In both cases it
+contributes $0$ to the Tarski query.
+
+*A point $c_j$ with $\tilde h_0(c_j) = 0$.* Then $f(c_j) = 0$, and
+$g(c_j) \ne 0$ by @lem-sturm-jump. By @lem-sturm-chain,
+$\tilde h_1(c_j) \ne 0$, so @lem-sturm-crossing applies to the
+shortened sequence $(\tilde h_1, \dots, \tilde h_k)$ and its count
+$W_1$ satisfies $W_1(t_{j-1}) = W_1(t_j)$. At $t_{j-1}$ and $t_j$ the
+first two terms are nonzero, so
+$$
+W(y) = \big[\tilde h_0(y)\, \tilde h_1(y) < 0\big] + W_1(y)
+\qquad (y = t_{j-1}, t_j),
+$$
+where $[P]$ is $1$ if $P$ holds and $0$ otherwise. By @lem-sturm-jump,
+$\tilde h_0 \tilde h_1$ has the sign $-\operatorname{sgn} g(c_j)$ at
+$t_{j-1}$ and $\operatorname{sgn} g(c_j)$ at $t_j$. If $g(c_j) > 0$,
+then $W(t_{j-1}) - W(t_j) = 1 - 0 = 1$; if $g(c_j) < 0$, it is
+$0 - 1 = -1$. Either way $W(t_{j-1}) - W(t_j) = \operatorname{sgn} g(c_j)$.
+
+Every root of $f$ in $(a, b)$ is one of the $c_j$. Adding up,
+$$
+V(a) - V(b) = W(t_0) - W(t_m) = \sum_{j=1}^{m} \big(W(t_{j-1}) - W(t_j)\big)
+ = \sum_{\substack{c \in (a, b)\\ f(c) = 0}} \operatorname{sgn} g(c)
+ = \operatorname{TaQ}(g, f; a, b).
+$$
+:::
+
+Sturm's theorem is the special case $g = 1$.
+
+::: {.proof}
+In @thm-sturm, take $g = 1$ in @thm-sturm-tarski. Then
+$\operatorname{Sturm}(f, f'g) = \operatorname{Sturm}(f, f')$, and
+$\operatorname{TaQ}(1, f; a, b)$ adds $1$ for each distinct root of $f$
+in $(a, b)$.
+:::
+
+The proof shows how repeated roots are handled. Dividing the whole
+sequence by $h_k$, a constant times $\gcd(f, f'g)$, does not change $V$
+at $a$ or $b$, and leaves a sequence in which each root of $f$ with
+$g(c) \ne 0$ is a simple root of $\tilde h_0$. For $g = 1$ this
+quotient $\tilde h_0$ is the squarefree part of
+$f$ (@thm-squarefree-part).
+
+::: {#exm-count-tarski-zero}
+Let $f = x^3 - 2x$ and $g = x$. Then $f'g = 3x^3 - 2x$ and
+$$
+\operatorname{Sturm}(f, f'g) = \big(x^3 - 2x,\ 3x^3 - 2x,\ \tfrac43 x\big),
+$$
+whose last term is not constant: $\gcd(f, f'g) = x$, because $0$ is a
+root of both. At $-2$ the values are $-4, -20, -\tfrac83$, and at $2$
+they are $4, 20, \tfrac83$, with no variations in either case. So
+$\operatorname{TaQ}(x, f; -2, 2) = 0$. Directly, $g$ is $-\sqrt2$, $0$
+and $\sqrt2$ at the three roots, and the signs add up to $0$.
+:::
+
+```{python}
+#| include: false
+st0 = sturm(fc, sp.expand(sp.diff(fc, x) * x))
+check(st0 == [x**3 - 2 * x, 3 * x**3 - 2 * x, sp.Rational(4, 3) * x], "Sturm(f, f'x)")
+check([h.subs(x, -2) for h in st0] == [-4, -20, sp.Rational(-8, 3)] and [h.subs(x, 2) for h in st0] == [4, 20, sp.Rational(8, 3)], "values")
+check(v_at(st0, -2) == 0 and v_at(st0, 2) == 0, "no variations")
+check(taq(x, fc, -2, 2) == 0, "TaQ(x, x^3 - 2x; -2, 2) = 0")
+check(sp.gcd(fc, sp.expand(sp.diff(fc, x) * x)) == x, "gcd(f, f'g) = x")
+```
+
+When $(a, b)$ contains exactly one root of $f$, the Tarski query is the
+sign of $g$ at that root. This is how later chapters compute signs at
+roots known only through an interval.
+
+::: {#lem-sign-at-root}
+## Sign at a root
+
+Let $f, g$ be real polynomials with $f \ne 0$, and let $a < b$ be real
+numbers that are not roots of $f$, such that $(a, b)$ contains exactly
+one root $c$ of $f$. Let $V(t)$ count the sign variations of
+$\operatorname{Sturm}(f, f'g)$ at $t$. Then
+$V(a) - V(b) = \operatorname{sgn} g(c)$.
+:::
+
+::: {.proof}
+By @thm-sturm-tarski, $V(a) - V(b) = \operatorname{TaQ}(g, f; a, b)$,
+and the sum defining the query has the single term
+$\operatorname{sgn} g(c)$.
+:::
+
+This is Lemma 8.4.2 of @mishra1993algorithmic, which proves it
+directly.
+
+::: {#exm-count-sign-sqrt2}
+The interval $(1, 2)$ contains exactly one root of $f = x^2 - 2$,
+namely $\sqrt 2 \approx 1.41421$, and $f(1) = -1$, $f(2) = 2$. The
+function `sign_at_root` computes $V(1) - V(2)$ for
+$\operatorname{Sturm}(f, f'g)$.
+
+```{python}
+#| echo: false
+maxima_show(STURM_CODE + "\n" + SIGN_CODE,
+            "[sign_at_root(x^3 - 3, x^2 - 2, 1, 2),\n sign_at_root(x - 7/5, x^2 - 2, 1, 2)]")
+```
+
+So $(\sqrt2)^3 - 3 < 0$ and $\sqrt 2 - \tfrac75 > 0$. For
+$g = x^3 - 3$ the sequence is
+$$
+x^2 - 2, \quad 2x^4 - 6x, \quad 2 - x^2, \quad 6x - 8, \quad -\tfrac29 ,
+$$
+with $V(1) = 2$ and $V(2) = 3$. The second value is small,
+$\sqrt2 - \tfrac75 \approx 0.0142$, and the computation found its sign
+with rational arithmetic alone.
+:::
+
+```{python}
+#| include: false
+f2 = x**2 - 2
+check(sturm_count(f2, 1, 2) == 1 and (f2.subs(x, 1), f2.subs(x, 2)) == (-1, 2), "one root of x^2 - 2 in (1, 2)")
+s32 = sturm(f2, sp.expand(sp.diff(f2, x) * (x**3 - 3)))
+check(s32 == [x**2 - 2, 2 * x**4 - 6 * x, 2 - x**2, 6 * x - 8, sp.Rational(-2, 9)], "Sturm(f, f'(x^3 - 3))")
+check(v_at(s32, 1) == 2 and v_at(s32, 2) == 3, "V(1) = 2 and V(2) = 3")
+check(sturm_tarski(x**3 - 3, f2, 1, 2) == -1 and sign_at(x**3 - 3, sp.sqrt(2)) == -1, "sign of x^3 - 3 at sqrt 2")
+check(sturm_tarski(x - sp.Rational(7, 5), f2, 1, 2) == 1 and sign_at(x - sp.Rational(7, 5), sp.sqrt(2)) == 1, "sign of x - 7/5 at sqrt 2")
+check(abs(float(sp.sqrt(2) - sp.Rational(7, 5)) - 0.0142) < 5e-5, "sqrt 2 - 7/5 is about 0.0142")
+check(maxima("[sign_at_root(x^3 - 3, x^2 - 2, 1, 2),\n sign_at_root(x - 7/5, x^2 - 2, 1, 2)]",
+             setup=STURM_CODE + "\n" + SIGN_CODE) == "[-1,1]", "Maxima's sign_at_root")
+```
+
+With three Tarski queries we can count the roots at which $g$ is
+positive, negative or zero separately.
+
+::: {#cor-count-sign-conditions}
+Let $f, g$ be real polynomials with $f \ne 0$, and $a < b$ not roots of
+$f$. Let $n_{>0}$, $n_{<0}$ and $n_{=0}$ be the numbers of distinct
+roots $c$ of $f$ in $(a, b)$ with $g(c) > 0$, $g(c) < 0$ and
+$g(c) = 0$. Then
+$$
+n_{>0} = \tfrac12\big(\operatorname{TaQ}(g^2) + \operatorname{TaQ}(g)\big), \quad
+n_{<0} = \tfrac12\big(\operatorname{TaQ}(g^2) - \operatorname{TaQ}(g)\big), \quad
+n_{=0} = \operatorname{TaQ}(1) - \operatorname{TaQ}(g^2),
+$$
+where $\operatorname{TaQ}(h)$ abbreviates $\operatorname{TaQ}(h, f; a, b)$,
+each computed by @thm-sturm-tarski.
+:::
+
+::: {.proof}
+By @def-tarski-query, $\operatorname{TaQ}(1) = n_{>0} + n_{<0} + n_{=0}$,
+$\operatorname{TaQ}(g) = n_{>0} - n_{<0}$, and
+$\operatorname{TaQ}(g^2) = n_{>0} + n_{<0}$, because $g^2 > 0$ wherever
+$g \ne 0$. Solving these three equations gives the formulas.
+:::
+
+## Isolating real roots {#sec-count-isolation}
+
+Sturm's theorem counts roots in an interval. Halving intervals and
+counting again traps each root in its own interval.
+
+::: {#thm-root-isolation}
+## Root isolation
+
+Let $f$ be a real polynomial of degree at least $1$ with rational
+coefficients, and let $B = 1 + \max_{i < n} |a_i / a_n|$ be its Cauchy
+bound. Start with the list $L$ holding the single interval $(-B, B)$,
+and repeat the following until $L$ is empty. Remove an interval
+$(u, v)$ from $L$ and compute $N = V(u) - V(v)$ for
+$\operatorname{Sturm}(f, f')$.
+
+- If $N = 0$, discard $(u, v)$.
+- If $N = 1$, output $(u, v)$.
+- If $N \ge 2$, let $w$ be the first of the numbers
+  $$
+  \tfrac{u+v}{2}, \quad \tfrac{u+v}{2} + \tfrac{v-u}{4}, \quad
+  \tfrac{u+v}{2} + \tfrac{v-u}{8}, \quad \dots
+  $$
+  that is not a root of $f$, and put $(u, w)$ and $(w, v)$ into $L$.
+
+This procedure stops. The output intervals are disjoint, have rational
+endpoints that are not roots of $f$, and each contains exactly one real
+root of $f$; every real root of $f$ lies in one of them.
+:::
+
+::: {.proof}
+By @thm-cauchy-bound every real root $r$ satisfies $|r| < B$, so $\pm B$
+are not roots and all real roots lie in $(-B, B)$. All the numbers
+computed are rational, because $B$ is. A suitable $w$ exists because
+the listed numbers are distinct and $f$ has finitely many roots. So
+every interval ever placed in $L$ has endpoints that are not roots of
+$f$, and by @thm-sturm, $N$ is the number of distinct roots of $f$ in
+$(u, v)$.
+
+The intervals in $L$ and in the output are always disjoint, and every
+real root of $f$ lies in one of them or in a discarded interval with
+$N = 0$, which holds no root. Splitting at $w$, which is not a root,
+does not lose any root. So when $L$ is empty, the output intervals
+contain all the real roots, one each.
+
+To see that the procedure stops, note that $w$ lies in
+$[u + \tfrac14 (v - u),\, u + \tfrac34 (v - u)]$, so each half has
+length at most $\tfrac34 (v - u)$, and an interval obtained by $\ell$
+splittings has length at most $2B (\tfrac34)^\ell$. If $f$ has at least
+two distinct real roots, let $\delta$ be the smallest distance between
+two of them. An interval shorter than $\delta$ contains at most one
+root and is never split. Choosing $\ell$ with
+$2B (\tfrac34)^\ell < \delta$, no interval is split more than $\ell$
+times, so at most $2^{\ell + 1}$ intervals are ever created. If $f$ has
+at most one real root, no interval is split at all.
+:::
+
+The Maxima function `isolate` below implements the procedure, with
+`cauchy_bound` computing $B$ and `split_point` choosing $w$.
+
+```{python}
+#| echo: false
+maxima_show(ISOLATE_CODE, "[isolate(x^3 - 2*x), isolate(x^5 - x - 1)]")
+```
+
+```{python}
+#| include: false
+check(maxima("[isolate(x^3 - 2*x), isolate(x^5 - x - 1)]", setup=STURM_CODE + "\n" + ISOLATE_CODE)
+      == "[[[-3,-(3/4)],[-(3/4),3/8],[3/8,3/2]],[[-2,2]]]", "Maxima's isolate")
+check(isolate(fc) == [(-3, sp.Rational(-3, 4)), (sp.Rational(-3, 4), sp.Rational(3, 8)), (sp.Rational(3, 8), sp.Rational(3, 2))],
+      "isolating intervals for x^3 - 2x")
+check(isolate(fq) == [(-2, 2)], "isolating interval for the quintic")
+check(cauchy_bound(fc) == 3, "Cauchy bound 3 for x^3 - 2x")
+check(fc.subs(x, 0) == 0 and fc.subs(x, sp.Rational(3, 2)) == sp.Rational(3, 8), "0 is a root, 3/2 is not")
+```
+
+::: {#exm-count-isolate-cubic}
+For $f = x^3 - 2x$, $B = 3$ and $V(-3) - V(3) = 3$. The midpoint $0$ is
+a root, so the procedure splits at $0 + \tfrac64 = \tfrac32$, where
+$f(\tfrac32) = \tfrac38$. The interval $(\tfrac32, 3)$ holds no root;
+$(-3, \tfrac32)$ holds three and is split at $-\tfrac34$, and so on.
+The output is $(-3, -\tfrac34)$, $(-\tfrac34, \tfrac38)$ and
+$(\tfrac38, \tfrac32)$, holding $-\sqrt2$, $0$ and $\sqrt 2$. For
+$x^5 - x - 1$ the first interval $(-2, 2)$ already holds exactly one
+root.
+:::
+
+An isolating interval can be shrunk around its root. When the root is
+simple, plain bisection by signs works, because the polynomial changes
+sign across it.
+
+::: {#lem-count-simple-sign-change}
+Let $f$ be a real polynomial and $u < v$ real numbers that are not
+roots of $f$, such that $(u, v)$ contains exactly one root $c$ of $f$,
+and $c$ is a simple root. Then $f(u)$ and $f(v)$ have opposite signs.
+:::
+
+::: {.proof}
+Write $f = (x - c)\, q$ with $q(c) \ne 0$. A root of $q$ in $[u, v]$
+would be a root of $f$ in $[u, v]$, so it could only be $c$, which it is
+not. By @thm-sign-between-roots $q$ has one sign on $[u, v]$, while
+$u - c < 0 < v - c$.
+:::
+
+By @thm-squarefree-part we can replace $f$ by its squarefree part,
+whose roots are the same and all simple. Then if $(u, v)$ isolates a
+root and $m = \tfrac{u+v}{2}$, either $f(m) = 0$ and the root is the
+rational number $m$, or exactly one of $(u, m)$ and $(m, v)$ has
+endpoints with values of opposite sign, and it holds the root
+by @lem-count-simple-sign-change and @thm-ivt. The function `refine`
+below performs $n$ such halvings.
+
+```{python}
+#| echo: false
+maxima_show(REFINE_CODE, "float(refine(x^5 - x - 1, -2, 2, 19))")
+```
+
+```{python}
+#| include: false
+check(sp.gcd(fq, sp.diff(fq, x)) == 1, "the quintic is squarefree")
+ref = maxima("refine(x^5 - x - 1, -2, 2, 19)", setup=REFINE_CODE)
+check(ref == "[19125/16384,153001/131072]", "refine's interval")
+lo, hi = sp.Rational(19125, 16384), sp.Rational(153001, 131072)
+check(hi - lo == sp.Rational(4, 2**19), "width 4/2^19")
+check(lo < rq[0] < hi, "the root lies in the refined interval")
+check(abs(float(lo) - 1.1672974) < 1e-7 and abs(float(hi) - 1.1673050) < 1e-7, "decimal ends")
+check(abs(float(rq[0]) - 1.16730) < 5e-6, "root about 1.16730")
+check(float(sp.Rational(4, 2**19)) < 7.7e-6, "width below 7.7e-6")
+```
+
+Nineteen halvings of $(-2, 2)$ leave an interval of width
+$4/2^{19} < 7.7 \times 10^{-6}$, from about $1.1672974$ to $1.1673050$,
+so the real root of $x^5 - x - 1$ is $1.16730$ to five decimal places.
+Every step compared rational numbers exactly.
+
+## Notes and further reading {#sec-count-notes}
+
+Section 2.2 of @basu2006algorithms proves Descartes' rule (Theorem 2.33)
+as a case of the Budan–Fourier theorem, and Sturm's theorem
+(Theorem 2.50) and Tarski's theorem (Theorem 2.61) through Cauchy
+indices of rational functions. @mishra1993algorithmic [Section 8.4]
+defines sign variations and Sturm sequences (Definitions 8.4.1 and
+8.4.2) and proves the Sturm–Tarski theorem (Theorem 8.4.3) from two
+lemmas, Lemma 8.4.1 on intervals without roots of $f$ and Lemma 8.4.2,
+our @lem-sign-at-root; the proof here follows the same plan, with the
+division by the last term of the sequence made explicit. Mishra also
+gives the bisection procedure of @thm-root-isolation, with a bound on
+its running time [Section 8.5.2]. @cor-count-sign-conditions is the
+first case of the sign determination method of @basu2006algorithms
+[Section 10.3], which counts the roots of $f$ at which several
+polynomials take prescribed signs. Maxima's SARAG package, written to
+accompany @basu2006algorithms, provides Tarski queries (`tarskiQuery`)
+and root isolation (`isolateRoots`).
+
+The file `lean/RealAlgebraBook/Ch03.lean`
+proves @thm-sturm, @thm-sturm-tarski and @lem-sign-at-root in the form stated here, with
+$V$ evaluated at endpoints that are not roots of $f$. It derives them
+from the Sturm–Tarski theorem of the TauCeti library, which counts
+one-sided sign variations, and from Mathlib's definition of the Sturm
+sequence; the file also restates the inequality of @thm-descartes from
+Mathlib.
+
+## Exercises {#sec-count-exercises}
+
+::: {#exr-ch3-descartes}
+What does Descartes' rule say about the positive and the negative roots
+of $x^3 - 3x + 1$? Use Sturm's theorem on $(-3, 0)$ and $(0, 3)$ to
+settle the question.
+:::
+
+::: {#exr-ch3-quartic}
+Compute the classical Sturm sequence of $x^4 - 4x + 1$. How many real
+roots does the polynomial have, and between which consecutive integers
+do they lie?
+:::
+
+::: {#exr-ch3-repeated}
+Compute $\operatorname{Sturm}(f, f')$ for $f = x^3 - x^2 - x + 1$, and
+check @thm-sturm on $(-2, 2)$. What is the last term of the sequence,
+and why is it not constant?
+:::
+
+::: {#exr-ch3-quadratic}
+Let $f = x^2 + bx + c$ with real $b, c$, and $D = b^2 - 4c$. Compute
+$\operatorname{Sturm}(f, f')$, and use @thm-sturm on $(-T, T)$ for
+large $T$ to show that $f$ has two, one or no real roots as $D$ is
+positive, zero or negative.
+:::
+
+::: {#exr-ch3-taq}
+Let $f = x^3 - 2x$ and $g = x - 1$. Use @cor-count-sign-conditions to
+count the roots of $f$ in $(-2, 2)$ at which $g$ is positive, and those
+at which it is negative. Check the answer against the roots.
+:::
+
+::: {#exr-ch3-sign-cbrt}
+The interval $(1, 2)$ contains exactly one root of $x^3 - 2$.
+Use @lem-sign-at-root to find the sign of $x^2 - x - 1$ at $\sqrt[3]{2}$.
+:::
+
+::: {#exr-ch3-isolate}
+Apply the procedure of @thm-root-isolation by hand to $x^2 - 2$. Which
+intervals does it output?
+:::
+
+::: {#exr-ch3-all-real}
+Let $f = a_n x^n + \dots + a_0$ be a real polynomial with $a_0 \ne 0$
+all of whose complex roots are real. Prove that
+$\operatorname{Var}(f(x)) + \operatorname{Var}(f(-x)) \le n$, and deduce
+that $\operatorname{pos}(f) = \operatorname{Var}(f)$.
 :::
