@@ -5,16 +5,18 @@ system of linear equations has a nonzero solution: it does exactly when
 the determinant is zero. @sec-resultants and @sec-subresultants ask the
 same question for systems of any size, whose unknowns are the
 coefficients of two polynomials, and they ask it for matrices whose
-entries are themselves polynomials. They also need an identity that
-writes the determinant of a matrix as a combination of its rows, the
-adjugate identity $A \operatorname{adj}(A) = \det(A) I$.
+entries are themselves polynomials. They also need to write the row
+vector $(0, \dots, 0, \det A)$ as a combination of the rows of a square
+matrix $A$, with coefficients computed from the entries of $A$ by
+addition, subtraction and multiplication alone, so that no division is
+needed.
 
 This appendix defines the determinant of an $n \times n$ matrix as a sum
 over permutations and derives from the definition the rules for rows and
 columns and the expansion along a row or a column. It ends with the two
-results the chapters on elimination use: the adjugate identity, and the
-criterion that over a field a determinant vanishes exactly when the
-columns are linearly dependent.
+results the chapters on elimination use: the adjugate identity, which
+provides that combination, and the criterion that over a field a
+determinant vanishes exactly when the columns are linearly dependent.
 
 ```{python}
 #| include: false
@@ -178,15 +180,27 @@ check(all((-1) ** inversions(p) == -(-1) ** inversions(
 ## The determinant {#sec-det-definition}
 
 The entries of the matrices in @sec-resultants are numbers, or
-polynomials in some variables. Both kinds of entry can be added and
-multiplied, every entry has a negative, and the usual rules hold:
-addition and multiplication are associative and commutative,
-multiplication distributes over addition, and there are a zero and a
-one. A set with two such operations is a *commutative ring*. Every field
-is a commutative ring, and so are the integers $\mathbb{Z}$ and the
-polynomial rings $K[x]$ and $K[x, y]$ over a field $K$. Division is not
-available in $\mathbb{Z}$ or in $K[x]$, and the definition and most of
-the results below do not use it.
+polynomials in some variables. Both kinds of entry can be added,
+subtracted and multiplied, and the usual rules of arithmetic hold. A
+polynomial such as $x$ has no inverse among the polynomials, though, so
+the entries do not form a field in the sense of @sec-polynomials. The
+rules that remain have a name.
+
+::: {#def-commutative-ring}
+## Commutative ring
+
+A *commutative ring* is a set $R$ with an addition, a multiplication and
+two distinct elements $0$ and $1$ that satisfy every rule in the
+definition of a field (@sec-polynomials) except one: a nonzero element
+need not have an inverse $a^{-1}$.
+:::
+
+Every field is a commutative ring, and so are the integers $\mathbb{Z}$
+and the polynomial rings $K[x]$ and $K[x, y]$ over a field $K$, whose
+elements are polynomials with coefficients in $K$ in the variable $x$,
+or in $x$ and $y$. Division is not available in $\mathbb{Z}$ or in
+$K[x]$, and the definition below and most of the results of this
+appendix do not use it.
 
 ::: {#def-determinant}
 ## Determinant
@@ -326,8 +340,10 @@ and @lem-det-transpose.
 
 For an $n \times n$ matrix $A$ with $n \ge 1$, write $A_{ij}$ for the
 $(n-1) \times (n-1)$ matrix obtained by deleting row $i$ and column $j$.
-The ring element $(-1)^{i+j} \det A_{ij}$ is the $(i, j)$ *cofactor* of
-$A$. The signs $(-1)^{i+j}$ form a chessboard pattern with $+$ in the
+More generally, the determinant of a square matrix formed from some of
+the rows of $A$ and the same number of its columns is a *minor* of $A$;
+$\det A_{ij}$ is the $(i, j)$ minor. The ring element
+$(-1)^{i+j} \det A_{ij}$ is the $(i, j)$ *cofactor* of $A$. The signs $(-1)^{i+j}$ form a chessboard pattern with $+$ in the
 top left corner.
 
 ::: {#thm-laplace}
@@ -574,25 +590,36 @@ check(apa_C * sp.Matrix([1, -2, 1]) == sp.zeros(3, 1), "x = (1, -2, 1) solves Ax
 check(apa_C.nullspace() == [sp.Matrix([1, -2, 1])], "the solutions are the multiples of (1, -2, 1)")
 ```
 
-Over a commutative ring that is not a field the theorem needs care. Over
-$\mathbb{Z}$ the matrix $\begin{pmatrix} 2 & 0 \\ 0 & 1\end{pmatrix}$
-has determinant $2 \ne 0$, yet its inverse has the entry $\tfrac12$,
-which is not an integer. @sec-resultants applies the theorem over a
-field: to polynomials with numerical coefficients, or after substituting
-numbers for the variables.
+```{python}
+#| include: false
+check(2 % 6 != 0 and (3 * 2) % 6 == 0 and 3 % 6 != 0, "modulo 6: det (2) is nonzero, yet 3 * 2 = 0")
+```
+
+Both halves of the proof divide, by $x_k$ and by $a$, so they need a
+field. Over a commutative ring in which a product of nonzero elements
+can be zero, the theorem can fail. With arithmetic modulo $6$, the
+$1 \times 1$ matrix $A = (2)$ has $\det A = 2 \ne 0$, yet
+$3 \cdot 2 \equiv 0$, so $x = (3)$ is a nonzero solution of $Ax = 0$.
+The chapter on resultants, @sec-resultants, applies the theorem over a
+field: to polynomials with numerical coefficients, or after
+substituting numbers for the variables.
 
 ## Notes and further reading {#sec-det-notes}
 
 Section 11.4 of @dummit2004abstract develops determinants over any
-commutative ring from the properties of multilinear alternating
-functions. Their Theorem 24 is the formula of @def-determinant,
+commutative ring from its properties: it is linear in each column and
+vanishes when two columns are equal (they call such functions
+*multilinear* and *alternating*), and it takes the value $1$ at the
+identity matrix. Their Theorem 24 is the formula of @def-determinant,
 Corollary 25 is @lem-det-transpose, Theorem 29 is @thm-laplace and
-Theorem 30 is @thm-adjugate, and their Corollary 27
-extends @thm-det-zero-dependent from fields to integral
-domains. @olver2018applied [section 1.9] take the opposite route, starting from
-the effect of row operations and computing determinants by Gaussian
-elimination (their Theorem 1.52); they give the sum over permutations as
-their equation (1.87).
+Theorem 30 is @thm-adjugate. Their Corollary 27
+extends @thm-det-zero-dependent from fields to *integral domains*, the
+commutative rings in which a product of nonzero elements is never zero,
+such as $\mathbb{Z}$ and $K[x_1, \dots, x_k]$; the integers modulo $6$
+are not one. The book by @olver2018applied [section 1.9] takes the
+opposite route, starting from the effect of row operations and
+computing determinants by Gaussian elimination (their Theorem 1.52);
+it gives the sum over permutations as equation (1.87).
 
 Counting inversions is one of several equivalent ways to define the sign
 of a permutation. @dummit2004abstract [section 3.5] let a permutation

@@ -112,8 +112,8 @@ only root is $x = -1$, where $f_{-1} = -2y^2 + y + 1 = -(2y + 1)(y - 1)$
 and $g_{-1} = y - 1$ share the root $1$. At $x = 1$ the leading
 coefficient of $f$ vanishes, the resultant is $2$, and $f_1 = y + 1$ has
 dropped to degree $1$. The leading coefficient of $g$ does not vanish,
-so part 2 of @thm-resultant-specialisation applies with $f$ and $g$
-exchanged: the resultant at $x = 1$ is
+so part 3 of @thm-resultant-specialisation applies, with $m = 2$,
+$n = 1$ and $l = 1$: the resultant at $x = 1$ is
 $1^{2-1} (-1)^{(2-1) \cdot 1}\operatorname{Res}(y + 1, y - 1) = -(-2) = 2$,
 and it is not zero, in agreement with the fact that $y + 1$ and $y - 1$
 have no common root.
@@ -125,7 +125,7 @@ check(ch5_res(ch5_fl, ch5_y - 1, ch5_y) == ch5_x + 1, "Res = x + 1")
 sym_equal(ch5_fl.subs(ch5_x, -1), -(2 * ch5_y + 1) * (ch5_y - 1), "f at x = -1")
 check(ch5_res(ch5_fl, ch5_y - 1, ch5_y).subs(ch5_x, 1) == 2, "the resultant is 2 at x = 1")
 check(ch5_res(ch5_y + 1, ch5_y - 1, ch5_y) == -2, "Res(y + 1, y - 1) = -2")
-check(1 ** (2 - 1) * (-1) ** ((2 - 1) * 1) * (-2) == 2, "the formula of part 2")
+check(1 ** (2 - 1) * (-1) ** ((2 - 1) * 1) * (-2) == 2, "the formula of part 3")
 ```
 
 **@exr-ch5-multiplicative.** Let $f$ have leading coefficient $a$ and
