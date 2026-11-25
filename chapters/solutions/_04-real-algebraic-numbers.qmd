@@ -1,0 +1,191 @@
+## Chapter 4 {#sec-solutions-4}
+
+```{python}
+#| include: false
+from checks.ch03 import (distinct_real_roots as ch4_roots, sign_at as ch4_sign_at,
+                         sturm as ch4_sturm, sturm_count as ch4_count, sturm_tarski as ch4_st,
+                         v_at as ch4_v, x as ch4_x)
+
+
+def ch4_halve(f, u, v):
+    m = (u + v) / 2
+    if f.subs(ch4_x, m) == 0:
+        return m, m
+    return (u, m) if f.subs(ch4_x, u) * f.subs(ch4_x, m) < 0 else (m, v)
+```
+
+**@exr-ch4-minpoly.** Let $\alpha = 1 + \sqrt 2$. Then
+$(\alpha - 1)^2 = 2$, so $\alpha^2 - 2\alpha - 1 = 0$ and $\alpha$ is a
+root of $x^2 - 2x - 1$. A monic rational polynomial of degree $1$ with
+root $\alpha$ would be $x - \alpha$, which needs $\alpha$ rational; but
+then $\sqrt 2 = \alpha - 1$ would be rational. So no polynomial of
+degree $1$ works, and $x^2 - 2x - 1$ is the minimal polynomial.
+
+```{python}
+#| include: false
+check(sp.expand((1 + sp.sqrt(2))**2 - 2 * (1 + sp.sqrt(2)) - 1) == 0, "1 + sqrt 2 is a root")
+check(sp.minimal_polynomial(1 + sp.sqrt(2), ch4_x) == ch4_x**2 - 2 * ch4_x - 1, "minimal polynomial")
+```
+
+**@exr-ch4-cubic.** By @lem-rational-root a rational root would be
+$\pm 1$, where $x^3 - 3x + 1$ takes the values $-1$ and $3$. A cubic
+with no rational root has no factor of degree $1$ over $\mathbb{Q}$, so
+it is irreducible (@sec-poly-factorisation). It is monic, irreducible,
+and has each of its roots as a root, so by @thm-alg-minpoly it is the
+minimal polynomial of each of them.
+
+```{python}
+#| include: false
+ch4_c = ch4_x**3 - 3 * ch4_x + 1
+check((ch4_c.subs(ch4_x, 1), ch4_c.subs(ch4_x, -1)) == (-1, 3), "values at 1 and -1")
+check(sp.factor_list(ch4_c) == (1, [(ch4_c, 1)]), "irreducible over Q")
+check(len(ch4_roots(ch4_c)) == 3, "three real roots")
+```
+
+**@exr-ch4-quartic-minpoly.** Let $f = x^4 - 10x^2 + 1$. A rational root
+would be $\pm 1$, and $f(\pm 1) = -8$. Suppose
+$f = (x^2 + ax + b)(x^2 + cx + d)$ with rational coefficients (we may
+take both factors monic). Comparing coefficients of $x^3$, $x^2$, $x$
+and $1$:
+$$
+a + c = 0, \qquad b + d + ac = -10, \qquad ad + bc = 0, \qquad bd = 1 .
+$$
+So $c = -a$ and $a(d - b) = 0$. If $a = 0$, then $b + d = -10$ and
+$bd = 1$, so $b$ and $d$ are the roots of $t^2 + 10t + 1$, which are
+$-5 \pm 2\sqrt6$ and not rational. If $d = b$, then $b^2 = 1$ and
+$a^2 = 2b + 10$, which is $12$ or $8$, and neither is the square of a
+rational number. So $f$ has no factor of degree $1$ or $2$, and it is
+irreducible over $\mathbb{Q}$. It is monic with root $\sqrt 2 + \sqrt
+3$ (@sec-alg-minimal), so by @thm-alg-minpoly it is the minimal polynomial
+of $\sqrt 2 + \sqrt 3$.
+
+```{python}
+#| include: false
+ch4_f4 = ch4_x**4 - 10 * ch4_x**2 + 1
+check(ch4_f4.subs(ch4_x, 1) == -8 and ch4_f4.subs(ch4_x, -1) == -8, "f(1) = f(-1) = -8")
+ch4_a, ch4_b, ch4_cc, ch4_d = sp.symbols("a b c d")
+ch4_prod = sp.Poly(sp.expand((ch4_x**2 + ch4_a * ch4_x + ch4_b) * (ch4_x**2 + ch4_cc * ch4_x + ch4_d)), ch4_x).all_coeffs()
+check(ch4_prod == [1, ch4_a + ch4_cc, ch4_a * ch4_cc + ch4_b + ch4_d, ch4_a * ch4_d + ch4_b * ch4_cc, ch4_b * ch4_d],
+      "coefficients of the product")
+check(set(sp.solve(ch4_x**2 + 10 * ch4_x + 1, ch4_x)) == {-5 + 2 * sp.sqrt(6), -5 - 2 * sp.sqrt(6)}, "roots of t^2 + 10t + 1")
+check(not sp.sqrt(12).is_rational and not sp.sqrt(8).is_rational, "12 and 8 are not rational squares")
+check(sp.factor_list(ch4_f4) == (1, [(ch4_f4, 1)]), "irreducible over Q")
+```
+
+**@exr-ch4-refine.** With $f = x^3 - 2$: $f(\tfrac32) = \tfrac{11}{8} > 0$
+and $f(1) = -1$, so the root is in $(1, \tfrac32)$;
+$f(\tfrac54) = -\tfrac{3}{64} < 0$, so it is in $(\tfrac54, \tfrac32)$;
+$f(\tfrac{11}{8}) = \tfrac{307}{512} > 0$, so it is in
+$(\tfrac54, \tfrac{11}{8})$, an isolating interval of length $\tfrac18$.
+
+```{python}
+#| include: false
+ch4_f3 = ch4_x**3 - 2
+check([ch4_f3.subs(ch4_x, t) for t in (sp.Rational(3, 2), sp.Rational(5, 4), sp.Rational(11, 8))]
+      == [sp.Rational(11, 8), sp.Rational(-3, 64), sp.Rational(307, 512)], "values at the midpoints")
+ch4_iv = (sp.Integer(1), sp.Integer(2))
+for _ in range(3):
+    ch4_iv = ch4_halve(ch4_f3, *ch4_iv)
+check(ch4_iv == (sp.Rational(5, 4), sp.Rational(11, 8)), "the interval (5/4, 11/8)")
+check(sp.Rational(5, 4) < sp.cbrt(2) < sp.Rational(11, 8), "it contains the cube root of 2")
+```
+
+**@exr-ch4-compare.** Let $f = x^2 - 3$ and $g = x^3 - 3x + 1$, with
+$\beta$ the root of $g$ in $(1, 2)$ (there is one: $V(1) - V(2) = 1$ for
+$\operatorname{Sturm}(g, g')$). Since $g = x f + 1$,
+$\gcd(f, g) = \gcd(f, 1) = 1$, so $\sqrt 3 \ne \beta$
+by @thm-compare-algebraic. Bisecting both intervals:
+
+| point $t$ | $f(t)$ | $g(t)$ | interval of $\sqrt3$ | interval of $\beta$ |
+|---|---|---|---|---|
+| $1$ | $-2$ | $-1$ | | |
+| $\tfrac32$ | $-\tfrac34$ | $-\tfrac18$ | $(\tfrac32, 2)$ | $(\tfrac32, 2)$ |
+| $\tfrac74$ | $\tfrac{1}{16}$ | $\tfrac{71}{64}$ | $(\tfrac32, \tfrac74)$ | $(\tfrac32, \tfrac74)$ |
+| $\tfrac{13}{8}$ | $-\tfrac{23}{64}$ | $\tfrac{213}{512}$ | $(\tfrac{13}{8}, \tfrac74)$ | $(\tfrac32, \tfrac{13}{8})$ |
+
+The final intervals are disjoint, so $\beta < \sqrt 3$.
+(Alternatively, @cor-alg-sign gives $\operatorname{sgn}(\beta^2 - 3) = -1$, and since
+both numbers are positive, $\beta < \sqrt 3$.) Numerically
+$\beta \approx 1.532 < 1.732 \approx \sqrt 3$.
+
+```{python}
+#| include: false
+ch4_g = ch4_x**3 - 3 * ch4_x + 1
+ch4_f = ch4_x**2 - 3
+check(ch4_count(ch4_g, 1, 2) == 1, "one root of g in (1, 2)")
+sym_equal(ch4_x * ch4_f + 1, ch4_g, "g = x f + 1")
+check(sp.gcd(ch4_f, ch4_g) == 1, "gcd 1")
+ch4_pts = (1, sp.Rational(3, 2), sp.Rational(7, 4), sp.Rational(13, 8))
+check([ch4_f.subs(ch4_x, t) for t in ch4_pts] == [-2, sp.Rational(-3, 4), sp.Rational(1, 16), sp.Rational(-23, 64)], "values of f")
+check([ch4_g.subs(ch4_x, t) for t in ch4_pts] == [-1, sp.Rational(-1, 8), sp.Rational(71, 64), sp.Rational(213, 512)], "values of g")
+ch4_ia, ch4_ib = (sp.Integer(1), sp.Integer(2)), (sp.Integer(1), sp.Integer(2))
+for _ in range(3):
+    ch4_ia, ch4_ib = ch4_halve(ch4_f, *ch4_ia), ch4_halve(ch4_g, *ch4_ib)
+check(ch4_ia == (sp.Rational(13, 8), sp.Rational(7, 4)) and ch4_ib == (sp.Rational(3, 2), sp.Rational(13, 8)), "final intervals")
+check(ch4_st(ch4_f, ch4_g, 1, 2) == -1, "sign of beta^2 - 3")
+ch4_beta = [r for r in ch4_roots(ch4_g) if 1 < r < 2][0]
+check(abs(float(ch4_beta) - 1.532) < 5e-4 and abs(3 ** 0.5 - 1.732) < 5e-4, "decimals")
+```
+
+**@exr-ch4-sign.** With $f = x^5 - x - 1$ and $g = x^4 - 2$, the
+sequence $\operatorname{Sturm}(f, f'g)$ has eight terms, beginning
+$x^5 - x - 1$, $5x^8 - 11x^4 + 2$, $-x^5 + x + 1$. Its values at $1$
+have $V(1) = 3$ sign variations and its values at $2$ have $V(2) = 4$,
+so by @cor-alg-sign, $\operatorname{sgn}(\alpha^4 - 2) = 3 - 4 = -1$.
+Without Sturm sequences: $\alpha \ne 0$ and $\alpha^5 = \alpha + 1$, so
+$\alpha^4 = 1 + 1/\alpha$. Since $\alpha \in (1, 2)$, $1/\alpha < 1$
+and $\alpha^4 < 2$.
+
+```{python}
+#| include: false
+ch4_q = ch4_x**5 - ch4_x - 1
+ch4_s = ch4_sturm(ch4_q, sp.expand(sp.diff(ch4_q, ch4_x) * (ch4_x**4 - 2)))
+check(len(ch4_s) == 8 and ch4_s[:3] == [ch4_q, 5 * ch4_x**8 - 11 * ch4_x**4 + 2, -ch4_x**5 + ch4_x + 1], "the sequence")
+check(ch4_v(ch4_s, 1) == 3 and ch4_v(ch4_s, 2) == 4, "V(1) = 3, V(2) = 4")
+ch4_alpha = ch4_roots(ch4_q)[0]
+check(ch4_sign_at(ch4_x**4 - 2, ch4_alpha) == -1, "alpha^4 < 2")
+check(abs(sp.N(ch4_alpha**4 - 1 - 1 / ch4_alpha, 50)) < 1e-40, "alpha^4 = 1 + 1/alpha")
+```
+
+**@exr-ch4-thom.** Let $f = x^3 - 3x + 1$, with $f' = 3x^2 - 3$,
+$f'' = 6x$ and $f''' = 6$, and real roots $r_1 < r_2 < r_3$, about
+$-1.879$, $0.347$ and $1.532$. Since $|r_1|, |r_3| > 1$ and
+$|r_2| < 1$, the signs of $f'$ are $1, -1, 1$, and the signs of $f''$
+are those of the roots, $-1, 1, 1$. The Thom encodings are
+$$
+r_1 : (1, -1, 1), \qquad r_2 : (-1, 1, 1), \qquad r_3 : (1, 1, 1).
+$$
+To order them using only the encodings, as @cor-thom-order allows:
+
+- $r_1$ and $r_2$ last differ at $k = 2$, with $\varepsilon =
+  \operatorname{sgn} f''' = 1$; the root whose $f''$ sign is smaller,
+  $r_1$, is smaller.
+- $r_2$ and $r_3$ last differ at $k = 1$, with $\varepsilon =
+  \operatorname{sgn} f''(r_2) = 1$; the root whose $f'$ sign is
+  smaller, $r_2$, is smaller.
+
+So $r_1 < r_2 < r_3$, as the decimals confirm.
+
+```{python}
+#| include: false
+ch4_rs = ch4_roots(ch4_c)
+check(all(abs(float(r) - e) < 5e-4 for r, e in zip(ch4_rs, [-1.879, 0.347, 1.532])), "the roots")
+ch4_enc = [[ch4_sign_at(sp.diff(ch4_c, ch4_x, k), r) for k in (1, 2, 3)] for r in ch4_rs]
+check(ch4_enc == [[1, -1, 1], [-1, 1, 1], [1, 1, 1]], "Thom encodings")
+check(maxima("thomEncoding(x^3 - 3*x + 1, x)", setup='load("sarag")$') == "[[1,-1,1],[-1,1,1],[1,1,1]]", "SARAG agrees")
+```
+
+**@exr-ch4-separation.** For $x^2 - 2$, $n = 2$ and $\|f\|_1 = 3$, so
+the bound is $1/(2^3 \cdot 4^4) = 1/2048$; the roots $\pm\sqrt 2$ are
+$2\sqrt 2 \approx 2.83$ apart. For $x^3 - 2x$, $n = 3$ and
+$\|f\|_1 = 3$, so the bound is $1/(3^4 \cdot 4^6) = 1/331776$; the
+closest roots, $0$ and $\pm\sqrt 2$, are $\sqrt 2 \approx 1.414$ apart.
+In both cases the bound is far below the true distance.
+
+```{python}
+#| include: false
+check(sp.Rational(1, 2**3 * 4**4) == sp.Rational(1, 2048) and sp.Rational(1, 3**4 * 4**6) == sp.Rational(1, 331776), "bounds")
+check(abs(float(2 * sp.sqrt(2)) - 2.83) < 5e-3 and abs(float(sp.sqrt(2)) - 1.414) < 5e-4, "distances")
+ch4_r2 = ch4_roots(ch4_x**3 - 2 * ch4_x)
+check(min(b - a for a, b in zip(ch4_r2, ch4_r2[1:])) == sp.sqrt(2), "closest roots of x^3 - 2x")
+```
