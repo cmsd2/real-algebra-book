@@ -933,7 +933,8 @@ the cut.
 *floating point*: a number is stored as a sign and a binary fraction
 of fixed length scaled by a power of $2$, and each operation rounds its
 result to the nearest such number. The standard that fixes the details is IEEE 754,
-which C99 cites under its international name IEC 60559. Because the
+which C99 cites under its international name IEC 60559
+[@c99n1256, Annex F.1]. Because the
 sign is stored apart from the digits, the standard has two zeros, $+0$
 and $-0$. They compare equal, but the sign survives arithmetic: a
 product follows the rule of signs, so $0 \times (-1) = -0$, and a
