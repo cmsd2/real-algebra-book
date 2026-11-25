@@ -1,0 +1,200 @@
+## Chapter 12 {#sec-solutions-12}
+
+```{python}
+#| include: false
+import cmath
+import math
+
+from checks.ch12 import exact_multiple, unwinding, unwinding_exact
+
+ch12_I, ch12_pi = sp.I, sp.pi
+```
+
+**@exr-ch12-values.** For $z = -\sqrt3 + i$, $|z| = 2$, and the second
+case of @eq-cuts-arg-cases gives
+$\operatorname{Arg} z = \arctan(-1/\sqrt3) + \pi = -\pi/6 + \pi = 5\pi/6$,
+so $\operatorname{Log} z = \ln 2 + 5\pi i/6$. For $z = -2i$, $|z| = 2$
+and $\operatorname{Arg} z = -\pi/2$, so
+$\operatorname{Log}(-2i) = \ln 2 - \pi i/2$. Then
+$\sqrt{-2i} = \sqrt2\big(\cos(-\pi/4) + i\sin(-\pi/4)\big) = 1 - i$, and
+$(-1)^i = \exp(i\operatorname{Log}(-1)) = \exp(i \cdot i\pi) = e^{-\pi} \approx 0.0432$.
+
+```{python}
+#| include: false
+check(sp.arg(-sp.sqrt(3) + ch12_I) == 5 * ch12_pi / 6, "Arg(-sqrt 3 + i) = 5 pi/6")
+check(abs(sp.N(sp.log(-sp.sqrt(3) + ch12_I) - (sp.log(2) + 5 * ch12_pi * ch12_I / 6), 30)) < 1e-25,
+      "Log(-sqrt 3 + i)")
+check(abs(cmath.log(-2j) - complex(math.log(2), -math.pi / 2)) < 1e-14, "Log(-2i)")
+check(sp.expand(sp.sqrt(-2 * ch12_I)) == 1 - ch12_I, "sqrt(-2i) = 1 - i")
+check(abs(cmath.exp(1j * cmath.log(-1)) - math.exp(-math.pi)) < 1e-15, "(-1)^i = e^(-pi)")
+check(abs(math.exp(-math.pi) - 0.0432) < 5e-5, "e^(-pi) to four places")
+```
+
+**@exr-ch12-unwinding.** By @lem-cuts-unwinding,
+$\mathcal{K}(z) = \lceil(\operatorname{Im} z - \pi)/(2\pi)\rceil$. So
+$\mathcal{K}(4i) = \lceil 0.136\ldots\rceil = 1$,
+$\mathcal{K}(-4i) = \lceil -1.136\ldots\rceil = -1$,
+$\mathcal{K}(10i) = \lceil 1.091\ldots\rceil = 2$ and
+$\mathcal{K}(3 - \pi i) = \lceil -1 \rceil = -1$. Then
+$\operatorname{Log}(\exp 10i) = 10i - 2\pi i \cdot 2 = (10 - 4\pi)i \approx -2.566i$.
+
+```{python}
+#| include: false
+check([unwinding(z) for z in (4j, -4j, 10j, 3 - 1j * math.pi)] == [1, -1, 2, -1], "the four unwinding numbers")
+check([unwinding_exact(t) for t in (4, -4, 10, -ch12_pi)] == [1, -1, 2, -1], "exactly")
+check([math.trunc(1000 * (t - math.pi) / (2 * math.pi)) for t in (4, -4, 10)] == [136, -1136, 1091],
+      "the quotients 0.136..., -1.136..., 1.091...")
+check(abs(cmath.log(cmath.exp(10j)) - (10 - 4 * math.pi) * 1j) < 1e-12, "Log(exp 10i)")
+check(abs((10 - 4 * math.pi) + 2.566) < 5e-4, "10 - 4 pi to three places")
+```
+
+**@exr-ch12-quotient.** Let $s = \operatorname{Log} z_1 - \operatorname{Log} z_2$.
+Then $\exp s = \exp(\operatorname{Log} z_1)/\exp(\operatorname{Log} z_2) = z_1/z_2$,
+so by @lem-cuts-unwinding
+$\operatorname{Log}(z_1/z_2) = \operatorname{Log}(\exp s) = s - 2\pi i\,\mathcal{K}(s)$.
+The two sides agree exactly when $\mathcal{K}(s) = 0$, that is, when
+$\operatorname{Im} s = \operatorname{Arg} z_1 - \operatorname{Arg} z_2$ lies
+in $(-\pi, \pi]$. For $z_1 = 1$, $\operatorname{Log} 1 = 0$, and the
+condition is $-\pi < -\operatorname{Arg} z \le \pi$. The right
+inequality always holds, and the left one says
+$\operatorname{Arg} z < \pi$, that is, $z$ is not a negative real
+number. On the negative real axis, $\operatorname{Im}(-\operatorname{Log} z) = -\pi$,
+so $\mathcal{K}(-\operatorname{Log} z) = -1$ and
+$\operatorname{Log}(1/z) = -\operatorname{Log} z + 2\pi i$. For example
+$\operatorname{Log}(-\tfrac12) = -\ln 2 + i\pi$ and
+$-\operatorname{Log}(-2) = -\ln 2 - i\pi$.
+
+```{python}
+#| include: false
+for ch12_z1, ch12_z2 in ((1 + 2j, -3 - 1j), (-1 + 1e-3j, 2j), (-2, 1j), (3 - 4j, -1 + 1j)):
+    ch12_s = cmath.log(ch12_z1) - cmath.log(ch12_z2)
+    check(abs(cmath.log(ch12_z1 / ch12_z2) - (ch12_s - 2j * math.pi * unwinding(ch12_s))) < 1e-12,
+          "the quotient formula")
+    ch12_d = cmath.phase(ch12_z1) - cmath.phase(ch12_z2)
+    check((abs(cmath.log(ch12_z1 / ch12_z2) - ch12_s) < 1e-12) == (-math.pi < ch12_d <= math.pi), "the condition")
+check(exact_multiple(sp.log(sp.Rational(-1, 2)) + sp.log(-2)) == 1, "Log(-1/2) - (-Log(-2)) = 2 pi i")
+check(all(abs(cmath.log(1 / z) + cmath.log(z)) < 1e-12 for z in (1j, -1j, -1 + 1j, -1 - 1j, 2, 0.5 - 3j)),
+      "Log(1/z) = -Log z off the negative axis")
+```
+
+**@exr-ch12-cube.** By part 3 of @thm-log-product-unwinding with
+$n = 3$, the rule holds exactly when $-\pi < 3\operatorname{Arg} z \le \pi$,
+that is, $-\pi/3 < \operatorname{Arg} z \le \pi/3$. At $z = -1$,
+$\operatorname{Log}\big((-1)^3\big) = \operatorname{Log}(-1) = i\pi$ and
+$3\operatorname{Log}(-1) = 3i\pi$, so the difference is $-2\pi i$, which
+is $-2\pi i\,\mathcal{K}(3\pi i)$ with $\mathcal{K}(3\pi i) = 1$.
+
+```{python}
+#| include: false
+check(exact_multiple(sp.log((-1)**3) - 3 * sp.log(-1)) == -1, "Log((-1)^3) - 3 Log(-1) = -2 pi i")
+check(unwinding_exact(3 * ch12_pi) == 1, "K(3 pi i) = 1")
+for ch12_t in np.linspace(-3.1, 3.1, 63):
+    ch12_z = cmath.exp(1j * ch12_t)
+    ch12_ok = abs(cmath.log(ch12_z**3) - 3 * cmath.log(ch12_z)) < 1e-9
+    if abs(abs(ch12_t) - math.pi / 3) > 1e-6:
+        check(ch12_ok == (-math.pi / 3 < ch12_t <= math.pi / 3), f"Log(z^3) = 3 Log z at Arg {ch12_t}")
+```
+
+**@exr-ch12-cut-arctan.** For $w = 1 + z^2$,
+$u = 1 + x^2 - y^2$ and $v = 2xy$. On $y = 0$, $u = 1 + x^2 > 0$, so no
+point of the real axis lies in $B(w)$. On $x = 0$, $u = 1 - y^2 \le 0$
+means $|y| \ge 1$. So
+$$
+B(1 + z^2) = \{x + iy : x = 0 \wedge y^2 - 1 \ge 0\},
+$$
+the parts of the imaginary axis from $i$ upwards and from $-i$
+downwards, including the zeros $\pm i$ of $w$. These are the branch cuts
+that @abramowitz1972handbook [Figure 4.4, p. 79] draws for $\arctan$.
+
+```{python}
+#| include: false
+ch12_x, ch12_y = sp.symbols("x y", real=True)
+sym_equal(sp.expand(1 + (ch12_x + ch12_I * ch12_y)**2),
+          (1 + ch12_x**2 - ch12_y**2) + ch12_I * (2 * ch12_x * ch12_y), "parts of 1 + z^2")
+check(sp.solve_univariate_inequality(1 - ch12_y**2 <= 0, ch12_y, relational=False)
+      == sp.Union(sp.Interval(-sp.oo, -1), sp.Interval(1, sp.oo)), "|y| >= 1 on the imaginary axis")
+check(all(abs(cmath.log(1 + complex(1e-9, t)**2) - cmath.log(1 + complex(-1e-9, t)**2)) > 6
+          for t in (-3, -1.5, 1.5, 3)), "Log(1 + z^2) jumps across |y| > 1")
+check(all(abs(cmath.log(1 + complex(1e-9, t)**2) - cmath.log(1 + complex(-1e-9, t)**2)) < 1e-6
+          for t in (-0.5, 0, 0.5)), "and not across |y| < 1")
+```
+
+**@exr-ch12-powers.** For $(i^4)^{1/4}$ take $z = i$, $a = 4$,
+$b = \tfrac14$. Then $4\operatorname{Log} i = 2\pi i$ and
+$\mathcal{K}(2\pi i) = \lceil 1/2 \rceil = 1$, so @eq-cuts-power-unwinding
+gives $(i^4)^{1/4} = i^{1}\exp(-2\pi i/4) = i \cdot (-i) = 1$. Directly,
+$i^4 = 1$ and $1^{1/4} = \exp(\tfrac14 \operatorname{Log} 1) = 1$. For
+$\big((-1)^{1/2}\big)^4$ the outer exponent is the integer $4$, so the
+result is $(-1)^{2} = 1$; directly, $(-1)^{1/2} = i$ and $i^4 = 1$. In
+the same way $(z^{1/2})^2 = z^{1} = z$ for every nonzero $z$, because
+the outer exponent $2$ is an integer.
+
+```{python}
+#| include: false
+check(unwinding_exact(2 * ch12_pi) == 1, "K(2 pi i) = 1")
+check(abs(cmath.exp(0.25 * cmath.log(1j**4)) - 1) < 1e-15, "(i^4)^(1/4) = 1")
+check(abs(1j * cmath.exp(-2j * math.pi / 4) - 1) < 1e-15, "i exp(-pi i/2) = 1")
+check(abs(cmath.sqrt(-1)**4 - 1) < 1e-15, "((-1)^(1/2))^4 = 1")
+check(all(abs(cmath.sqrt(z)**2 - z) < 1e-12 for z in (1j, -1j, -4, 3 - 2j, -1 + 1e-9j)), "(z^(1/2))^2 = z")
+```
+
+**@exr-ch12-conjugate.** Write $z = |z|(\cos\theta + i\sin\theta)$ with
+$\theta = \operatorname{Arg} z$. Then
+$\bar z = |z|\big(\cos(-\theta) + i\sin(-\theta)\big)$, and $-\theta$
+lies in $[-\pi, \pi)$. If $\theta \ne \pi$, then $-\theta \in (-\pi, \pi)$
+and $\operatorname{Arg}\bar z = -\theta$. If $\theta = \pi$, $z$ is a
+negative real number, $\bar z = z$ and $\operatorname{Arg}\bar z = \pi$.
+Since $\operatorname{Log}\bar z = \ln|z| + i\operatorname{Arg}\bar z$ and
+$\overline{\operatorname{Log} z} = \ln|z| - i\operatorname{Arg} z$, the
+identity $\operatorname{Log}\bar z = \overline{\operatorname{Log} z}$
+holds exactly when $z$ is not a negative real number; on the negative
+real axis the two sides are $\ln|z| + i\pi$ and $\ln|z| - i\pi$. With
+signed zeros, the conjugate of $x + i0$ for $x < 0$ is $x - i0$, a point
+on the lower side of the cut, where `clog` gives $\ln|x| - i\pi$, the
+conjugate of `clog(x + i0)`. The sign of the zero carries the side of
+the cut through the conjugation, so the identity holds for every
+floating-point $z$.
+
+```{python}
+#| include: false
+check(all(abs(cmath.log(z.conjugate()) - cmath.log(z).conjugate()) < 1e-14
+          for z in (1 + 2j, -1 + 2j, -1 - 2j, 1j, -1j, 3)), "Log of the conjugate off the cut")
+check(sp.log(sp.conjugate(sp.Integer(-2))) - sp.conjugate(sp.log(-2)) == 2 * ch12_pi * ch12_I,
+      "on the cut the two sides differ by 2 pi i")
+check(cmath.log(complex(-2.0, 0.0).conjugate()) == cmath.log(complex(-2.0, 0.0)).conjugate(),
+      "with a signed zero the identity holds on the cut")
+check(math.copysign(1.0, complex(-2.0, 0.0).conjugate().imag) == -1.0, "conj(x + 0i) = x - 0i")
+```
+
+**@exr-ch12-other-convention.** The proof of @thm-cuts-log-inverse
+works with $[-\pi, \pi)$ in place of $(-\pi, \pi]$: $\operatorname{Log}' z$
+is the only solution of $\exp w = z$ with
+$-\pi \le \operatorname{Im} w < \pi$. Let
+$s = \operatorname{Log}' z_1 + \operatorname{Log}' z_2$. Then
+$\exp s = z_1 z_2$, so $s$ is a solution of $\exp w = z_1 z_2$, and it
+equals $\operatorname{Log}'(z_1 z_2)$ if and only if
+$\operatorname{Im} s = \operatorname{Arg}' z_1 + \operatorname{Arg}' z_2$
+lies in $[-\pi, \pi)$. For $z_1 = z_2 = i$, both arguments are $\pi/2$
+under either convention, with sum $\pi$. So
+$\operatorname{Log}(-1) = i\pi = \operatorname{Log} i + \operatorname{Log} i$,
+while $\operatorname{Log}'(-1) = -i\pi \ne i\pi = \operatorname{Log}' i + \operatorname{Log}' i$.
+
+```{python}
+#| include: false
+def ch12_arg_alt(z):
+    a = cmath.phase(complex(z))
+    return a - 2 * math.pi if a == math.pi else a
+
+
+def ch12_log_alt(z):
+    return complex(math.log(abs(z)), ch12_arg_alt(z))
+
+
+check(ch12_arg_alt(-1) == -math.pi and ch12_arg_alt(1j) == math.pi / 2, "the other convention")
+check(abs(cmath.log(-1) - 2 * cmath.log(1j)) < 1e-15, "Log satisfies the rule at i, i")
+check(abs(ch12_log_alt(-1) - 2 * ch12_log_alt(1j)) > 6, "Log' does not")
+for ch12_z1, ch12_z2 in ((1j, 1j), (-1j, -1j), (-1, 1), (-1, -1), (1 + 1j, -2 + 0.5j)):
+    ch12_sum = ch12_arg_alt(ch12_z1) + ch12_arg_alt(ch12_z2)
+    ch12_holds = abs(ch12_log_alt(ch12_z1 * ch12_z2) - ch12_log_alt(ch12_z1) - ch12_log_alt(ch12_z2)) < 1e-12
+    check(ch12_holds == (-math.pi <= ch12_sum < math.pi), f"the rule for Log' at {ch12_z1}, {ch12_z2}")
+```
