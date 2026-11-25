@@ -440,14 +440,24 @@ abbreviates $\neg\Phi \vee \Psi$. The Tarski–Seidenberg
 theorem (@thm-tarski-seidenberg) says that every set defined by a formula is
 semi-algebraic. The book proves that theorem in @sec-quantifier-elimination
 with the cylindrical decompositions of @sec-cad-n, which extend those
-of this chapter, so the order of the argument needs care. The proof there (@thm-qe-cad
-and @cor-qe-tarski-seidenberg) uses only two properties of the
-decompositions: they are cylindrical, and the polynomials keep one sign
-on each cell. It never uses that the cells are semi-algebraic, which is
-the only point at which this chapter and @sec-cad-n appeal to the
-theorem. The argument is therefore not circular, and the proof
-in @sec-quantifier-elimination also describes the cells by sign
-conditions alone, once derivatives are added to the projection.
+of this chapter, so the order of the argument needs care. It runs in
+four steps.
+
+1. The results of @sec-delineability and the first part of the proof
+   of @thm-cad-exists build cylindrical decompositions on whose cells
+   given polynomials keep their signs. Semi-algebraic sets play no part.
+2. The proof of @thm-qe-cad adds derivatives to the projection, shows
+   with Thom's lemma (@thm-thom-lemma) that each cell of the larger
+   decomposition is defined by sign conditions alone, and eliminates
+   quantifiers.
+3. From that theorem, @cor-qe-tarski-seidenberg deduces the
+   Tarski–Seidenberg theorem.
+4. Only then does the theorem show that the cells of this chapter and
+   of @sec-cad-n are semi-algebraic.
+
+The cells being semi-algebraic is the only point at which this chapter
+and @sec-cad-n appeal to the theorem, so no step assumes what it
+proves.
 
 ```{python}
 #| include: false

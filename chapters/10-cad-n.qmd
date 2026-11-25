@@ -91,20 +91,13 @@ Each cell $S$ of $\mathcal{D}$ lies over exactly one cell of
 $\mathcal{D}'$, namely $\pi(S)$.
 
 The proofs below need the cells to be connected in the sense
-of @def-connected: any two points of a cell are joined by a path inside it.
-
-::: {#lem-cad-n-connected}
-Every cell of a cylindrical decomposition of $\mathbb{R}^n$ is
-connected.
-:::
-
-::: {.proof}
-We use induction on $n$. A cell of the line is a point or an open
-interval, which is connected (@thm-proj-intervals-connected). For
-$n \ge 2$, a cell is a section or sector of the stack over a cell $C$ of
-$\mathcal{D}'$; $C$ is connected by induction, and so is the section or
-sector by @lem-del-stack-connected.
-:::
+of @def-connected: any two points of a cell are joined by a path inside
+it. Every cell of a cylindrical decomposition of $\mathbb{R}^n$ is
+connected, by induction on $n$. A cell of the line is a point or an
+open interval, which is connected (@thm-proj-intervals-connected). For
+$n \ge 2$, a cell is a section or sector of the stack over a cell of
+$\mathcal{D}'$, which is connected by induction, and @lem-del-stack-connected shows that the section or sector is connected
+too.
 
 ## Collins's projection {#sec-cad-n-collins}
 
@@ -234,8 +227,8 @@ sym_equal(sp.factor(sp.discriminant(fj_xyz, z)), -(4 * y**4 + 4 * x**2 * y**2 - 
 
 Let $\mathcal{F}$ be a finite set of polynomials in
 $\mathbb{R}[x_1, \dots, x_{n-1}][x_n]$, $n \ge 2$, and let
-$C \subseteq \mathbb{R}^{n-1}$ be a connected set on which every member
-of $\operatorname{PROJ}(\mathcal{F})$ is sign-invariant. Then each
+$C \subseteq \mathbb{R}^{n-1}$ be a set on which every member of
+$\operatorname{PROJ}(\mathcal{F})$ is sign-invariant. Then each
 $f \in \mathcal{F}$ either vanishes identically over every point of $C$
 (that is, $f(\mathbf{a}, x_n)$ is the zero polynomial for all
 $\mathbf{a} \in C$) or over none, and the set $\mathcal{F}_C$ of members
@@ -490,13 +483,12 @@ nonzero members of $\mathcal{F}_1$. By @thm-cells-sign-invariant they
 are sign-invariant on its cells, and the zero polynomial is
 sign-invariant everywhere.
 
-Let $k \ge 2$ and let $C$ be a cell of $\mathcal{D}_{k-1}$. It is
-connected by @lem-cad-n-connected, and $\mathcal{F}_{k-1}$ is
-sign-invariant on it, so by @thm-collins-projection each member of
-$\mathcal{F}_k$ vanishes identically over all of $C$ or over none of it,
-and the members of the second kind are delineable on $C$. Take
-the functions of @thm-delineable-root-count for those members to define
-the stack over $C$. By @cor-del-sign-invariant every member that does not
+Let $k \ge 2$ and let $C$ be a cell of $\mathcal{D}_{k-1}$. The set
+$\mathcal{F}_{k-1}$ is sign-invariant on $C$, so by @thm-collins-projection each member of $\mathcal{F}_k$ vanishes
+identically over all of $C$ or over none of it, and the members of the
+second kind are delineable on $C$. The cell $C$ is connected, like every
+cell of a cylindrical decomposition (@sec-cad-n-decompositions), so @thm-delineable-root-count gives continuous functions for those members,
+and they define the stack over $C$. By @cor-del-sign-invariant every member that does not
 vanish identically over $C$ is sign-invariant on every cell of the
 stack, and the others are zero on the whole cylinder
 $C \times \mathbb{R}$. Doing this for every
@@ -532,14 +524,13 @@ quantifier-free ones, so the cells are semi-algebraic.
 
 The order of the argument matters here, because the book
 proves @thm-tarski-seidenberg in @sec-quantifier-elimination with the
-decompositions of this proof. That proof (@thm-qe-cad) uses only the
-first part above, which never mentions semi-algebraic sets: it builds a
-cylindrical decomposition and shows that the polynomials are
-sign-invariant on its cells. It then proves directly, with Thom's lemma,
-that the cells of a slightly larger decomposition are defined by sign
-conditions. Only after that does @cor-qe-tarski-seidenberg give the
-theorem, which the second part above and @thm-cad-plane use. So no step
-assumes what it proves.
+decompositions of this proof. It follows the four steps set out
+in @sec-cad-plane-cad. The first part above, which never mentions
+semi-algebraic sets, builds a sign-invariant cylindrical decomposition. @thm-qe-cad uses only that part: it adds derivatives to the projection,
+shows with Thom's lemma (@thm-thom-lemma) that each cell of the larger
+decomposition is defined by sign conditions, and eliminates quantifiers. @cor-qe-tarski-seidenberg then gives the theorem, and only after that do
+the second part above and @thm-cad-plane use it. So no step assumes
+what it proves.
 
 ```{python}
 #| include: false
@@ -640,7 +631,8 @@ for its polynomials. Removing one quantifier at a time from the inside
 out, @lem-qe-truth-invariant (proved in @sec-quantifier-elimination)
 shows that the CAD of the $(X, Y)$-plane that $\mathcal{D}$ induces is
 truth-invariant for $\varphi_n$. So the finite set $S$ that $\varphi_n$
-defines is a union of cells of that plane CAD. A cell inside $S$ is connected (@lem-cad-n-connected)
+defines is a union of cells of that plane CAD. A cell inside $S$ is
+connected (@lem-del-stack-connected and @sec-cad-n-decompositions)
 and contains no path between two distinct points of the finite set $S$,
 so it is a single point. Each of the $2^{2^n}$ points of $S$ is therefore
 a cell of the plane CAD, and over each lies at least one cell of

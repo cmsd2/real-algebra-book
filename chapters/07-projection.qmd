@@ -458,8 +458,9 @@ are exactly the nonzero squares and every polynomial of odd degree has
 a root [@basu2006algorithms, sec. 2.1]. The real numbers and the real
 algebraic numbers of @sec-algebraic-numbers are examples.
 The book proves the theorem by cylindrical algebraic decomposition,
-which also computes $\Psi$; it is @thm-qe-cad of @sec-quantifier-elimination. The
-two parts say the same thing, and that much we can prove now.
+which also computes $\Psi$: @thm-qe-cad of @sec-quantifier-elimination
+eliminates quantifiers, and @cor-qe-tarski-seidenberg deduces both
+parts. The two parts say the same thing, and that much we can prove now.
 
 ::: {#lem-proj-projection-qe}
 Parts (a) and (b) of @thm-tarski-seidenberg, without the clause on

@@ -125,7 +125,7 @@ check(ch10_mx("psc(z - x, z - y, z, 0)") == "x-y", "psc_0 = x - y")
 ```
 
 **@exr-ch10-finite.** Let $S'$ be a cell contained in $S$ and let
-$\mathbf{p}, \mathbf{q} \in S'$. By @lem-cad-n-connected there is a path
+$\mathbf{p}, \mathbf{q} \in S'$. The cell $S'$ is connected (@lem-del-stack-connected and @sec-cad-n-decompositions), so there is a path
 $\gamma$ in $S'$ from $\mathbf{p}$ to $\mathbf{q}$. Each coordinate of
 $\gamma$ is a continuous function on $[0, 1]$ taking only finitely many
 values, those of the points of $S$. If a coordinate took two different

@@ -461,21 +461,23 @@ defined by $(\exists x_{k+1})\Psi$, which is equivalent to a
 quantifier-free formula.
 :::
 
-The proof uses @thm-collins-projection, the first part of the proof
-of @thm-cad-exists, @lem-cad-n-connected, the results
-of @sec-delineability and @thm-thom-lemma. None of them uses the
-theorem being proved, and none uses that the cells of a decomposition
-are semi-algebraic: @thm-qe-cad works with cylindrical
+The proof of @thm-qe-cad uses the first part of the proof
+of @thm-cad-exists, with @thm-collins-projection and the results
+of @sec-delineability behind it, together with @lem-qe-thom-line, which
+rests on Thom's lemma (@thm-thom-lemma), and @lem-qe-truth-invariant;
+the corollary adds @thm-decide-sentence. None of them uses the theorem
+being proved, and none uses that the cells of a decomposition are
+semi-algebraic: @thm-qe-cad works with cylindrical
 decompositions, whose definition (@def-cylindrical-decomposition)
 does not ask for semi-algebraic cells, and its step "each cell is
 defined by its signs" proves that their cells are
-semi-algebraic without appeal to the theorem. The order of the whole
-argument is therefore: @sec-delineability and the first part of the
-proof of @thm-cad-exists give sign-invariant cylindrical
-decompositions; @thm-qe-cad and @cor-qe-tarski-seidenberg prove the
-Tarski–Seidenberg theorem from them; and only then does the theorem
-show that the cells of @thm-cad-plane and @thm-cad-exists are
-semi-algebraic, as @sec-cad-plane and @sec-cad-n claim.
+semi-algebraic without appeal to the theorem. The whole argument
+therefore takes the four steps set out in @sec-cad-plane-cad. @sec-delineability and the first part of the proof of @thm-cad-exists
+give sign-invariant cylindrical decompositions. @thm-qe-cad, through
+Thom's lemma, describes their cells by sign conditions and eliminates
+quantifiers. @cor-qe-tarski-seidenberg proves the Tarski–Seidenberg
+theorem. Only then does the theorem show that the cells
+of @thm-cad-plane and @thm-cad-exists are semi-algebraic, as @sec-cad-plane and @sec-cad-n claim.
 
 ## Examples from geometry {#sec-qe-geometry}
 
