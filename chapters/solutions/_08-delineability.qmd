@@ -95,18 +95,17 @@ for ch8_c in (-5, -1, sp.Rational(1, 3), 2, 7):
 
 **@exr-ch8-cusp.** Here $\partial f/\partial y = 3y^2 - 3$ and
 $\operatorname{Res}_y(f, \partial f/\partial y) = 27x^2 - 108 = 27(x - 2)(x + 2)$.
-With the matrix of @def-psc for $j = 1$, whose rows hold the
-coefficients $(1, 0, -3, x)$ of $f$ and $(3, 0, -3)$ of
-$\partial f / \partial y$ in two shifted positions, the first three
-columns form
+For $j = 1$ the matrix of @def-psc has one row holding the
+coefficients $(1, 0, -3, x)$ of $f$ and two rows holding the
+coefficients $(3, 0, -3)$ of $\partial f / \partial y$, the second
+shifted one place to the right. Its first three columns form
 $$
 \begin{pmatrix} 1 & 0 & -3 \\ 3 & 0 & -3 \\ 0 & 3 & 0 \end{pmatrix},
 $$
 with determinant $-18$; so $\operatorname{psc}_1(f, \partial f/\partial y)$
-is a nonzero constant. (Its exact value depends on the normalisation
-in @def-psc, but not whether it vanishes; it also follows directly, since a
-gcd of degree $2$ would make $y^2 - 1$ divide $f(a, y)$, and
-$f(a, 1) = a - 2$ and $f(a, -1) = a + 2$ cannot both vanish.)
+is a nonzero constant. (This also follows directly: a gcd of degree
+$2$ would make $y^2 - 1$ divide $f(a, y)$, but $f(a, 1) = a - 2$ and
+$f(a, -1) = a + 2$ cannot both vanish.)
 By @cor-del-psc-delineable, $\{f\}$ is delineable on $(-\infty, -2)$,
 $\{-2\}$, $(-2, 2)$, $\{2\}$ and $(2, \infty)$. Sample points give the
 numbers of real roots: at $x = -3$ one root (about $2.104$); at $x = -2$,

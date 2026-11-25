@@ -123,10 +123,10 @@ exactly when $f(a, b) = g(a, b) = 0$ for some $b$, that is, when
 $a \in \pi(V)$.
 :::
 
-The theorem is symmetric in $f$ and $g$, since swapping them changes
-the resultant at most by a sign, so it is enough that one of the two
-leading coefficients is a nonzero constant. For the circle and the line
-$y = 2$ both are, and the theorem gives the projection
+Swapping $f$ and $g$ changes the resultant at most by a sign, so the
+conclusion also holds when $\operatorname{lc}_y(g)$, rather than
+$\operatorname{lc}_y(f)$, is a nonzero constant. For the circle and the
+line $y = 2$ both are, and the theorem gives the projection
 $\{-i\sqrt 3, i\sqrt 3\}$ found above.
 
 Without the hypothesis on the leading coefficient the resultant can
@@ -164,17 +164,20 @@ $y = 1/x$ runs off to infinity as $x$ approaches $0$, where the leading
 coefficient $x$ vanishes. @sec-delineability returns to roots that
 escape in this way.
 
-Projective geometry repairs the defect by adding points at infinity.
-Harris proves with resultants that projecting a projective variety from
-a point gives a projective variety [@harris1992algebraic, Theorem 3.5],
-and more generally that the image of a closed subset of
-$Y \times \mathbb{P}^n$ under the projection to $Y$ is closed
-[@harris1992algebraic, Theorem 3.12]. Without points at infinity, the
-projection of a set defined by polynomial equations and negated
-equations ($f \ne 0$) is again such a set, a finite union of sets
-$\{f_1 = \dots = f_r = 0,\ g_1 \ne 0, \dots, g_s \ne 0\}$
-[@basu2006algorithms, Theorem 1.22]. Over $\mathbb{C}$, then,
-equations together with "$\ne$" suffice to describe every shadow.
+Algebraic geometry repairs the defect by adding *points at infinity*
+to $\mathbb{C}^n$, which gives *projective space*. There the root $1/a$
+of the hyperbola tends to a point at infinity as $a \to 0$ instead of
+leaving the space. Harris uses resultants to prove that, in projective
+space, the projection of a set defined by polynomial equations is again
+defined by polynomial equations [@harris1992algebraic, Theorems 3.5
+and 3.12]. Without points at infinity, negated equations ($f \ne 0$)
+are needed as well. A *constructible set* is a finite union of sets
+$\{f_1 = \dots = f_r = 0,\ g_1 \ne 0, \dots, g_s \ne 0\}$, and the
+projection of a constructible subset of $\mathbb{C}^{n+1}$ to
+$\mathbb{C}^n$ is constructible [@basu2006algorithms, Theorem 1.22].
+The shadow $\{x \ne 0\}$ of the hyperbola is an example. Over
+$\mathbb{C}$, then, equations together with "$\ne$" describe every
+shadow.
 
 ## The shadow of a circle {#sec-proj-shadow}
 
@@ -287,8 +290,9 @@ by equations alone, $f_1 = 0 \wedge \dots \wedge f_m = 0$, is
 *algebraic*.
 :::
 
-Every algebraic set is semi-algebraic,
-and @thm-proj-shadow-not-algebraic shows that the converse fails: the
+The prefix "semi" records that inequalities may appear beside the
+equations that define algebraic sets. Every algebraic set is
+semi-algebraic, and @thm-proj-shadow-not-algebraic shows that the converse fails: the
 interval $[-1, 1]$ is defined by $1 - x^2 \ge 0$ but by no equations.
 Joining formulas with $\wedge$ or $\vee$ shows that the intersection
 and the union of two semi-algebraic subsets of $\mathbb{R}^n$ are
@@ -373,7 +377,8 @@ $\mathbb{R}^n$ at which $\Phi$ is true, and two formulas are
 *equivalent* if they define the same set.
 :::
 
-An occurrence of $x_i$ inside a part $\exists x_i\, \Phi$ or
+The symbols $\exists$ ("there exists") and $\forall$ ("for all") are
+the *quantifiers*. An occurrence of $x_i$ inside a part $\exists x_i\, \Phi$ or
 $\forall x_i\, \Phi$ is *bound*; the other occurrences are *free*. The
 truth of a formula at $\mathbf{a}$ depends only on the coordinates of
 its free variables, so when the free variables are among
@@ -446,10 +451,14 @@ coefficients too.
 
 Basu, Pollack and Roy prove (a) as their projection theorem
 [@basu2006algorithms, Theorem 2.76] and deduce (b)
-[@basu2006algorithms, Theorem 2.77]; their proofs work over any real
-closed field and keep track of the
-coefficients. @sec-quantifier-elimination proves the theorem in @thm-qe-cad by
-cylindrical algebraic decomposition, which also computes $\Psi$. The
+[@basu2006algorithms, Theorem 2.77]. Their proofs keep track of the
+coefficients and work over any *real closed field*: a number system
+with the field operations and an order, in which the positive elements
+are exactly the nonzero squares and every polynomial of odd degree has
+a root [@basu2006algorithms, sec. 2.1]. The real numbers and the real
+algebraic numbers of @sec-algebraic-numbers are examples.
+The book proves the theorem by cylindrical algebraic decomposition,
+which also computes $\Psi$; it is @thm-qe-cad of @sec-quantifier-elimination. The
 two parts say the same thing, and that much we can prove now.
 
 ::: {#lem-proj-projection-qe}
@@ -499,9 +508,16 @@ A set of real numbers defined by a formula $\Phi(x)$ with one free
 variable is a finite union of points and open intervals.
 :::
 
-Basu, Pollack and Roy record this as their Corollary 2.79. So
-quantifiers cannot define the integers either; @exr-ch1-integers showed
-that no quantifier-free formula does.
+::: {.proof}
+By part (b) of @thm-tarski-seidenberg, $\Phi$ is equivalent to a
+quantifier-free formula in $x$, and @thm-proj-semialgebraic-line
+describes the set that formula defines.
+:::
+
+The same statement is Corollary 2.79 in [@basu2006algorithms]. So
+quantifiers cannot define the
+integers either; @exr-ch1-integers showed that no quantifier-free
+formula does.
 
 For a shadow less obvious than the circle's, take the region inside the
 unit circle and above the parabola $y = x^2$.
@@ -703,7 +719,22 @@ The next lemma is the form in which @sec-delineability uses
 connectedness. A function $k : S \to \mathbb{Z}$ is *locally constant*
 if every $\mathbf{a} \in S$ has a $\delta > 0$ such that
 $k(\mathbf{b}) = k(\mathbf{a})$ for every $\mathbf{b} \in S$ with
-$\|\mathbf{b} - \mathbf{a}\| < \delta$.
+$\|\mathbf{b} - \mathbf{a}\| < \delta$. For example, on
+$U = \{t \in \mathbb{R} : t \ne 0\}$ the function $k(t) = \operatorname{sgn} t$
+is locally constant: at $a = -0.3$ the choice $\delta = 0.3$ works,
+since every $b$ with $|b + 0.3| < 0.3$ lies in $(-0.6, 0)$ and has
+$k(b) = -1$, and in general $\delta = |a|$ works at $a$. Yet $k$ takes
+the two values $-1$ and $1$. The lemma below shows that this can happen
+only because $U$ is not connected.
+
+```{python}
+#| include: false
+ch7_bs = np.linspace(-0.6 + 1e-9, -1e-9, 1001)
+check(bool(np.all(np.sign(ch7_bs) == -1)), "sgn is -1 on (-0.6, 0)")
+for ch7_a in (-2.0, -0.3, 0.01, 1.5):
+    ch7_nb = np.linspace(ch7_a - abs(ch7_a) * (1 - 1e-9), ch7_a + abs(ch7_a) * (1 - 1e-9), 1001)
+    check(bool(np.all(np.sign(ch7_nb) == np.sign(ch7_a))), f"delta = |a| works at a = {ch7_a}")
+```
 
 ::: {#lem-proj-locally-constant}
 ## Locally constant functions
@@ -722,9 +753,19 @@ $\mathbf{c} \in S$ with $k(\mathbf{c}) = L$. But $L$ is not an integer.
 So $k$ takes the same value everywhere.
 :::
 
-Basu, Pollack and Roy work over any real closed field, where the
-definition above misbehaves, and use a variant built from semi-algebraic
-sets [@basu2006algorithms, sec. 3.2]. Stating it needs one more notion.
+Basu, Pollack and Roy work over any real closed field, and there the
+usual notion of connectedness misbehaves [@basu2006algorithms, sec. 3.2].
+The real algebraic numbers less than $\pi$ and those greater than $\pi$
+split the field of real algebraic numbers into two pieces, and no
+sequence in one piece converges to a member of the other, since the
+only possible limit on the border, $\pi$, is not algebraic. So that
+field is not connected in the topological sense, although by the
+Tarski–Seidenberg principle [@basu2006algorithms, Theorem 2.80] the
+same sentences with rational coefficients hold in it as in
+$\mathbb{R}$. The split uses the
+set of numbers below $\pi$, which no formula with real algebraic
+coefficients defines. Basu, Pollack and Roy therefore allow only
+semi-algebraic pieces. Stating their definition needs one more notion.
 A sequence of points $\mathbf{a}_1, \mathbf{a}_2, \dots$ of
 $\mathbb{R}^n$ *converges* to $\mathbf{a}$ if
 $\|\mathbf{a}_k - \mathbf{a}\| \to 0$. A subset $A$ of a set $S$ is
@@ -765,8 +806,9 @@ Let $\tau$ be the least upper bound of
 $T = \{t \in [0, 1] : \gamma(t) \in A\}$, which contains $0$. There are
 $t_k \in T$ with $t_k \to \tau$, so the points $\gamma(t_k) \in A$
 converge to $\gamma(\tau) \in S$, and $\gamma(\tau) \in A$ because $A$
-is closed in $S$. Since $\gamma(1) = \mathbf{b} \in B$, we have
-$\tau < 1$, and every $t \in (\tau, 1]$ has $\gamma(t) \in B$. Taking
+is closed in $S$. Since $\gamma(1) = \mathbf{b}$ lies in $B$, which is
+disjoint from $A$, we have $\tau < 1$. Every $t \in (\tau, 1]$ lies
+outside $T$, so $\gamma(t) \in B$. Taking
 $t_k = \tau + 1/k$ for large $k$, the points $\gamma(t_k) \in B$
 converge to $\gamma(\tau)$, so $\gamma(\tau) \in B$ because $B$ is
 closed in $S$. Then $\gamma(\tau)$ lies in both $A$ and $B$, which are
@@ -802,7 +844,8 @@ defines semi-algebraic sets as unions of sets given by sign conditions
 of semi-algebraic maps (Theorem 8.6.6). Lecture 3
 of @harris1992algebraic explains elimination over $\mathbb{C}$ with
 resultants, and chapter 2 of @tao2016analysis2 covers continuity and
-connectedness in metric spaces.
+connectedness in metric spaces (sets with a distance, such as
+$\mathbb{R}^n$).
 
 The file `lean/RealAlgebraBook/Ch07.lean` proves in Lean, against
 Mathlib, @thm-proj-circle-shadow, @thm-proj-shadow-not-algebraic,
