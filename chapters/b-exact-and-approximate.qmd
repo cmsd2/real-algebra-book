@@ -1,0 +1,11 @@
+# Exact and approximate computation {#sec-exact-approximate}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- floating-point roots and clustering
+- when a decimal decomposition is correct: root separation
+- exact sample points in practice
+:::

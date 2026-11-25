@@ -1,0 +1,13 @@
+# Cylindrical decomposition in n variables {#sec-cad-n}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- cylindrical decompositions of R^n and their cells
+- Collins's projection with principal subresultant coefficients, and its correctness
+- McCallum's projection and well-oriented sets (stated)
+- the existence theorem for cylindrical decompositions
+- cost: the number of cells grows doubly exponentially
+:::

@@ -1,0 +1,14 @@
+# Resultants and discriminants {#sec-resultants}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- the Sylvester matrix and the common factor theorem
+- the resultant as a combination uf + vg
+- the resultant in terms of roots
+- polynomials with parameters: specialisation and leading coefficients
+- discriminants
+- eliminating a variable: where plane curves meet
+:::

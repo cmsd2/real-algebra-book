@@ -1,0 +1,20 @@
+name = "real_algebra_book"
+defaultTargets = ["RealAlgebraBook"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+# Every file under RealAlgebraBook/ is built, so each chapter adds its own
+# ChNN.lean without editing a shared import list.
+[[lean_lib]]
+name = "RealAlgebraBook"
+globs = ["RealAlgebraBook.+"]
+
+# Sturm–Tarski and its supporting lemmas (chapter 3). The v4.36.0 tag pins
+# the same Mathlib commit as Mathlib's v4.36.0 tag.
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "v4.36.0"

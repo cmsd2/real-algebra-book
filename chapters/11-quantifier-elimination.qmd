@@ -1,0 +1,13 @@
+# Quantifier elimination {#sec-quantifier-elimination}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- formulas, sentences and truth-invariant decompositions
+- deciding sentences by sample points
+- eliminating quantifiers: building a quantifier-free formula
+- a proof of the Tarski-Seidenberg theorem
+- worked examples from geometry
+:::

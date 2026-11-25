@@ -1,0 +1,37 @@
+# Solutions to the exercises {#sec-solutions}
+
+```{python}
+#| include: false
+import numpy as np
+import sympy as sp
+from checks import check, close, maxima, maxima_zero, sym_equal
+```
+{{< include solutions/_01-signs-on-the-line.qmd >}}
+
+{{< include solutions/_02-polynomials.qmd >}}
+
+{{< include solutions/_03-counting-real-roots.qmd >}}
+
+{{< include solutions/_04-real-algebraic-numbers.qmd >}}
+
+{{< include solutions/_05-resultants.qmd >}}
+
+{{< include solutions/_06-subresultants.qmd >}}
+
+{{< include solutions/_07-projection.qmd >}}
+
+{{< include solutions/_08-delineability.qmd >}}
+
+{{< include solutions/_09-cad-plane.qmd >}}
+
+{{< include solutions/_10-cad-n.qmd >}}
+
+{{< include solutions/_11-quantifier-elimination.qmd >}}
+
+{{< include solutions/_12-branch-cuts.qmd >}}
+
+{{< include solutions/_13-identities.qmd >}}
+
+{{< include solutions/_a-determinants.qmd >}}
+
+{{< include solutions/_b-exact-and-approximate.qmd >}}

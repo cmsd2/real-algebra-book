@@ -1,0 +1,13 @@
+# Subresultants {#sec-subresultants}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- why the resultant alone cannot see the degree of a common factor
+- subresultant polynomials and principal subresultant coefficients
+- the degree of the gcd from principal subresultant coefficients
+- the subresultant chain
+- greatest common divisors of polynomials with parameters
+:::

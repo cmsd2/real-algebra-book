@@ -1,0 +1,12 @@
+# Continuity of roots and delineability {#sec-delineability}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- roots depend continuously on coefficients
+- sections, sectors, cylinders and stacks
+- delineability and invariant root counts on connected sets
+- invariance of degree and of gcd degree
+:::

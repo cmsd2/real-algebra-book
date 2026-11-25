@@ -1,0 +1,12 @@
+# Complex functions and their branch cuts {#sec-branch-cuts}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- the principal argument, logarithm, powers and roots
+- branch cuts as semi-algebraic subsets of the plane
+- the unwinding number and correct forms of the logarithm rules
+- conventions on the cuts: closure, signed zeros and adherence
+:::

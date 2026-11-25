@@ -1,0 +1,13 @@
+# Projection and semi-algebraic sets {#sec-projection}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- elimination over C: projections of solution sets
+- the shadow of a circle: what goes wrong over R
+- semi-algebraic sets and first-order formulas
+- the Tarski-Seidenberg theorem (stated)
+- connected and semi-algebraically connected sets
+:::

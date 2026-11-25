@@ -1,0 +1,13 @@
+# Deciding where identities hold {#sec-identities}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- provisos: the conditions a rewrite relies on
+- real variables: provisos as one-variable sign conditions
+- complex variables: decomposing the plane by branch cuts
+- testing an identity at one sample point per cell
+- case studies from computer algebra simplifiers
+:::

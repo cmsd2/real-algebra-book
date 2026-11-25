@@ -1,0 +1,13 @@
+# Real algebraic numbers {#sec-algebraic-numbers}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- algebraic numbers and minimal polynomials
+- isolating intervals; comparing two real algebraic numbers
+- the sign of a polynomial at a real algebraic number
+- Thom's lemma and Thom encodings
+- root separation bounds
+:::

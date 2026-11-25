@@ -1,0 +1,83 @@
+# Preface {.unnumbered}
+
+Computer algebra systems rewrite expressions with rules such as
+$\ln a + \ln b = \ln(ab)$ and $\sqrt{z^2} = z$. Each rule is true only
+for some values of its variables. A system that applies it everywhere
+gives wrong answers, and a system that refuses to apply it gives
+unhelpful ones. To apply a rule correctly, a simplifier has to know
+exactly where it holds, and that question turns into another: where are
+some polynomials positive, negative or zero?
+
+This book answers that question with the tools of real algebra. It
+starts from the sign of one polynomial on the real line, builds the
+theory of roots, resultants and subresultants that real algebra needs,
+and arrives at cylindrical algebraic decomposition: an algorithm that
+splits space into finitely many pieces on which given polynomials keep
+their signs, and with it decides any statement about real numbers built
+from polynomial equations and inequalities. The last part applies it to
+complex logarithms, powers and roots, whose branch cuts decide where the
+rewrite rules of a simplifier hold.
+
+## What the book assumes
+
+The book assumes two first-year university courses in mathematics. In
+particular it assumes:
+
+- algebra, functions and their graphs, inequalities, trigonometry,
+  sequences and series, and the calculus of one variable;
+- vectors, matrices, $2 \times 2$ and $3 \times 3$ determinants, and
+  eigenvalues of $2 \times 2$ matrices;
+- complex numbers in Cartesian, polar and exponential form, and the
+  principal argument;
+- the division theorem for integers, Euclid's algorithm and Bézout's
+  identity;
+- polynomial long division and partial fractions;
+- direct proof, proof by contradiction and by contrapositive, and proof
+  by induction.
+
+Everything beyond that is developed in the text, or quoted with a
+precise reference when a proof would take the book too far afield (the
+intermediate value theorem and the fundamental theorem of algebra are
+the main examples).
+
+## How the book is organised
+
+Part I studies polynomials in one variable: their signs on the line,
+their arithmetic over a field, how to count their real roots without
+finding them, and how to compute exactly with the roots once they are
+trapped.
+
+Part II eliminates a variable. Resultants and subresultants turn
+questions about common roots of polynomials with parameters into
+questions about the parameters alone, and the part ends by showing why
+over the real numbers this needs inequalities as well as equations.
+
+Part III builds cylindrical algebraic decompositions, first in the
+plane and then in any number of variables, and uses them to eliminate
+quantifiers.
+
+Part IV turns to complex functions: it describes branch cuts as sets
+that the decompositions can handle, and uses them to decide where
+identities between logarithms, powers and roots hold.
+
+Each chapter ends with exercises. Solutions are in the appendix.
+Computations are shown in the computer algebra system Maxima, and the
+companion notebooks in `cad-journey` let the reader run the same ideas
+interactively.
+
+## How the claims are checked
+
+Every computed example and exercise solution in this book is checked
+by computer algebra each time the book is built, and a failed check
+stops the build. Selected theorems are also proved in the Lean proof
+assistant. These checks stay out of the text unless they help explain
+something, but their sources are part of the book's repository.
+
+## Conventions
+
+The natural logarithm of a positive real number is $\ln$, and the
+principal logarithm of a complex number is $\operatorname{Log}$;
+Maxima writes both as `log`. Polynomials are written $f, g, p, q$, and
+$\operatorname{sgn} a$ is $1$, $0$ or $-1$ as $a$ is positive, zero or
+negative. Theorems, definitions and examples are numbered within each
+chapter, and the symbol $\square$ marks the end of a proof.

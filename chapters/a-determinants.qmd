@@ -1,0 +1,11 @@
+# Determinants {#sec-determinants}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- permutations and the determinant of an n by n matrix
+- Laplace expansion and the adjugate
+- a determinant vanishes exactly when the columns are dependent
+:::

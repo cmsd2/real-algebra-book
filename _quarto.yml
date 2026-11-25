@@ -1,0 +1,89 @@
+project:
+  type: book
+  output-dir: _book
+  execute-dir: project
+  resources:
+    - assets/fonts/
+
+book:
+  title: "Real Algebra for Computer Simplification"
+  subtitle: "Signs, roots, cylindrical decomposition and branch cuts"
+  author: "C. Dawes"
+  date: last-modified
+  site-url: https://cmsd2.github.io/real-algebra-book/
+  repo-url: https://github.com/cmsd2/real-algebra-book
+  downloads: [pdf]
+  chapters:
+    - index.qmd
+    - part: "Polynomials and their real roots"
+      chapters:
+        - chapters/01-signs-on-the-line.qmd
+        - chapters/02-polynomials.qmd
+        - chapters/03-counting-real-roots.qmd
+        - chapters/04-real-algebraic-numbers.qmd
+    - part: "Elimination"
+      chapters:
+        - chapters/05-resultants.qmd
+        - chapters/06-subresultants.qmd
+        - chapters/07-projection.qmd
+    - part: "Cylindrical algebraic decomposition"
+      chapters:
+        - chapters/08-delineability.qmd
+        - chapters/09-cad-plane.qmd
+        - chapters/10-cad-n.qmd
+        - chapters/11-quantifier-elimination.qmd
+    - part: "Branch cuts and simplification"
+      chapters:
+        - chapters/12-branch-cuts.qmd
+        - chapters/13-identities.qmd
+    - references.qmd
+  appendices:
+    - chapters/a-determinants.qmd
+    - chapters/b-exact-and-approximate.qmd
+    - chapters/solutions.qmd
+
+bibliography:
+  - bib/main.bib
+  - bib/01-signs-on-the-line.bib
+  - bib/02-polynomials.bib
+  - bib/03-counting-real-roots.bib
+  - bib/04-real-algebraic-numbers.bib
+  - bib/05-resultants.bib
+  - bib/06-subresultants.bib
+  - bib/07-projection.bib
+  - bib/08-delineability.bib
+  - bib/09-cad-plane.bib
+  - bib/10-cad-n.bib
+  - bib/11-quantifier-elimination.bib
+  - bib/12-branch-cuts.bib
+  - bib/13-identities.bib
+  - bib/a-determinants.bib
+  - bib/b-exact-and-approximate.bib
+
+execute:
+  echo: false
+  warning: false
+
+jupyter: python3
+
+format:
+  html:
+    theme: [cosmo, assets/theme.scss]
+    css: assets/book.css
+    number-depth: 2
+  pdf:
+    documentclass: scrbook
+    classoption: [oneside]
+    pdf-engine: lualatex
+    number-depth: 2
+    toc-depth: 2
+    colorlinks: true
+    include-in-header:
+      # KOMA-Script sets headings in sans serif; keep them in Latin Modern Roman.
+      # Code and its printed output wrap at the margin instead of running past
+      # the shaded box, and are set one size smaller than the text.
+      text: |
+        \addtokomafont{disposition}{\rmfamily}
+        \usepackage{fvextra}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\},fontsize=\small}
+        \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,fontsize=\small}

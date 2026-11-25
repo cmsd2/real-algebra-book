@@ -1,0 +1,606 @@
+# Signs on the real line {#sec-signs}
+
+A computer algebra system simplifies expressions by applying rules such
+as $\ln a + \ln b = \ln(ab)$. Each rule holds for some values of its
+variables and fails for others, and a system that applies a rule
+everywhere can return a wrong answer. Deciding where a rule holds comes
+down, again and again, to one question: where are some given
+polynomials positive, where negative and where zero? This book develops
+the algorithms that answer that question, first in one variable and
+then in any number, and uses them to find where identities between
+complex logarithms, powers and roots hold.
+
+This chapter treats one variable. A polynomial can change sign only at
+its roots, so the roots of finitely many polynomials cut the real line
+into finitely many pieces, and on each piece every one of the
+polynomials keeps a single sign. Testing one point from each piece then
+answers any question about the signs. Two things are taken for granted
+here and supplied later: the roots must be found,
+which @sec-counting-roots does even when no formula for them exists, and the
+same idea must work in the plane and in space, which is the subject of
+the second half of the book.
+
+```{python}
+#| include: false
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.show import maxima_show
+
+x = sp.symbols("x", real=True)
+
+
+def signs_at(polys, points):
+    """Signs (-1, 0 or 1) of each polynomial at each point, exactly."""
+    return [[int(sp.sign(sp.nsimplify(p).subs(x, t))) for p in polys] for t in points]
+```
+
+## When does a logarithm rule hold? {#sec-signs-question}
+
+Maxima [@maxima2026] has a command, `radcan`, that puts an expression
+built from logarithms, powers and roots into a standard form. Asked to
+simplify $\ln\big((x-1)(x-3)\big) - \ln(x-1) - \ln(x-3)$, it returns
+$0$. (Maxima writes the natural logarithm as `log`.)
+
+```{python}
+#| echo: false
+maxima_show("", "radcan(log((x - 1)*(x - 3)) - log(x - 1) - log(x - 3))")
+```
+
+So Maxima treats
+$$
+\ln\big((x-1)(x-3)\big) = \ln(x-1) + \ln(x-3)
+$$ {#eq-signs-log-rule}
+as an identity. Test it at two values of $x$, using only real
+logarithms, which are defined for positive numbers.
+
+- At $x = 4$ the left side is $\ln 3$ and the right side is
+  $\ln 3 + \ln 1 = \ln 3$. The two sides agree.
+- At $x = 0$ the left side is $\ln\big((-1)(-3)\big) = \ln 3 \approx 1.0986$.
+  The right side is $\ln(-1) + \ln(-3)$, and neither term is a real
+  number. The rewrite has turned an expression with a value into one
+  without.
+
+```{python}
+#| include: false
+check(maxima("radcan(log((x - 1)*(x - 3)) - log(x - 1) - log(x - 3))") == "0",
+      "radcan gives 0")
+check(((4 - 1) * (4 - 3), 4 - 1, 4 - 3) == (3, 3, 1), "values at x = 4")
+check(((0 - 1) * (0 - 3), 0 - 1, 0 - 3) == (3, -1, -3), "values at x = 0")
+check(abs(float(sp.log(3)) - 1.0986) < 5e-5, "ln 3 to four places")
+```
+
+Where is the rewrite safe? The left side of @eq-signs-log-rule is
+defined exactly when $(x-1)(x-3) > 0$, and the right side exactly when
+$x - 1 > 0$ and $x - 3 > 0$. Both are conditions on the **signs** of
+three polynomials: $x - 1$, $x - 3$ and their product. A polynomial can
+only change sign by passing through zero, and these three are zero only
+at $x = 1$ and $x = 3$. Those two numbers cut the line into five
+pieces,
+$$
+(-\infty, 1), \quad \{1\}, \quad (1, 3), \quad \{3\}, \quad (3, \infty),
+$$
+and if each polynomial keeps one sign on each piece, a single point
+from each piece shows that sign. The points $0, 1, 2, 3, 4$ give the
+following table, where each row lists a point and the signs of the
+three polynomials there ($1$ for positive, $-1$ for negative, $0$ for
+zero).
+
+```{python}
+#| echo: false
+maxima_show(
+    "ps : [x - 1, x - 3, (x - 1)*(x - 3)]$\nsign_at(p, t) := signum(subst(x = t, p))$",
+    "apply(matrix, makelist(\n    cons(t, map(lambda([p], sign_at(p, t)), ps)),\n    t, [0, 1, 2, 3, 4]))",
+)
+```
+
+```{python}
+#| include: false
+ps1 = [x - 1, x - 3, (x - 1) * (x - 3)]
+check(signs_at(ps1, [0, 1, 2, 3, 4])
+      == [[-1, -1, 1], [0, -1, 0], [1, -1, -1], [1, 0, 0], [1, 1, 1]],
+      "sign table for x - 1, x - 3 and their product")
+```
+
+Reading down the last column, the left side of @eq-signs-log-rule is
+defined on $(-\infty, 1) \cup (3, \infty)$. Reading the first two
+columns, the right side is defined on $(3, \infty)$ only. On
+$(3, \infty)$ both logarithms on the right have positive arguments, and
+for positive $a$ and $b$ the rule $\ln a + \ln b = \ln(ab)$ holds. So
+the rewrite is correct exactly on $(3, \infty)$, and on
+$(-\infty, 1)$ it destroys a defined value.
+
+```{python}
+#| include: false
+lhs_set = sp.solve_univariate_inequality((x - 1) * (x - 3) > 0, x, relational=False)
+rhs_set = sp.solve_univariate_inequality(x - 1 > 0, x, relational=False).intersect(
+    sp.solve_univariate_inequality(x - 3 > 0, x, relational=False))
+check(lhs_set == sp.Union(sp.Interval.open(-sp.oo, 1), sp.Interval.open(3, sp.oo)),
+      "left side defined on (-oo, 1) u (3, oo)")
+check(rhs_set == sp.Interval.open(3, sp.oo), "right side defined on (3, oo)")
+```
+
+The argument rested on two claims: that a polynomial keeps one sign
+between consecutive roots, and that one sample point therefore stands
+for a whole piece. The rest of the chapter proves them and turns the
+method into a procedure. @sec-branch-cuts returns to this example with
+complex logarithms, where both sides are always defined and the
+question becomes whether they agree.
+
+## Polynomials and continuity {#sec-signs-polynomials}
+
+::: {#def-polynomial-function}
+## Real polynomial
+
+A *real polynomial* in $x$ is an expression
+$$
+f = a_n x^n + a_{n-1} x^{n-1} + \dots + a_1 x + a_0
+$$
+with real *coefficients* $a_0, \dots, a_n$. Two polynomials are equal
+when their coefficients agree. If $f$ is not the zero polynomial, we
+choose $n$ with $a_n \ne 0$; then $n$ is the *degree* $\deg f$ and
+$a_n$ is the *leading coefficient* $\operatorname{lc}(f)$. The zero
+polynomial has no degree. A polynomial defines a function
+$\mathbb{R} \to \mathbb{R}$, whose value at $t$ we write $f(t)$, and a
+*root* of $f$ is a number $r$ with $f(r) = 0$.
+:::
+
+For example, $f = 2x^3 - 3x + 1$ has degree $3$ and leading
+coefficient $2$, and $1$ is a root because $2 - 3 + 1 = 0$.
+
+Long division of $f$ by $x - r$ leaves a constant remainder, and putting
+$x = r$ shows that the remainder is $f(r)$:
+$$
+f = (x - r)\,q + f(r)
+$$ {#eq-signs-factor}
+for a polynomial $q$ of degree $\deg f - 1$. So $r$ is a root of $f$
+exactly when $x - r$ divides $f$. This is the *factor theorem*,
+and @sec-polynomials proves the division theorem behind it for
+polynomials with coefficients in any field.
+
+```{python}
+#| include: false
+f1 = 2 * x**3 - 3 * x + 1
+check(sp.degree(f1, x) == 3 and sp.LC(f1, x) == 2, "degree and leading coefficient")
+check(f1.subs(x, 1) == 0, "1 is a root")
+q1, r1 = sp.div(f1, x - 1, x)
+check(r1 == 0 and sp.expand((x - 1) * q1 - f1) == 0, "x - 1 divides f")
+```
+
+::: {#lem-signs-root-count}
+A nonzero real polynomial of degree $n$ has at most $n$ real roots.
+:::
+
+::: {.proof}
+We use induction on $n$. A polynomial of degree $0$ is a nonzero
+constant and has no roots. Suppose the statement holds for degree
+$n - 1$, and let $f$ have degree $n \ge 1$. If $f$ has no root we are
+done. Otherwise take a root $r$. By @eq-signs-factor, $f = (x - r)\,q$
+with $\deg q = n - 1$. If $s \ne r$ is another root, then
+$0 = f(s) = (s - r)\,q(s)$ with $s - r \ne 0$, so $q(s) = 0$. Every root
+of $f$ other than $r$ is a root of $q$, and $q$ has at most $n - 1$ of
+them, so $f$ has at most $n$.
+:::
+
+The values of a polynomial change without jumps. To use that we need
+the precise meaning: a function $g : \mathbb{R} \to \mathbb{R}$ is
+*continuous at* $a$ if for every $\varepsilon > 0$ there is a
+$\delta > 0$ such that $|g(t) - g(a)| < \varepsilon$ whenever
+$|t - a| < \delta$, and *continuous* if it is continuous at every
+point. Every polynomial function is continuous, because sums and
+products of continuous functions are continuous
+[@abbott2015understanding, Example 4.3.5]. The property we need is the
+following theorem, which this book quotes without proof.
+
+::: {#thm-ivt}
+## Intermediate value theorem
+
+Let $g$ be a continuous function on the closed interval $[a, b]$, where
+$a < b$, and let $L$ be a real number strictly between $g(a)$ and
+$g(b)$. Then $g(c) = L$ for some $c$ in the open interval $(a, b)$.
+:::
+
+A proof is in @abbott2015understanding [Theorem 4.5.1]. It depends on
+the completeness of the real numbers, the property that every nonempty
+set of reals with an upper bound has a least upper bound, and the
+theorem fails without it. Take $g(t) = t^2 - 2$ on $[1, 2]$. Then
+$g(1) = -1 < 0 < 2 = g(2)$, and the theorem gives a root in $(1, 2)$,
+namely $\sqrt{2}$. If we allowed only rational numbers, there would be
+no root at all, because $\sqrt 2$ is irrational. A polynomial with
+rational coefficients can change sign without having a rational root,
+so the algorithms in this book cannot work with rational numbers
+alone: @sec-algebraic-numbers shows how to compute exactly with roots such as
+$\sqrt 2$.
+
+```{python}
+#| include: false
+g1 = x**2 - 2
+check((g1.subs(x, 1), g1.subs(x, 2)) == (-1, 2), "x^2 - 2 at 1 and 2")
+check(sp.solve(g1, x) == [-sp.sqrt(2), sp.sqrt(2)], "roots of x^2 - 2")
+check(not any(r.is_rational for r in sp.solve(g1, x)), "no rational root")
+```
+
+## A polynomial keeps its sign between roots {#sec-signs-between}
+
+An *interval* is a set $I$ of real numbers that contains every number
+between any two of its members: if $s, t \in I$ and $s < u < t$, then
+$u \in I$. The open intervals $(a, b)$, the closed intervals $[a, b]$,
+the half-open ones and the unbounded ones $(-\infty, b)$,
+$(a, \infty)$ and $\mathbb{R}$ are all intervals.
+
+::: {#thm-sign-between-roots}
+## Sign between roots
+
+Let $f$ be a real polynomial and $I$ an interval that contains no root
+of $f$. Then either $f(t) > 0$ for every $t \in I$, or $f(t) < 0$ for
+every $t \in I$.
+:::
+
+::: {.proof}
+Suppose not. Then $I$ contains points $s$ and $t$ with $f(s)$ and
+$f(t)$ of opposite signs, since $f$ is never zero on $I$. Exchanging
+the names if necessary, $s < t$. The interval $I$ contains every number
+between $s$ and $t$, so $[s, t] \subseteq I$. The function $f$ is
+continuous on $[s, t]$, and $0$ lies strictly between $f(s)$ and
+$f(t)$, so @thm-ivt gives a $c \in (s, t)$ with $f(c) = 0$. Then $c$ is
+a root of $f$ in $I$, a contradiction.
+:::
+
+The theorem says nothing about the sign itself. Outside all the roots,
+the leading term decides it.
+
+::: {#lem-sign-at-infinity}
+## Sign far from the roots
+
+Let $f = a_n x^n + \dots + a_0$ be a real polynomial of degree $n$, and
+let
+$$
+M = \left|\frac{a_0}{a_n}\right| + \left|\frac{a_1}{a_n}\right| + \dots
+    + \left|\frac{a_{n-1}}{a_n}\right|
+$$
+(so $M = 0$ when $n = 0$). If $|t| > \max(1, M)$, then $f(t)$ has the
+sign of $a_n t^n$: the sign of $a_n$ when $t > 0$, and the sign of
+$(-1)^n a_n$ when $t < 0$.
+:::
+
+::: {.proof}
+Write
+$$
+f(t) = a_n t^n \Big(1 + \sum_{i=0}^{n-1} \frac{a_i}{a_n}\, t^{\,i-n}\Big).
+$$
+For $|t| \ge 1$ and $i \le n - 1$ we have $|t|^{i-n} \le |t|^{-1}$, so the
+sum has absolute value at most $M / |t|$, which is less than $1$ when
+$|t| > M$. The bracket is then positive, and $f(t)$ has the sign of
+$a_n t^n$.
+:::
+
+::: {#cor-signs-root-bound}
+Every real root $r$ of a nonzero real polynomial satisfies
+$|r| \le \max(1, M)$, with $M$ as in @lem-sign-at-infinity.
+:::
+
+::: {.proof}
+If $|r| > \max(1, M)$, @lem-sign-at-infinity says $f(r)$ has the sign of
+$a_n r^n$, which is not zero.
+:::
+
+The bound improves in @sec-polynomials. For now it shows that the real
+roots lie in a bounded interval, and that beyond it a polynomial's sign
+is known without any further work.
+
+::: {#exm-signs-cubic}
+Take $f = 2x^3 - 3x^2 - 12x + 1$. Here
+$M = \tfrac12 + 6 + \tfrac32 = 8$, so every real root lies in
+$[-8, 8]$, and for $|t| > 8$ the sign of $f(t)$ is that of $2t^3$:
+negative to the left, positive to the right. The values
+$f(-8) = -1119$, $f(-2) = -3$, $f(-1) = 8$, $f(0) = 1$, $f(3) = -8$ and
+$f(8) = 737$ change sign three times, so by @thm-ivt $f$ has a root in
+each of $(-2, -1)$, $(0, 3)$ and $(3, 8)$. By @lem-signs-root-count it
+has no others.
+:::
+
+```{python}
+#| include: false
+f2 = 2 * x**3 - 3 * x**2 - 12 * x + 1
+check(sp.Rational(1, 2) + 6 + sp.Rational(3, 2) == 8, "M = 8")
+vals2 = {t: f2.subs(x, t) for t in (-8, -2, -1, 0, 3, 8)}
+check(vals2 == {-8: -1119, -2: -3, -1: 8, 0: 1, 3: -8, 8: 737}, "values of the cubic")
+roots2 = sorted(float(r) for r in sp.real_roots(f2))
+check(len(roots2) == 3 and -2 < roots2[0] < -1 and 0 < roots2[1] < 3 and 3 < roots2[2] < 8,
+      "one root in each interval")
+check(all(abs(r) <= 8 for r in roots2), "roots within the bound")
+```
+
+## Cells and sign-invariance {#sec-signs-cells}
+
+The roots of several polynomials together cut the line into pieces on
+which none of them changes sign. We name the pieces and the property.
+
+::: {#def-cell-line}
+## Decomposition of the line
+
+Let $r_1 < r_2 < \dots < r_k$ be real numbers, with $k \ge 0$. The
+*decomposition of $\mathbb{R}$ by $r_1, \dots, r_k$* consists of the
+$2k + 1$ sets
+$$
+(-\infty, r_1),\ \{r_1\},\ (r_1, r_2),\ \{r_2\},\ \dots,\ \{r_k\},\ (r_k, \infty),
+$$
+which is the single set $\mathbb{R}$ when $k = 0$. These sets are its
+*cells*: the points $\{r_i\}$ and the open intervals between them. They
+do not overlap, and their union is $\mathbb{R}$. A *sample point* of a
+cell is a chosen member of it.
+:::
+
+::: {#def-sign-invariant}
+## Sign-invariant
+
+A finite set $\mathcal{F}$ of real polynomials is *sign-invariant* on a
+set $S \subseteq \mathbb{R}$ if, for each $f \in \mathcal{F}$,
+$\operatorname{sgn} f(s) = \operatorname{sgn} f(t)$ for all
+$s, t \in S$. Here $\operatorname{sgn} a$ is $1$, $0$ or $-1$ as $a$ is
+positive, zero or negative.
+:::
+
+::: {#thm-cells-sign-invariant}
+Let $\mathcal{F}$ be a finite set of nonzero real polynomials, and let
+$r_1 < \dots < r_k$ be all the real roots of all the members of
+$\mathcal{F}$. Then $\mathcal{F}$ is sign-invariant on every cell of
+the decomposition of $\mathbb{R}$ by $r_1, \dots, r_k$. The same holds
+for the decomposition by any finite set of points that includes
+$r_1, \dots, r_k$.
+:::
+
+::: {.proof}
+By @lem-signs-root-count each member of $\mathcal{F}$ has finitely many
+roots, so the list $r_1, \dots, r_k$ is finite. A cell $\{r_i\}$ has
+only one point, so nothing can vary on it. An interval cell contains
+none of $r_1, \dots, r_k$, so it contains no root of any
+$f \in \mathcal{F}$, and @thm-sign-between-roots says $f$ keeps one
+sign on it. Adding further points only splits intervals into smaller
+intervals and points, and the same argument applies to those.
+:::
+
+The second sentence of the theorem matters later: algorithms often
+produce a few more points than they need, and the theorem says the
+extra points do no harm.
+
+For the polynomials of @sec-signs-question, the roots are $1$ and $3$,
+the decomposition has five cells, and the sample points $0, 1, 2, 3, 4$
+represent them. The theorem shows that the sign table there gives the
+signs on every cell.
+
+## Sets defined by sign conditions {#sec-signs-sets}
+
+The questions in @sec-signs-question were built from statements such as
+"$(x-1)(x-3) > 0$" joined by "and". We now say precisely which
+statements we allow.
+
+A *sign condition* on a polynomial $f$ is one of $f > 0$, $f = 0$ or
+$f < 0$, together with $f \ge 0$, $f \le 0$ and $f \ne 0$, which
+combine two of the first three. A *quantifier-free formula* in $x$ is
+an expression built from sign conditions on real polynomials using
+"and" ($\wedge$), "or" ($\vee$) and "not" ($\neg$). It *defines* the set
+of real numbers at which it is true. @sec-projection extends these
+definitions to several variables and adds the quantifiers "there
+exists" and "for all".
+
+::: {#thm-signs-sets-cells}
+Let $\Phi$ be a quantifier-free formula in $x$ built from sign
+conditions on nonzero real polynomials $f_1, \dots, f_m$. Then the set
+defined by $\Phi$ is a union of cells of the decomposition of
+$\mathbb{R}$ by the real roots of $f_1, \dots, f_m$. In particular it is
+a finite union of points and open intervals.
+:::
+
+::: {.proof}
+Whether $\Phi$ is true at $t$ depends only on the signs
+$\operatorname{sgn} f_1(t), \dots, \operatorname{sgn} f_m(t)$.
+By @thm-cells-sign-invariant these signs are the same at every point of a
+cell, so $\Phi$ is true at every point of a cell or at none. The set
+defined by $\Phi$ is therefore the union of the cells on which it is
+true, and there are finitely many cells.
+:::
+
+::: {#exm-signs-cubic-set}
+Take $\Phi$ to be $(x^2 - 2)(x - 3) \ge 0$. The roots are $-\sqrt2$,
+$\sqrt2$ and $3$, so there are seven cells. In the table below, from
+Maxima, the second column is the sign of $(x^2 - 2)(x - 3)$ at the
+sample point in the first column.
+
+```{python}
+#| echo: false
+maxima_show(
+    "q : (x^2 - 2)*(x - 3)$",
+    "apply(matrix, makelist([t, signum(subst(x = t, q))],\n    t, [-3, -sqrt(2), -1, sqrt(2), 2, 3, 4]))",
+)
+```
+
+$\Phi$ is true on the cells $\{-\sqrt 2\}$, $(-\sqrt 2, \sqrt 2)$,
+$\{\sqrt 2\}$, $\{3\}$ and $(3, \infty)$, so it defines
+$[-\sqrt 2, \sqrt 2] \cup [3, \infty)$.
+:::
+
+```{python}
+#| include: false
+q2 = (x**2 - 2) * (x - 3)
+pts2 = [-3, -sp.sqrt(2), -1, sp.sqrt(2), 2, 3, 4]
+check([s[0] for s in signs_at([q2], pts2)] == [-1, 0, 1, 0, -1, 0, 1], "signs of (x^2 - 2)(x - 3)")
+check(sp.solve_univariate_inequality(q2 >= 0, x, relational=False)
+      == sp.Union(sp.Interval(-sp.sqrt(2), sp.sqrt(2)), sp.Interval(3, sp.oo)),
+      "solution set of (x^2 - 2)(x - 3) >= 0")
+```
+
+The theorem also limits what such formulas can describe. The set
+$\mathbb{Z}$ of integers is not defined by any quantifier-free formula
+in $x$: it is infinite, but it contains no open interval, so it would
+have to be a finite union of points. @exr-ch1-integers asks for the
+details.
+
+## Deciding one-variable questions {#sec-signs-deciding}
+
+A question such as "is $\Phi(x)$ true for every real $x$?" ranges over
+infinitely many numbers. The cells reduce it to finitely many tests.
+
+::: {#thm-decide-one-variable}
+## Deciding by sample points
+
+Let $\Phi$ be a quantifier-free formula in $x$ built from sign
+conditions on nonzero real polynomials $f_1, \dots, f_m$, and choose a
+sample point $s_C$ in each cell $C$ of the decomposition by their real
+roots. Then
+
+- $\Phi(t)$ is true for some real $t$ if and only if $\Phi(s_C)$ is
+  true for some cell $C$, and
+- $\Phi(t)$ is true for every real $t$ if and only if $\Phi(s_C)$ is
+  true for every cell $C$.
+:::
+
+::: {.proof}
+By @thm-signs-sets-cells, $\Phi$ is true at all points of a cell or at
+none, and the truth value at the sample point shows which. Every real
+number lies in some cell.
+:::
+
+The sample points of the point cells are the roots themselves. For an
+interval cell we can choose a rational number, which keeps the
+arithmetic exact: any interval $(a, b)$ with $a < b$ contains a
+rational number of the form $c/2^j$, found by doubling $2^j$ until a
+multiple of $1/2^j$ fits between $a$ and $b$. For the unbounded cells,
+$\lfloor r_1 \rfloor - 1$ and $\lceil r_k \rceil + 1$ will do.
+
+These choices give a short procedure. The Maxima functions below find
+the real roots with `solve`, keep the real ones and sort them, and then
+place sample points: each root, a dyadic rational between consecutive
+roots, and an integer beyond each end. The last two functions make a
+sign table.
+
+```{python}
+#| echo: false
+CH1_CODE = r"""real_roots(ps) := sort(unique(sublist(
+    flatten(map(lambda([p], map(rhs, solve(p = 0, x))), ps)),
+    lambda([r], freeof(%i, r)))), lambda([u, v], is(u < v)))$
+rational_between(a, b) := block([q : 1, c],
+    do (c : (floor(a*q) + 1)/q,
+        if is(c < b) then return(c),
+        q : 2*q))$
+sample_points(rs) := if rs = [] then [0] else
+    block([pts : [floor(first(rs)) - 1]],
+      for i thru length(rs) do (
+        pts : endcons(rs[i], pts),
+        if i < length(rs) then
+          pts : endcons(rational_between(rs[i], rs[i + 1]), pts)),
+      endcons(ceiling(last(rs)) + 1, pts))$
+sign_at(p, t) := signum(subst(x = t, p))$
+sign_table(ps, pts) := apply(matrix, makelist(
+    cons(t, map(lambda([p], sign_at(p, t)), ps)), t, pts))$"""
+maxima_show(CH1_CODE + "\nps : [x - 1, x - 3, (x - 1)*(x - 3)]$",
+            "sign_table(ps, sample_points(real_roots(ps)))")
+```
+
+```{python}
+#| include: false
+check(maxima("sample_points(real_roots([x - 1, x - 3, (x - 1)*(x - 3)]))", setup=CH1_CODE)
+      == "[0,1,2,3,4]", "sample points for the opening example")
+check(maxima("sample_points(real_roots([(x^2 - 2)*(x - 3)]))", setup=CH1_CODE)
+      == "[-3,-sqrt(2),-1,sqrt(2),2,3,4]", "sample points for (x^2 - 2)(x - 3)")
+check(maxima("rational_between(sqrt(2), 3/2)", setup=CH1_CODE) == "23/16",
+      "a dyadic rational between sqrt(2) and 3/2")
+check(sp.sqrt(2) < sp.Rational(23, 16) < sp.Rational(3, 2), "23/16 lies between them")
+```
+
+::: {#exm-signs-log-proviso}
+## The logarithm rule, decided
+
+Return to @eq-signs-log-rule. The rewrite is safe at $x$ when it does
+not destroy a value: if the left side is defined, so is the right. As a
+formula,
+$$
+\Phi(x):\quad \neg\big((x-1)(x-3) > 0\big) \;\vee\; \big(x - 1 > 0 \wedge x - 3 > 0\big).
+$$
+At the sample points $0, 1, 2, 3, 4$ the sign table
+of @sec-signs-question gives: at $0$ the product is positive but
+$x - 1 < 0$, so $\Phi(0)$ is false; at $1$, $2$ and $3$ the product is
+not positive, so $\Phi$ is true; at $4$ all three are positive, so
+$\Phi(4)$ is true. By @thm-decide-one-variable the rewrite is not safe
+for every $x$, and the set where it is safe is the union of the cells
+$\{1\}, (1, 3), \{3\}, (3, \infty)$, that is, $[1, \infty)$. Where
+both sides are defined, which is $(3, \infty)$, they are equal.
+:::
+
+```{python}
+#| include: false
+def phi_log(t):
+    p, a, b = (t - 1) * (t - 3), t - 1, t - 3
+    return (not p > 0) or (a > 0 and b > 0)
+
+
+check([phi_log(t) for t in (0, 1, 2, 3, 4)] == [False, True, True, True, True],
+      "the safety formula at the sample points")
+safe = sp.solve_univariate_inequality((x - 1) * (x - 3) <= 0, x, relational=False).union(
+    sp.Interval.open(3, sp.oo))
+check(safe == sp.Interval(1, sp.oo), "the rewrite is safe on [1, oo)")
+```
+
+Two gaps remain. The procedure needs the real roots, and `solve` can
+find them only when a formula exists: for $x^5 - x - 1$ there is
+none. @sec-counting-roots counts and traps roots without solving,
+and @sec-algebraic-numbers computes exactly with the roots it traps. And
+the questions of later chapters involve several variables, where the
+cells are no longer points and intervals; @sec-cad-plane builds them
+in the plane.
+
+## Notes and further reading {#sec-signs-notes}
+
+Chapter 4 of @abbott2015understanding proves the facts about continuity
+quoted here, including @thm-ivt. The decomposition of the line by
+roots is the case of one variable of the cylindrical decompositions
+of @basu2006algorithms [ch. 5], and @collins1975quantifier introduced the
+algorithm that builds them in any number of variables. The failure of
+logarithm rules in computer algebra, and the use of these
+decompositions to find where such rules hold, is the subject
+of @beaumont2007testing.
+
+The main results of this chapter, @thm-sign-between-roots
+and @thm-cells-sign-invariant, are also proved in Lean against Mathlib, for
+an arbitrary interval of $\mathbb{R}$, in the file
+`lean/RealAlgebraBook/Ch01.lean`.
+
+## Exercises {#sec-signs-exercises}
+
+::: {#exr-ch1-quartic}
+Make a sign table for $x^4 - 5x^2 + 4$ and find where it is negative.
+:::
+
+::: {#exr-ch1-log-sum}
+For which real $x$ are both sides of $\ln x + \ln(x - 1) = \ln\big(x(x-1)\big)$
+defined? Where is the left side defined but not the right, or the
+right but not the left?
+:::
+
+::: {#exr-ch1-quintic}
+Show that $x^5 - x - 1$ has a root in $(1, 2)$, and
+use @lem-sign-at-infinity to show that all its real roots lie in $[-2, 2]$.
+:::
+
+::: {#exr-ch1-odd-degree}
+Prove that every real polynomial of odd degree has a real root.
+:::
+
+::: {#exr-ch1-cells}
+List the cells, and a sample point for each, of the decomposition for
+$\mathcal{F} = \{x,\ x^2 - 1,\ x^3 - x\}$.
+:::
+
+::: {#exr-ch1-decide}
+Decide whether $x^4 - 4x + 3 \ge 0$ for every real $x$.
+:::
+
+::: {#exr-ch1-integers}
+Prove that the set $\mathbb{Z}$ of integers is not defined by any
+quantifier-free formula in $x$.
+:::
+
+::: {#exr-ch1-even-negative}
+Let $f$ be a real polynomial of even degree with positive leading
+coefficient. Prove that $f(t) > 0$ for every real $t$ if and only if
+$f$ has no real root.
+:::

@@ -1,0 +1,13 @@
+# Cylindrical decomposition of the plane {#sec-cad-plane}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- the projection in two variables: coefficients, discriminants and resultants
+- proof that the projection makes the inputs delineable
+- base phase and lifting with algebraic sample points
+- worked examples: a circle and a line; a cusp and a circle
+- a Maxima implementation for two variables
+:::

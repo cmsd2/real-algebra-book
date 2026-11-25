@@ -1,0 +1,14 @@
+# Polynomials over a field {#sec-polynomials}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- the fields Q, R and C; the division theorem for polynomials
+- Euclid's algorithm, greatest common divisors and Bezout's identity
+- roots, factors and multiplicity; repeated roots and the derivative
+- unique factorisation and the squarefree part
+- the fundamental theorem of algebra; real factorisation into linear and quadratic factors
+- bounds on the size of roots
+:::

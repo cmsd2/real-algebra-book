@@ -1,0 +1,12 @@
+# Counting real roots {#sec-counting-roots}
+
+::: {.callout-note}
+## Not yet written
+
+This chapter will cover:
+
+- sign variations and Descartes' rule of signs
+- Sturm sequences and Sturm's theorem
+- the Sturm-Tarski theorem and Tarski queries
+- isolating and refining real roots
+:::
