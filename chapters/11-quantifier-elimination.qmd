@@ -512,8 +512,8 @@ check(sp.solve_univariate_inequality(b**2 - 4 < 0, b, relational=False) == sp.In
 ```
 
 The last example is a problem of Kahan, quoted in the introduction
-to @caviness1998quantifier [pp. 1–2] as one that had defied unaided
-solution by any quantifier elimination method. We do not solve it. With
+to @caviness1998quantifier [pp. 1–2] as one that no quantifier
+elimination method had then solved without human help. We do not solve it. With
 its four parameters it needs a CAD of $\mathbb{R}^6$, and the Maxima
 implementation of @sec-cad-plane-maxima decomposes only the plane. What
 the plane CAD can do is decide one slice of the problem, in which three
