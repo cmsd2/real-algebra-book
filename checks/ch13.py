@@ -1,87 +1,45 @@
-"""A small cylindrical algebraic decomposition of the plane, for the hidden
-checks of chapter 13.
+"""Helpers for the hidden checks of chapters 13 and 14: principal values of
+the complex logarithm and argument, and the unwinding number.
 
-It is a second opinion on the cell counts and sample points the chapter
-computes by hand, written independently of the chapter's Maxima code. The
-projection is that of def-projection-plane, computed by
-`checks.ch09.projection` with the book's resultant. Roots of the projection
-must be rational, which holds for the examples in the chapter; the roots
-over each sample point are found exactly by SymPy.
+The floating-point versions use Python's `cmath`, which follows the C99
+conventions (principal argument in [-pi, pi], signed zeros). The exact
+versions use SymPy, whose `log` and `arg` are the principal branches with
+the argument in (-pi, pi].
 """
+
+import math
 
 import sympy as sp
 
-from checks.ch03 import distinct_real_roots
-from checks.ch09 import irreducible_factors
-from checks.ch09 import projection as plane_projection
+
+def unwinding(z):
+    """The unwinding number K(z) = ceil((Im z - pi) / (2 pi)) of a number z."""
+    return math.ceil((complex(z).imag - math.pi) / (2 * math.pi))
 
 
-def projection(polys, x, y):
-    """Irreducible factors in x alone of the projection of `polys`, sorted."""
-    _, factors = plane_projection(polys, x, y)
-    return sorted(factors, key=sp.default_sort_key)
+def unwinding_exact(im_part):
+    """K for an exact imaginary part, as a SymPy integer."""
+    return sp.ceiling((sp.sympify(im_part) - sp.pi) / (2 * sp.pi))
 
 
-def _sorted_roots(polys, v):
-    roots = set()
-    for p in polys:
-        p = sp.expand(p)
-        if p == 0 or not p.has(v):
-            continue
-        roots.update(distinct_real_roots(p, v))
-    return sorted(roots, key=lambda r: sp.N(r, 50))
+def two_pi_i_multiple(value, tol=1e-12):
+    """The integer k with value = 2 pi i k, or None if value is not such a
+    multiple to within tol."""
+    value = complex(value)
+    k = round(value.imag / (2 * math.pi))
+    if abs(value - 2j * math.pi * k) > tol:
+        return None
+    return k
 
 
-def _between(a, b):
-    """A dyadic rational strictly between a and b (a < b), as chapter 1's
-    `rational_between` chooses it."""
-    q = 1
-    while True:
-        c = sp.Rational(sp.floor(a * q) + 1, q)
-        if c < b:
-            return c
-        q *= 2
+def exact_multiple(expr, digits=50):
+    """For an exact SymPy number expr equal to 2 pi i k, return k.
 
-
-def line_cells(roots):
-    """Cells of the decomposition of the line by sorted roots: (kind, sample)."""
-    if not roots:
-        return [("interval", sp.Integer(0))]
-    cells = [("interval", sp.floor(roots[0]) - 1)]
-    for i, r in enumerate(roots):
-        cells.append(("point", r))
-        if i + 1 < len(roots):
-            cells.append(("interval", _between(r, roots[i + 1])))
-    cells.append(("interval", sp.ceiling(roots[-1]) + 1))
-    return cells
-
-
-def cad_plane(polys, x, y):
-    """Cells of a CAD of the plane sign-invariant for `polys`.
-
-    Each cell is a tuple (x kind, x sample, y kind, y sample)."""
-    base_roots = _sorted_roots(projection(polys, x, y), x)
-    for r in base_roots:
-        if not r.is_rational:
-            raise ValueError(f"irrational projection root {r}")
-    with_y = {f for p in polys for f in irreducible_factors(p, x, y) if f.has(y)}
-    cells = []
-    for xkind, a in line_cells(base_roots):
-        ys = _sorted_roots([f.subs(x, a) for f in with_y], y)
-        for ykind, b in line_cells(ys):
-            cells.append((xkind, a, ykind, b))
-    return cells
-
-
-def stack_sizes(cells):
-    """Number of cells over each base cell, read off a list of cells from
-    `cad_plane` (unlike `checks.ch09.stack_sizes`, which takes the
-    polynomials)."""
-    sizes = []
-    last = None
-    for c in cells:
-        if c[:2] != last:
-            sizes.append(0)
-            last = c[:2]
-        sizes[-1] += 1
-    return sizes
+    The number is evaluated to `digits` significant digits; a value that is
+    not within 10^(-30) of such a multiple raises.
+    """
+    v = sp.N(expr, digits)
+    k = int(sp.Integer(round(float(sp.im(v) / (2 * sp.pi)))))
+    if abs(sp.N(v - 2 * sp.pi * sp.I * k, digits)) > sp.Float("1e-30"):
+        raise AssertionError(f"{expr} is not a multiple of 2 pi i")
+    return k

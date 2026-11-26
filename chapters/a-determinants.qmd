@@ -614,7 +614,7 @@ identity matrix. Their Theorem 24 is the formula of @def-determinant,
 Corollary 25 is @lem-det-transpose, Theorem 29 is @thm-laplace and
 Theorem 30 is @thm-adjugate. Their Corollary 27
 extends @thm-det-zero-dependent from fields to the integral domains
-of @sec-subres-chain, the commutative rings in which a product of
+of @def-integral-domain, the commutative rings in which a product of
 nonzero elements is never zero, such as $\mathbb{Z}$ and $K[x_1, \dots, x_k]$; the integers modulo $6$
 are not one. The book by @olver2018applied [section 1.9] takes the
 opposite route, starting from the effect of row operations and

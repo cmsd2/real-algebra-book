@@ -1,12 +1,12 @@
-## Chapter 7 {#sec-solutions-7}
+## Chapter 8 {#sec-solutions-8}
 
 ```{python}
 #| include: false
-from checks.ch05 import CH5_CODE as ch7_res_code, res as ch7_resultant
+from checks.ch05 import CH5_CODE as ch8_res_code, res as ch8_resultant
 
-ch7_x, ch7_y = sp.symbols("x y")
-ch7_b, ch7_c = sp.symbols("b c", real=True)
-ch7_half = [sp.Rational(k, 2) for k in range(-6, 7)]
+ch8_x, ch8_y = sp.symbols("x y")
+ch8_b, ch8_c = sp.symbols("b c", real=True)
+ch8_half = [sp.Rational(k, 2) for k in range(-6, 7)]
 ```
 
 **@exr-ch7-parabola-circle.** The leading coefficient of
@@ -27,20 +27,20 @@ projection of the lens in @exm-proj-lens.
 
 ```{python}
 #| include: false
-ch7_res = ch7_resultant(ch7_x**2 + ch7_y**2 - 1, ch7_y - ch7_x**2, ch7_y)
-check(sp.expand(ch7_res) == ch7_x**4 + ch7_x**2 - 1, "resultant x^4 + x^2 - 1")
-check(maxima("res(x^2 + y^2 - 1, y - x^2, y)", setup=ch7_res_code) == "x^4+x^2-1", "Maxima res")
-ch7_rho = sp.sqrt((sp.sqrt(5) - 1) / 2)
-ch7_sigma = sp.sqrt((sp.sqrt(5) + 1) / 2)
-ch7_rts = sp.solve(ch7_res, ch7_x)
-check(all(any(sp.simplify(r - s) == 0 for s in ch7_rts)
-          for r in (ch7_rho, -ch7_rho, sp.I * ch7_sigma, -sp.I * ch7_sigma)) and len(ch7_rts) == 4,
+ch8_res = ch8_resultant(ch8_x**2 + ch8_y**2 - 1, ch8_y - ch8_x**2, ch8_y)
+check(sp.expand(ch8_res) == ch8_x**4 + ch8_x**2 - 1, "resultant x^4 + x^2 - 1")
+check(maxima("res(x^2 + y^2 - 1, y - x^2, y)", setup=ch8_res_code) == "x^4+x^2-1", "Maxima res")
+ch8_rho = sp.sqrt((sp.sqrt(5) - 1) / 2)
+ch8_sigma = sp.sqrt((sp.sqrt(5) + 1) / 2)
+ch8_rts = sp.solve(ch8_res, ch8_x)
+check(all(any(sp.simplify(r - s) == 0 for s in ch8_rts)
+          for r in (ch8_rho, -ch8_rho, sp.I * ch8_sigma, -sp.I * ch8_sigma)) and len(ch8_rts) == 4,
       "the four roots are +-rho, +-i sigma")
-check(abs(float(ch7_rho) - 0.786) < 5e-4 and abs(float(ch7_sigma) - 1.272) < 5e-4, "numerical values")
-for ch7_r in (ch7_rho, -ch7_rho, sp.I * ch7_sigma, -sp.I * ch7_sigma):
-    ch7_pt = (ch7_r, ch7_r**2)
-    check(sp.simplify(ch7_pt[0]**2 + ch7_pt[1]**2 - 1) == 0, "the point lies on the circle")
-check(sp.simplify((sp.I * ch7_sigma)**2 + ch7_sigma**2) == 0, "y = -sigma^2 at x = i sigma")
+check(abs(float(ch8_rho) - 0.786) < 5e-4 and abs(float(ch8_sigma) - 1.272) < 5e-4, "numerical values")
+for ch8_r in (ch8_rho, -ch8_rho, sp.I * ch8_sigma, -sp.I * ch8_sigma):
+    ch8_pt = (ch8_r, ch8_r**2)
+    check(sp.simplify(ch8_pt[0]**2 + ch8_pt[1]**2 - 1) == 0, "the point lies on the circle")
+check(sp.simplify((sp.I * ch8_sigma)**2 + ch8_sigma**2) == 0, "y = -sigma^2 at x = i sigma")
 ```
 
 **@exr-ch7-hyperbola.** If $a \ne 0$ the point $(a, 1/a)$ lies on the
@@ -53,9 +53,9 @@ $\mathbb{R} \setminus \{0\}$ is neither, so it is not algebraic.
 
 ```{python}
 #| include: false
-for ch7_a in ch7_half:
-    ch7_sols = [s for s in sp.solve(ch7_a * ch7_y - 1, ch7_y) if s.is_real]
-    check((len(ch7_sols) > 0) == (ch7_a != 0), f"hyperbola above x = {ch7_a}")
+for ch8_a in ch8_half:
+    ch8_sols = [s for s in sp.solve(ch8_a * ch8_y - 1, ch8_y) if s.is_real]
+    check((len(ch8_sols) > 0) == (ch8_a != 0), f"hyperbola above x = {ch8_a}")
 ```
 
 **@exr-ch7-qe.** (a) A real $y$ with $y^2 = x$ exists exactly when
@@ -71,16 +71,16 @@ it defines $[-\sqrt3/2, \sqrt3/2]$.
 
 ```{python}
 #| include: false
-ch7_ygrid = np.linspace(-1.5, 1.5, 30001)
-for ch7_a in np.linspace(-1.5, 1.5, 61):
-    ch7_ok = np.any((ch7_a**2 + ch7_ygrid**2 <= 1) & (2 * ch7_ygrid >= 1))
-    if abs(abs(ch7_a) - np.sqrt(3) / 2) > 1e-3:
-        check(bool(ch7_ok) == (4 * ch7_a**2 - 3 <= 0), f"exercise (b) at x = {ch7_a:.2f}")
-check(sp.solve_univariate_inequality(4 * ch7_x**2 - 3 <= 0, ch7_x, relational=False)
+ch8_ygrid = np.linspace(-1.5, 1.5, 30001)
+for ch8_a in np.linspace(-1.5, 1.5, 61):
+    ch8_ok = np.any((ch8_a**2 + ch8_ygrid**2 <= 1) & (2 * ch8_ygrid >= 1))
+    if abs(abs(ch8_a) - np.sqrt(3) / 2) > 1e-3:
+        check(bool(ch8_ok) == (4 * ch8_a**2 - 3 <= 0), f"exercise (b) at x = {ch8_a:.2f}")
+check(sp.solve_univariate_inequality(4 * ch8_x**2 - 3 <= 0, ch8_x, relational=False)
       == sp.Interval(-sp.sqrt(3) / 2, sp.sqrt(3) / 2), "4x^2 - 3 <= 0 on [-sqrt3/2, sqrt3/2]")
-for ch7_a in ch7_half:
-    check((len([r for r in sp.real_roots(sp.Poly(ch7_y**2 - ch7_a, ch7_y))]) > 0) == (ch7_a >= 0),
-          f"exercise (a) at x = {ch7_a}")
+for ch8_a in ch8_half:
+    check((len([r for r in sp.real_roots(sp.Poly(ch8_y**2 - ch8_a, ch8_y))]) > 0) == (ch8_a >= 0),
+          f"exercise (a) at x = {ch8_a}")
 ```
 
 **@exr-ch7-forall.** By @eq-proj-complete-square,
@@ -92,12 +92,12 @@ $b^2 - 4c \le 0$.
 
 ```{python}
 #| include: false
-for ch7_bv in ch7_half:
-    for ch7_cv in ch7_half:
-        ch7_q = ch7_y**2 + ch7_bv * ch7_y + ch7_cv
-        ch7_minval = ch7_q.subs(ch7_y, -ch7_bv / 2)
-        check((ch7_minval >= 0) == (ch7_bv**2 - 4 * ch7_cv <= 0), f"forall at b={ch7_bv}, c={ch7_cv}")
-sym_equal(sp.diff(ch7_y**2 + ch7_b * ch7_y + ch7_c, ch7_y).subs(ch7_y, -ch7_b / 2), 0,
+for ch8_bv in ch8_half:
+    for ch8_cv in ch8_half:
+        ch8_q = ch8_y**2 + ch8_bv * ch8_y + ch8_cv
+        ch8_minval = ch8_q.subs(ch8_y, -ch8_bv / 2)
+        check((ch8_minval >= 0) == (ch8_bv**2 - 4 * ch8_cv <= 0), f"forall at b={ch8_bv}, c={ch8_cv}")
+sym_equal(sp.diff(ch8_y**2 + ch8_b * ch8_y + ch8_c, ch8_y).subs(ch8_y, -ch8_b / 2), 0,
           "the minimum is at y = -b/2")
 ```
 
@@ -130,16 +130,16 @@ $\Phi$ is true at the point with those coordinates swapped.
 
 ```{python}
 #| include: false
-def ch7_in_S(u):
+def ch8_in_S(u):
     return u**2 < 1
 
 
-def ch7_in_T(v, w):
+def ch8_in_T(v, w):
     return v > w
 
 
-ch7_prod = [(u, v, w) for u in ch7_half for v in ch7_half for w in ch7_half]
-check(all((ch7_in_S(u) and ch7_in_T(v, w)) == ((u**2 < 1) and (v - w > 0)) for u, v, w in ch7_prod),
+ch8_prod = [(u, v, w) for u in ch8_half for v in ch8_half for w in ch8_half]
+check(all((ch8_in_S(u) and ch8_in_T(v, w)) == ((u**2 < 1) and (v - w > 0)) for u, v, w in ch8_prod),
       "the product formula defines S x T")
 ```
 
@@ -158,15 +158,15 @@ forbids on a connected set.
 
 ```{python}
 #| include: false
-for ch7_a in (-1, -0.6, 0, 0.3, 1):
-    for ch7_sgn in (1, -1):
-        ch7_b0 = ch7_sgn * np.sqrt(1 - ch7_a**2)
-        ch7_ts = np.linspace(0, 1, 101)
-        ch7_u = (1 - ch7_ts) * ch7_a + ch7_ts
-        ch7_path = np.stack([ch7_u, ch7_sgn * np.sqrt(1 - ch7_u**2)])
-        close(ch7_path[0]**2 + ch7_path[1]**2, np.ones_like(ch7_ts), "the path stays on the circle")
-        close([ch7_path[0][0], ch7_path[1][0]], [ch7_a, ch7_b0], "starts at (a, b)")
-        close([ch7_path[0][-1], ch7_path[1][-1]], [1, 0], "ends at (1, 0)")
+for ch8_a in (-1, -0.6, 0, 0.3, 1):
+    for ch8_sgn in (1, -1):
+        ch8_b0 = ch8_sgn * np.sqrt(1 - ch8_a**2)
+        ch8_ts = np.linspace(0, 1, 101)
+        ch8_u = (1 - ch8_ts) * ch8_a + ch8_ts
+        ch8_path = np.stack([ch8_u, ch8_sgn * np.sqrt(1 - ch8_u**2)])
+        close(ch8_path[0]**2 + ch8_path[1]**2, np.ones_like(ch8_ts), "the path stays on the circle")
+        close([ch8_path[0][0], ch8_path[1][0]], [ch8_a, ch8_b0], "starts at (a, b)")
+        close([ch8_path[0][-1], ch8_path[1][-1]], [1, 0], "ends at (1, 0)")
 ```
 
 **@exr-ch7-image.** Let $\mathbf{u}, \mathbf{v} \in F(S)$, say
@@ -181,9 +181,9 @@ the coordinate functions and $\xi$, all continuous.
 
 ```{python}
 #| include: false
-ch7_ts = np.linspace(0, 1, 11)
-ch7_gam = (1 - ch7_ts) * (-0.5) + ch7_ts * 0.5
-ch7_graph = np.stack([ch7_gam, np.sqrt(1 - ch7_gam**2)])
-check(np.all(np.abs(np.diff(ch7_graph[1])) < 0.2), "the image path moves in small steps")
-close(ch7_graph[1][[0, -1]], [np.sqrt(0.75), np.sqrt(0.75)], "endpoints on the graph of sqrt(1 - x^2)")
+ch8_ts = np.linspace(0, 1, 11)
+ch8_gam = (1 - ch8_ts) * (-0.5) + ch8_ts * 0.5
+ch8_graph = np.stack([ch8_gam, np.sqrt(1 - ch8_gam**2)])
+check(np.all(np.abs(np.diff(ch8_graph[1])) < 0.2), "the image path moves in small steps")
+close(ch8_graph[1][[0, -1]], [np.sqrt(0.75), np.sqrt(0.75)], "endpoints on the graph of sqrt(1 - x^2)")
 ```

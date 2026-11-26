@@ -1,11 +1,11 @@
-## Chapter 9 {#sec-solutions-9}
+## Chapter 10 {#sec-solutions-10}
 
 ```{python}
 #| include: false
-from checks.ch05 import res as ch9_resultant
-from checks.ch09 import mx as ch9_mx, projection as ch9_projection, stack_sizes as ch9_stack_sizes
+from checks.ch05 import res as ch10_resultant
+from checks.ch10 import mx as ch10_mx, projection as ch10_projection, stack_sizes as ch10_stack_sizes
 
-ch9_x, ch9_y = sp.symbols("x y", real=True)
+ch10_x, ch10_y = sp.symbols("x y", real=True)
 ```
 
 **@exr-ch9-parabola.** The basis is $\{y^2 - x\}$. Its nonzero
@@ -17,11 +17,11 @@ stacks have $1$, $3$ and $5$ cells, $9$ in all.
 
 ```{python}
 #| include: false
-ch9_b, ch9_p = ch9_projection([ch9_y**2 - ch9_x])
-check(ch9_p == {ch9_x}, "projection of y^2 - x")
-sym_equal(sp.discriminant(ch9_y**2 - ch9_x, ch9_y), 4 * ch9_x, "discriminant 4x")
-check(ch9_mx("stack_sizes(cad_plane([y^2 - x]))") == "[1,3,5]", "stacks 1, 3, 5 (Maxima)")
-check(ch9_stack_sizes([ch9_y**2 - ch9_x]) == [1, 3, 5], "stacks 1, 3, 5 (SymPy)")
+ch10_b, ch10_p = ch10_projection([ch10_y**2 - ch10_x])
+check(ch10_p == {ch10_x}, "projection of y^2 - x")
+sym_equal(sp.discriminant(ch10_y**2 - ch10_x, ch10_y), 4 * ch10_x, "discriminant 4x")
+check(ch10_mx("stack_sizes(cad_plane([y^2 - x]))") == "[1,3,5]", "stacks 1, 3, 5 (Maxima)")
+check(ch10_stack_sizes([ch10_y**2 - ch10_x]) == [1, 3, 5], "stacks 1, 3, 5 (SymPy)")
 ```
 
 **@exr-ch9-hyperbola.** The coefficients of $xy - 1$ in $y$ are $x$ and
@@ -38,9 +38,9 @@ $\{xy - 1\}$ is not delineable on $\mathbb{R}$.
 
 ```{python}
 #| include: false
-check(ch9_projection([ch9_x * ch9_y - 1])[1] == {ch9_x}, "projection of xy - 1")
-check(ch9_mx("stack_sizes(cad_plane([x*y - 1]))") == "[3,1,3]", "stacks 3, 1, 3")
-check(sp.solve(ch9_x * ch9_y - 1, ch9_y) == [1 / ch9_x], "root 1/a")
+check(ch10_projection([ch10_x * ch10_y - 1])[1] == {ch10_x}, "projection of xy - 1")
+check(ch10_mx("stack_sizes(cad_plane([x*y - 1]))") == "[3,1,3]", "stacks 3, 1, 3")
+check(sp.solve(ch10_x * ch10_y - 1, ch10_y) == [1 / ch10_x], "root 1/a")
 ```
 
 **@exr-ch9-two-circles.** Write $f_2 = y^2 + x^2 - 2x$. The coefficients
@@ -57,16 +57,16 @@ has only five cells.
 
 ```{python}
 #| include: false
-ch9_f1 = ch9_x**2 + ch9_y**2 - 1
-ch9_f2 = (ch9_x - 1)**2 + ch9_y**2 - 1
-check(ch9_projection([ch9_f1, ch9_f2])[1] == {ch9_x - 1, ch9_x + 1, ch9_x, ch9_x - 2, 2 * ch9_x - 1},
+ch10_f1 = ch10_x**2 + ch10_y**2 - 1
+ch10_f2 = (ch10_x - 1)**2 + ch10_y**2 - 1
+check(ch10_projection([ch10_f1, ch10_f2])[1] == {ch10_x - 1, ch10_x + 1, ch10_x, ch10_x - 2, 2 * ch10_x - 1},
       "projection of two circles")
-sym_equal(ch9_resultant(ch9_f1, ch9_f2, ch9_y), (2 * ch9_x - 1)**2, "resultant (2x - 1)^2")
-ch9_tc = [1, 3, 5, 7, 9, 5, 9, 7, 5, 3, 1]
-check(ch9_mx("stack_sizes(cad_plane([x^2 + y^2 - 1, (x - 1)^2 + y^2 - 1]))") == str(ch9_tc).replace(" ", ""),
+sym_equal(ch10_resultant(ch10_f1, ch10_f2, ch10_y), (2 * ch10_x - 1)**2, "resultant (2x - 1)^2")
+ch10_tc = [1, 3, 5, 7, 9, 5, 9, 7, 5, 3, 1]
+check(ch10_mx("stack_sizes(cad_plane([x^2 + y^2 - 1, (x - 1)^2 + y^2 - 1]))") == str(ch10_tc).replace(" ", ""),
       "stack sizes for two circles (Maxima)")
-check(ch9_stack_sizes([ch9_f1, ch9_f2]) == ch9_tc and sum(ch9_tc) == 55, "stack sizes, 55 cells (SymPy)")
-check(sorted(sp.solve([ch9_f1, ch9_f2], [ch9_x, ch9_y])) ==
+check(ch10_stack_sizes([ch10_f1, ch10_f2]) == ch10_tc and sum(ch10_tc) == 55, "stack sizes, 55 cells (SymPy)")
+check(sorted(sp.solve([ch10_f1, ch10_f2], [ch10_x, ch10_y])) ==
       sorted([(sp.Rational(1, 2), -sp.sqrt(3) / 2), (sp.Rational(1, 2), sp.sqrt(3) / 2)]), "crossing points")
 ```
 
@@ -88,12 +88,12 @@ above the line.
 
 ```{python}
 #| include: false
-check(ch9_mx("map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [0, 1])))), D)",
+check(ch10_mx("map(lambda([s], length(sublist(s[2], lambda([c], c[3] = [0, 1])))), D)",
              setup="D : cad_plane([x^2 + y^2 - 1, y - x])$") == "[0,1,2,1,1,1,1,0,0,0,0]",
       "seven cells with signs (0, 1)")
 # on the circle (cos t, sin t), y - x > 0 exactly for pi/4 < t < 5 pi/4
-ch9_t = sp.symbols("t", real=True)
-check(sp.solve_univariate_inequality(sp.sin(ch9_t) - sp.cos(ch9_t) > 0, ch9_t, relational=False,
+ch10_t = sp.symbols("t", real=True)
+check(sp.solve_univariate_inequality(sp.sin(ch10_t) - sp.cos(ch10_t) > 0, ch10_t, relational=False,
                                      domain=sp.Interval(0, 2 * sp.pi))
       == sp.Interval.open(sp.pi / 4, 5 * sp.pi / 4), "the arc from angle pi/4 to 5pi/4")
 ```
@@ -109,12 +109,12 @@ which is sign-invariance with sign $0$.
 
 ```{python}
 #| include: false
-ch9_fv = ch9_x * ch9_y**2 - ch9_x
-check(sp.factor(ch9_fv) == ch9_x * (ch9_y - 1) * (ch9_y + 1), "factorisation")
-check(ch9_projection([ch9_fv]) == ({ch9_y - 1, ch9_y + 1}, {ch9_x}), "basis and projection")
-check(ch9_resultant(ch9_y - 1, ch9_y + 1, ch9_y) == 2, "constant resultant")
-check(ch9_mx("stack_sizes(cad_plane([x*y^2 - x]))") == "[5,5,5]", "three stacks of five cells")
-check(ch9_mx("map(lambda([c], c[3]), D[2][2])", setup="D : cad_plane([x*y^2 - x])$") == "[[0],[0],[0],[0],[0]]",
+ch10_fv = ch10_x * ch10_y**2 - ch10_x
+check(sp.factor(ch10_fv) == ch10_x * (ch10_y - 1) * (ch10_y + 1), "factorisation")
+check(ch10_projection([ch10_fv]) == ({ch10_y - 1, ch10_y + 1}, {ch10_x}), "basis and projection")
+check(ch10_resultant(ch10_y - 1, ch10_y + 1, ch10_y) == 2, "constant resultant")
+check(ch10_mx("stack_sizes(cad_plane([x*y^2 - x]))") == "[5,5,5]", "three stacks of five cells")
+check(ch10_mx("map(lambda([c], c[3]), D[2][2])", setup="D : cad_plane([x*y^2 - x])$") == "[[0],[0],[0],[0],[0]]",
       "f is zero on the stack over 0")
 ```
 
@@ -131,9 +131,9 @@ $\alpha^4 = \alpha^2 + \alpha - 1$ this is $5$.
 
 ```{python}
 #| include: false
-ch9_p = ch9_x**3 + ch9_x**2 - 1
-check(sp.rem(ch9_x * (ch9_x**2 + ch9_x) - 1, ch9_p, ch9_x) == 0, "1/alpha = alpha^2 + alpha")
-check(sp.rem(sp.expand((ch9_x**2 + 1) * (3 + ch9_x - ch9_x**2) - 5), ch9_p, ch9_x) == 0, "1/(alpha^2 + 1)")
+ch10_p = ch10_x**3 + ch10_x**2 - 1
+check(sp.rem(ch10_x * (ch10_x**2 + ch10_x) - 1, ch10_p, ch10_x) == 0, "1/alpha = alpha^2 + alpha")
+check(sp.rem(sp.expand((ch10_x**2 + 1) * (3 + ch10_x - ch10_x**2) - 5), ch10_p, ch10_x) == 0, "1/(alpha^2 + 1)")
 check(maxima("[rat(1/t), rat(1/(t^2 + 1))]", setup="tellrat(t^3 + t^2 - 1)$ algebraic : true$")
       == "[t^2+t,-((t^2-t-3)/5)]", "Maxima agrees")
 ```
@@ -152,10 +152,10 @@ is positive.
 
 ```{python}
 #| include: false
-ch9_s0, ch9_s1, ch9_s2, ch9_s3 = (2 * ch9_x**2 - 1, 12 * ch9_x**2 - 8 * ch9_x,
-                                  -sp.Rational(4, 3) * ch9_x + 1, -sp.Rational(3, 4))
-check(sp.rem(ch9_s0, ch9_s1, ch9_x) == -ch9_s2 and sp.rem(ch9_s1, ch9_s2, ch9_x) == -ch9_s3, "Sturm sequence")
-sym_equal(ch9_s1, (-9 * ch9_x - sp.Rational(3, 4)) * ch9_s2 + sp.Rational(3, 4), "second division")
-check(ch9_mx("taq(2*x^2 - 1, 3*x - 2, x, 0, 1)") == "1", "Tarski query gives 1 (Maxima)")
+ch10_s0, ch10_s1, ch10_s2, ch10_s3 = (2 * ch10_x**2 - 1, 12 * ch10_x**2 - 8 * ch10_x,
+                                  -sp.Rational(4, 3) * ch10_x + 1, -sp.Rational(3, 4))
+check(sp.rem(ch10_s0, ch10_s1, ch10_x) == -ch10_s2 and sp.rem(ch10_s1, ch10_s2, ch10_x) == -ch10_s3, "Sturm sequence")
+sym_equal(ch10_s1, (-9 * ch10_x - sp.Rational(3, 4)) * ch10_s2 + sp.Rational(3, 4), "second division")
+check(ch10_mx("taq(2*x^2 - 1, 3*x - 2, x, 0, 1)") == "1", "Tarski query gives 1 (Maxima)")
 check(3 / sp.sqrt(2) - 2 > 0 and abs(float(3 / sp.sqrt(2) - 2) - 0.121) < 5e-4, "q(1/sqrt 2) > 0")
 ```

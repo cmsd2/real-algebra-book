@@ -104,3 +104,73 @@ res(f, g, y) := expand(determinant(syl(f, g, y)))$"""
 
 # Chapters 5 and 6 call it by this name.
 maxima_show_with = maxima_show_after
+
+
+def upper_part(h, y, p):
+    """h_{>p}: the terms of h of degree above p, divided by y^(p+1)."""
+    h = sp.expand(h)
+    top = max(degree_in(h, y), p)
+    return sp.expand(sum(coeff(h, y, k) * y ** (k - p - 1) for k in range(p + 1, top + 1)))
+
+
+def bezout_row(f, g, y, p):
+    """beta_p = f_{>p} g - g_{>p} f of lem-res-bezoutian."""
+    return sp.expand(upper_part(f, y, p) * g - upper_part(g, y, p) * f)
+
+
+def bezoutian(f, g, y, s, t):
+    """(f(s) g(t) - f(t) g(s)) / (s - t), computed by exact division."""
+    num = sp.expand(f.subs(y, s) * g.subs(y, t) - f.subs(y, t) * g.subs(y, s))
+    q, r = sp.div(sp.Poly(num, s, t), sp.Poly(s - t, s, t))
+    assert r.is_zero, "s - t does not divide f(s) g(t) - f(t) g(s)"
+    return sp.expand(q.as_expr())
+
+
+def bezout_matrix(f, g, y):
+    """Bez(f, g) of def-bezout-matrix: entry (i, j) is the coefficient of
+    s^(m-i) t^(m-j) in the Bezoutian, with m = deg f."""
+    s, t = sp.symbols("s_bez t_bez")
+    m = degree_in(f, y)
+    B = sp.Poly(bezoutian(f, sp.expand(g), y, s, t), s, t) if sp.expand(g) != 0 else None
+    return sp.Matrix(m, m, lambda i, j: 0 if B is None else B.coeff_monomial(s ** (m - 1 - i) * t ** (m - 1 - j)))
+
+
+def hybrid_bezout_matrix(f, g, y):
+    """H(f, g) of cor-bezout-hybrid: rows 1..m-n of Bez(f, g) replaced by
+    the coefficient vectors of g, y g, ..., y^(m-n-1) g."""
+    m, n = degree_in(f, y), degree_in(g, y)
+    H = bezout_matrix(f, g, y)
+    for i in range(m - n):
+        for j in range(m):
+            H[i, j] = coeff(g, y, (m - 1 - j) - i)
+    return H
+
+
+def signature(M):
+    """(rank, signature) of a real symmetric matrix, from the signs of its
+    eigenvalues: the roots of the characteristic polynomial, counted with
+    multiplicity, which are all real."""
+    lam = sp.Symbol("lambda_sig")
+    roots = sp.Poly(M.charpoly(lam).as_expr(), lam).real_roots()
+    assert len(roots) == M.shape[0], "a symmetric matrix has only real eigenvalues"
+    pos = sum(1 for r in roots if r > 0)
+    neg = sum(1 for r in roots if r < 0)
+    return pos + neg, pos - neg
+
+
+# The Maxima function shown in the Bezout section of chapter 5.
+BEZ_CODE = r"""bez(f, g, y) := block(
+  [m : hipow(expand(f), y), s, t, B],
+  B : ratsimp((subst(s, y, f) * subst(t, y, g)
+               - subst(t, y, f) * subst(s, y, g)) / (s - t)),
+  genmatrix(lambda([i, j],
+      coeff(coeff(expand(B), s, m - i), t, m - j)),
+    m, m))$"""
+
+
+# The Maxima functions shown in the section on arithmetic with real
+# algebraic numbers: polynomials in x whose roots are the sums and the
+# products of the roots of f and g (thm-res-composed).
+ALG_CODE = r"""sum_poly(f, g, y) := res(f, subst(x - y, y, g), y)$
+prod_poly(f, g, y) :=
+  res(f, expand(y^hipow(expand(g), y) * subst(x/y, y, g)), y)$"""

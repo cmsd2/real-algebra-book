@@ -4,6 +4,9 @@
 #| include: false
 from checks.ch05 import combination as ch5_combination, disc as ch5_disc, res as ch5_res
 from checks.ch05 import sylvester as ch5_sylvester
+from checks.ch05 import (bezout_matrix as ch5_bezout_matrix, bezout_row as ch5_bezout_row, bezoutian as ch5_bezoutian,
+                         hybrid_bezout_matrix as ch5_hybrid, signature as ch5_signature,
+                         upper_part as ch5_upper)
 
 ch5_x, ch5_y, ch5_c = sp.symbols("x y c")
 ```
@@ -128,20 +131,29 @@ check(ch5_res(ch5_y + 1, ch5_y - 1, ch5_y) == -2, "Res(y + 1, y - 1) = -2")
 check(1 ** (2 - 1) * (-1) ** ((2 - 1) * 1) * (-2) == 2, "the formula of part 3")
 ```
 
-**@exr-ch5-multiplicative.** Let $f$ have leading coefficient $a$ and
-roots $r_1, \dots, r_m$, and let $g$ and $h$ have degrees $n$ and $l$.
-Then $gh$ has degree $n + l$, and the middle form of @eq-res-roots gives
+**@exr-ch5-scaled-disc.** Let $a$ be the leading coefficient of $f$.
+Then $cf$ has degree $m$ and leading coefficient $ca$, and
+$(cf)' = c f'$ has degree $m - 1$, since its leading coefficient $cma$
+is nonzero in characteristic zero. Two applications
+of @lem-res-scalar, first to the left argument with $n = m - 1$ and
+then to the right one with $d = c$, give
 $$
-\operatorname{Res}(f, gh) = a^{n+l} \prod_i g(r_i) h(r_i)
-= \Big(a^n \prod_i g(r_i)\Big)\Big(a^l \prod_i h(r_i)\Big)
-= \operatorname{Res}(f, g)\operatorname{Res}(f, h).
+\operatorname{Res}(cf, cf') = c^{m-1} \operatorname{Res}(f, cf') = c^{m-1} c^{m} \operatorname{Res}(f, f').
 $$
+Dividing by $ca$ and multiplying by $(-1)^{m(m-1)/2}$ as
+in @def-discriminant gives
+$\operatorname{disc}(cf) = c^{2m-2}\operatorname{disc}(f)$. Over
+$\mathbb{C}$, $cf$ has the same roots as $f$ and leading coefficient
+$ca$, so @eq-res-disc-roots gives
+$\operatorname{disc}(cf) = (ca)^{2m-2}\prod_{i<j}(r_i - r_j)^2 = c^{2m-2} \cdot a^{2m-2}\prod_{i<j}(r_i - r_j)^2 = c^{2m-2}\operatorname{disc}(f)$.
 
 ```{python}
 #| include: false
-ch5_F, ch5_G, ch5_H = 2 * ch5_y**3 - ch5_y + 5, ch5_y**2 + 3 * ch5_y - 1, 3 * ch5_y**2 - 2
-check(ch5_res(ch5_F, sp.expand(ch5_G * ch5_H), ch5_y)
-      == ch5_res(ch5_F, ch5_G, ch5_y) * ch5_res(ch5_F, ch5_H, ch5_y), "multiplicativity on an example")
+for ch5_cs in (2, -3, sp.Rational(1, 2)):
+    for ch5_fs in (ch5_y**3 - ch5_y + 2, 2 * ch5_y**4 + ch5_y - 1, 3 * ch5_y - 5):
+        ch5_ms = sp.degree(ch5_fs, ch5_y)
+        check(sp.expand(ch5_disc(sp.expand(ch5_cs * ch5_fs), ch5_y) - ch5_cs**(2 * ch5_ms - 2) * ch5_disc(ch5_fs, ch5_y)) == 0,
+              f"disc({ch5_cs} f) = c^(2m-2) disc(f)")
 ```
 
 **@exr-ch5-disc-sign.** Let $a$ be the leading coefficient.
@@ -171,4 +183,80 @@ check(ch5_disc(sp.expand((ch5_y - 1) * (ch5_y - 2) * (ch5_y + 3)), ch5_y) > 0, "
 check(ch5_disc(sp.expand((ch5_y - 1) * (ch5_y**2 + 1)), ch5_y) < 0, "one real root: negative")
 check(ch5_disc(sp.expand((ch5_y**2 + 1) * (ch5_y**2 + 4)), ch5_y) > 0, "two conjugate pairs: positive")
 check(ch5_disc(sp.expand((ch5_y**2 + 1) * (ch5_y - 2) * (ch5_y + 5)), ch5_y) < 0, "s = 1, degree 4")
+```
+
+**@exr-ch5-bezout.** Here $m = 3$ and $n = 2$, with
+$a_3 = 2$, $a_2 = a_1 = 0$, $a_0 = -1$ and $b_2 = b_1 = 1$, $b_0 = 0$.
+The upper parts are $f_{>0} = 2y^2$, $f_{>1} = 2y$, $f_{>2} = 2$, and
+$g_{>0} = y + 1$, $g_{>1} = 1$, $g_{>2} = 0$, so
+$$
+\beta_0 = 2y^2 g - (y + 1) f = y + 1, \qquad
+\beta_1 = 2y\, g - f = 2y^2 + 1, \qquad
+\beta_2 = 2g = 2y^2 + 2y .
+$$
+The rows of $\operatorname{Bez}(f, g)$ are $\beta_2, \beta_1, \beta_0$,
+and the hybrid matrix replaces the first row by the coefficients of $g$:
+$$
+\operatorname{Bez}(f, g) = \begin{pmatrix} 2 & 2 & 0 \\ 2 & 0 & 1 \\ 0 & 1 & 1 \end{pmatrix},
+\qquad
+H(f, g) = \begin{pmatrix} 1 & 1 & 0 \\ 2 & 0 & 1 \\ 0 & 1 & 1 \end{pmatrix},
+$$
+with determinants $-6$ and $-3$. Since $g = y\,(y + 1)$, @lem-res-product
+and @cor-res-monomial give
+$\operatorname{Res}(f, g) = \operatorname{Res}(f, y)\operatorname{Res}(f, y + 1) = (-1)^3 f(0) \cdot (-1)^3 f(-1) = 1 \cdot 3 = 3$,
+using $\operatorname{Res}(f, y + 1) = (-1)^3 f(-1)$ from the third form
+of @eq-res-roots. @thm-bezout-det predicts
+$(-1)^{3} \cdot 2^{1} \cdot 3 = -6$ and @cor-bezout-hybrid predicts
+$(-1)^3 \cdot 3 = -3$.
+
+```{python}
+#| include: false
+ch5_fz, ch5_gz = 2 * ch5_y**3 - 1, ch5_y**2 + ch5_y
+check([ch5_upper(ch5_fz, ch5_y, k) for k in range(3)] == [2 * ch5_y**2, 2 * ch5_y, 2], "f_>p")
+check([ch5_upper(ch5_gz, ch5_y, k) for k in range(3)] == [ch5_y + 1, 1, 0], "g_>p")
+check([ch5_bezout_row(ch5_fz, ch5_gz, ch5_y, k) for k in range(3)]
+      == [ch5_y + 1, 2 * ch5_y**2 + 1, 2 * ch5_y**2 + 2 * ch5_y], "beta_0, beta_1, beta_2")
+check(ch5_bezout_matrix(ch5_fz, ch5_gz, ch5_y) == sp.Matrix([[2, 2, 0], [2, 0, 1], [0, 1, 1]]), "Bez(f, g)")
+check(ch5_hybrid(ch5_fz, ch5_gz, ch5_y) == sp.Matrix([[1, 1, 0], [2, 0, 1], [0, 1, 1]]), "H(f, g)")
+check(ch5_bezout_matrix(ch5_fz, ch5_gz, ch5_y).det() == -6 and ch5_hybrid(ch5_fz, ch5_gz, ch5_y).det() == -3,
+      "determinants -6 and -3")
+check(ch5_res(ch5_fz, ch5_gz, ch5_y) == 3 and ch5_res(ch5_fz, ch5_y, ch5_y) == 1
+      and ch5_res(ch5_fz, ch5_y + 1, ch5_y) == 3, "Res(f, g) = 1 * 3 = 3")
+```
+
+**@exr-ch5-hermite.** The cubic $y^3 + py + q$ with $p = -3$ and $q = 1$
+has discriminant $-4p^3 - 27q^2 = 108 - 27 = 81 \ne 0$, by the formula
+of @exm-res-disc-formulas, so it has no repeated complex root
+by @thm-discriminant-repeated. With $f' = 3y^2 - 3$, @lem-res-bezoutian
+gives
+$B_{f,f'} = 3s^2t^2 - 3s^2 + 6st - 3s - 3t^2 - 3t + 9$ and
+$$
+\operatorname{Bez}(f, f') = \begin{pmatrix} 3 & 0 & -3 \\ 0 & 6 & -3 \\ -3 & -3 & 9 \end{pmatrix}.
+$$
+Its quadratic form is
+$3z_1^2 + 6z_2^2 + 9z_3^2 - 6z_1 z_3 - 6 z_2 z_3$. Completing the square
+in $z_1$ and then in $z_2$,
+$$
+3(z_1 - z_3)^2 + 6\Big(z_2 - \frac{z_3}{2}\Big)^2 + \frac92 z_3^2 ,
+$$
+and the forms $z_1 - z_3$, $z_2 - z_3/2$ and $z_3$ are linearly
+independent, their rows forming a triangular matrix with $1$ on the
+diagonal. All three coefficients are positive, so the signature is $3$,
+and by @cor-hermite-count $f$ has three real roots.
+
+```{python}
+#| include: false
+ch5_fh = ch5_y**3 - 3 * ch5_y + 1
+check(ch5_disc(ch5_fh, ch5_y) == 81, "disc = 81")
+ch5_Bh = ch5_bezout_matrix(ch5_fh, sp.diff(ch5_fh, ch5_y), ch5_y)
+ch5_ss, ch5_ts = sp.symbols("s t")
+check(ch5_bezoutian(ch5_fh, sp.diff(ch5_fh, ch5_y), ch5_y, ch5_ss, ch5_ts)
+      == sp.expand(3 * ch5_ss**2 * ch5_ts**2 - 3 * ch5_ss**2 + 6 * ch5_ss * ch5_ts - 3 * ch5_ss
+                   - 3 * ch5_ts**2 - 3 * ch5_ts + 9), "the Bezoutian of f and f'")
+check(ch5_Bh == sp.Matrix([[3, 0, -3], [0, 6, -3], [-3, -3, 9]]), "Bez(f, f')")
+ch5_zs = sp.Matrix(sp.symbols("z1 z2 z3"))
+sym_equal((ch5_zs.T * ch5_Bh * ch5_zs)[0],
+          3 * (ch5_zs[0] - ch5_zs[2])**2 + 6 * (ch5_zs[1] - ch5_zs[2] / 2)**2 + sp.Rational(9, 2) * ch5_zs[2]**2,
+          "the completed squares")
+check(ch5_signature(ch5_Bh) == (3, 3) and len(sp.real_roots(ch5_fh)) == 3, "signature 3, three real roots")
 ```

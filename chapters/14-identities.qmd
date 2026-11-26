@@ -29,10 +29,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
 from checks import check, close, known_wrong_value, maxima
-from checks.ch12 import exact_multiple, two_pi_i_multiple, unwinding
+from checks.ch13 import exact_multiple, two_pi_i_multiple, unwinding
 from checks.ch05 import res
-from checks.ch09 import stack_sizes as plane_stack_sizes
-from checks.ch13 import cad_plane, projection, stack_sizes
+from checks.ch10 import stack_sizes as plane_stack_sizes
+from checks.ch14 import cad_plane, projection, stack_sizes
 from checks.show import maxima_show
 
 I, pi = sp.I, sp.pi
@@ -60,23 +60,23 @@ simplifies the number that results:
 
 ```{python}
 #| echo: false
-ch13_setup = """e1 : (log(x^3 + 2*x^2 + x) - log(x))/log(x + 1)$
+ch14_setup = """e1 : (log(x^3 + 2*x^2 + x) - log(x))/log(x + 1)$
 e2 : log(x^3 - 3*x - 2) - 2*log(x + 1)$
 err(e, r, t) := radcan(rectform(subst(x = t, e - r)))$"""
-maxima_show(ch13_setup, "[radcan(e1), radcan(e2),\n makelist(err(e1, 2, t), t, [-2, -1/2, 1]),\n makelist(err(e2, log(x - 2), t), t, [-2, 0, 3])]")
+maxima_show(ch14_setup, "[radcan(e1), radcan(e2),\n makelist(err(e1, 2, t), t, [-2, -1/2, 1]),\n makelist(err(e2, log(x - 2), t), t, [-2, 0, 3])]")
 ```
 
 ```{python}
 #| include: false
 check(maxima("[radcan(e1), radcan(e2), makelist(err(e1, 2, t), t, [-2, -1/2, 1]), "
-             "makelist(err(e2, log(x - 2), t), t, [-2, 0, 3])]", setup=ch13_setup)
+             "makelist(err(e2, log(x - 2), t), t, [-2, 0, 3])]", setup=ch14_setup)
       == "[2,log(x-2),[-2,0,0],[-(2*%i*%pi),0,0]]", "radcan's results and their errors")
-ch13_e1 = lambda t: (sp.log(t**3 + 2 * t**2 + t) - sp.log(t)) / sp.log(t + 1)
-ch13_e2 = lambda t: sp.log(t**3 - 3 * t - 2) - 2 * sp.log(t + 1)
-check(abs(sp.N(ch13_e1(sp.Integer(-2)) - 2, 30) + 2) < 1e-25, "E1(-2) = 0")
-check([abs(sp.N(ch13_e1(sp.Rational(t)) - 2, 30)) < 1e-25 for t in ("-1/2", "1")] == [True, True],
+ch14_e1 = lambda t: (sp.log(t**3 + 2 * t**2 + t) - sp.log(t)) / sp.log(t + 1)
+ch14_e2 = lambda t: sp.log(t**3 - 3 * t - 2) - 2 * sp.log(t + 1)
+check(abs(sp.N(ch14_e1(sp.Integer(-2)) - 2, 30) + 2) < 1e-25, "E1(-2) = 0")
+check([abs(sp.N(ch14_e1(sp.Rational(t)) - 2, 30)) < 1e-25 for t in ("-1/2", "1")] == [True, True],
       "E1 = 2 at -1/2 and 1")
-check([exact_multiple(ch13_e2(sp.Integer(t)) - sp.log(t - 2)) for t in (-2, 0, 3)] == [-1, 0, 0],
+check([exact_multiple(ch14_e2(sp.Integer(t)) - sp.log(t - 2)) for t in (-2, 0, 3)] == [-1, 0, 0],
       "E2 - Log(x - 2) at -2, 0, 3")
 ```
 
@@ -204,20 +204,20 @@ the listing showed at $x = -2$.
 #| include: false
 check(sp.factor(x**3 + 2 * x**2 + x) == x * (x + 1)**2, "x^3 + 2x^2 + x = x(x+1)^2")
 check(sp.factor(x**3 - 3 * x - 2) == (x - 2) * (x + 1)**2, "x^3 - 3x - 2 = (x-2)(x+1)^2")
-ch13_rows = []
+ch14_rows = []
 for t in (-2, sp.Rational(-1, 2), 1):
     n = real_arg_sum([(sp.sign(t), 1), (sp.sign(t + 1), 2)])
-    ch13_rows.append((n, -1 < n <= 1))
-check(ch13_rows == [(3, False), (1, True), (0, True)], "the table for E1")
+    ch14_rows.append((n, -1 < n <= 1))
+check(ch14_rows == [(3, False), (1, True), (0, True)], "the table for E1")
 for t in (sp.Integer(-3), sp.Integer(-2), sp.Rational(-3, 2)):
-    check(abs(sp.N(ch13_e1(t) - 2, 30)) > 0.1, f"E1 differs from 2 at {t}")
-    v = ch13_e1(t)
+    check(abs(sp.N(ch14_e1(t) - 2, 30)) > 0.1, f"E1 differs from 2 at {t}")
+    v = ch14_e1(t)
     w = 2 * sp.log(abs(t + 1)) / (sp.log(abs(t + 1)) + I * pi)
     check(abs(sp.N(v - w, 30)) < 1e-25, f"E1 formula for x < -1 at {t}")
 for t in (sp.Rational(-9, 10), sp.Rational(-1, 3), sp.Rational(1, 2), 5):
-    check(abs(sp.N(ch13_e1(t) - 2, 30)) < 1e-25, f"E1 = 2 at {t}")
+    check(abs(sp.N(ch14_e1(t) - 2, 30)) < 1e-25, f"E1 = 2 at {t}")
 for t, k in ((-5, -1), (sp.Rational(-3, 2), -1), (sp.Rational(-1, 2), 0), (1, 0), (sp.Rational(5, 2), 0), (7, 0)):
-    check(exact_multiple(ch13_e2(t) - sp.log(t - 2)) == k, f"E2 at {t}")
+    check(exact_multiple(ch14_e2(t) - sp.log(t - 2)) == k, f"E2 at {t}")
     n = real_arg_sum([(sp.sign(t - 2), 1), (sp.sign(t + 1), 2)])
     check((-1 < n <= 1) == (k == 0), f"sign count for E2 at {t}")
 ```
@@ -255,26 +255,26 @@ $(\pm1, \pm1)$:
 
 ```{python}
 #| echo: false
-ch13_setup3 = "e3 : log(2*x) - 2*log(x) + log(y)$\nr3 : logcontract(e3)$\npts : [[1, 1], [1, -1], [-1, 1], [-1, -1]]$"
-maxima_show(ch13_setup3, "[r3, map(lambda([p], radcan(rectform(\n    subst([x = p[1], y = p[2]], e3 - r3)))), pts)]")
+ch14_setup3 = "e3 : log(2*x) - 2*log(x) + log(y)$\nr3 : logcontract(e3)$\npts : [[1, 1], [1, -1], [-1, 1], [-1, -1]]$"
+maxima_show(ch14_setup3, "[r3, map(lambda([p], radcan(rectform(\n    subst([x = p[1], y = p[2]], e3 - r3)))), pts)]")
 ```
 :::
 
 ```{python}
 #| include: false
 check(maxima("[r3, map(lambda([p], radcan(rectform(subst([x = p[1], y = p[2]], e3 - r3)))), pts)]",
-             setup=ch13_setup3) == "[log((2*y)/x),[0,0,-(2*%i*%pi),0]]", "logcontract and its errors")
-ch13_e3 = lambda a, b: sp.log(2 * a) - 2 * sp.log(a) + sp.log(b) - sp.log(2 * b / a)
-check([exact_multiple(ch13_e3(sp.Integer(a), sp.Integer(b))) for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
+             setup=ch14_setup3) == "[log((2*y)/x),[0,0,-(2*%i*%pi),0]]", "logcontract and its errors")
+ch14_e3 = lambda a, b: sp.log(2 * a) - 2 * sp.log(a) + sp.log(b) - sp.log(2 * b / a)
+check([exact_multiple(ch14_e3(sp.Integer(a), sp.Integer(b))) for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
       == [0, 0, -1, 0], "SymPy agrees at the four quadrants")
 check([real_arg_sum([(sa, 1), (sa, -2), (sb, 1)]) for sa, sb in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
       == [0, 1, -1, 0], "the sign counts n")
 check(len(cad_plane([x, y], x, y)) == 9, "the axes cut the plane into nine cells")
 for a, b in ((sp.Integer(3), sp.Integer(5)), (sp.Rational(1, 2), sp.Integer(-7)),
              (sp.Integer(-4), sp.Integer(2)), (-sp.Rational(1, 3), sp.Integer(-2))):
-    check((exact_multiple(ch13_e3(a, b)) == 0) == (not (a < 0 and b > 0)), f"proviso at ({a}, {b})")
-ch13_forall = lambda b: all(t == 0 or not (t < 0 and b > 0) for t in (-1, 0, 1))
-check([ch13_forall(b) for b in (-2, -1, 0, 1, 2)] == [True, True, True, False, False],
+    check((exact_multiple(ch14_e3(a, b)) == 0) == (not (a < 0 and b > 0)), f"proviso at ({a}, {b})")
+ch14_forall = lambda b: all(t == 0 or not (t < 0 and b > 0) for t in (-1, 0, 1))
+check([ch14_forall(b) for b in (-2, -1, 0, 1, 2)] == [True, True, True, False, False],
       "for all x: holds exactly for y <= 0 (testing x at the cells -1, 0, 1)")
 ```
 
@@ -467,10 +467,10 @@ and `round` removes its rounding error.
 
 ```{python}
 #| echo: false
-ch13_k = """k(z) := round(float(imagpart(
+ch14_k = """k(z) := round(float(imagpart(
     log(rectform(z^2)) - 2*log(z))/(2*%pi)))$
 ys : [-2, -1, -1/2, 0, 1/2, 1, 2]$"""
-maxima_show(ch13_k, "[map(lambda([y], k(-1 + %i*y)), ys),\n map(lambda([y], k(%i*y)), [-1, 1]),\n map(lambda([y], k(1 + %i*y)), ys)]")
+maxima_show(ch14_k, "[map(lambda([y], k(-1 + %i*y)), ys),\n map(lambda([y], k(%i*y)), [-1, 1]),\n map(lambda([y], k(1 + %i*y)), ys)]")
 ```
 
 The first list is the stack over $x = -1$, the second the cells
@@ -494,37 +494,37 @@ $\operatorname{Log}(z^2) = 2\operatorname{Log} z - 2\pi i$.
 ```{python}
 #| include: false
 check(maxima("[map(lambda([y], k(-1 + %i*y)), ys), map(lambda([y], k(%i*y)), [-1, 1]), "
-             "map(lambda([y], k(1 + %i*y)), ys)]", setup=ch13_k)
+             "map(lambda([y], k(1 + %i*y)), ys)]", setup=ch14_k)
       == "[[1,1,1,-1,-1,-1,-1],[1,0],[0,0,0,0,0,0,0]]", "Maxima's unwinding values on the 16 cells")
-ch13_F = [x, y, x**2 - y**2, x * y]
-check(projection(ch13_F, x, y) == [x], "the projection is {x}")
-ch13_basis = [y, y - x, y + x]
-check([sp.Poly(f, y).all_coeffs() for f in ch13_basis] == [[1, 0], [1, -x], [1, x]],
+ch14_F = [x, y, x**2 - y**2, x * y]
+check(projection(ch14_F, x, y) == [x], "the projection is {x}")
+ch14_basis = [y, y - x, y + x]
+check([sp.Poly(f, y).all_coeffs() for f in ch14_basis] == [[1, 0], [1, -x], [1, x]],
       "coefficients in y are 1 and 0, -x, x")
 check([res(f, g, y) for f, g in ((y, y - x), (y, y + x), (y - x, y + x))] == [-x, x, 2 * x],
       "pairwise resultants -x, x, 2x")
-ch13_cells = cad_plane(ch13_F, x, y)
-check(len(ch13_cells) == 17 and stack_sizes(ch13_cells) == [7, 3, 7], "17 cells in stacks 7, 3, 7")
-check(plane_stack_sizes(ch13_F) == [7, 3, 7], "checks.ch09 builds the same stacks with numerical roots")
-check([c[3] for c in ch13_cells[:7]] == [-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2]
-      and [c[3] for c in ch13_cells[7:10]] == [-1, 0, 1], "the sample points")
-ch13_ks = []
-for xk, a, yk, b in ch13_cells:
+ch14_cells = cad_plane(ch14_F, x, y)
+check(len(ch14_cells) == 17 and stack_sizes(ch14_cells) == [7, 3, 7], "17 cells in stacks 7, 3, 7")
+check(plane_stack_sizes(ch14_F) == [7, 3, 7], "checks.ch10 builds the same stacks with numerical roots")
+check([c[3] for c in ch14_cells[:7]] == [-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2]
+      and [c[3] for c in ch14_cells[7:10]] == [-1, 0, 1], "the sample points")
+ch14_ks = []
+for xk, a, yk, b in ch14_cells:
     if a == 0 and b == 0:
         continue
     z = a + I * b
-    ch13_ks.append(exact_multiple(sp.log(sp.expand(z**2)) - 2 * sp.log(z)))
-check(ch13_ks == [1, 1, 1, -1, -1, -1, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0], "SymPy agrees exactly")
-for xk, a, yk, b in ch13_cells:
+    ch14_ks.append(exact_multiple(sp.log(sp.expand(z**2)) - 2 * sp.log(z)))
+check(ch14_ks == [1, 1, 1, -1, -1, -1, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0], "SymPy agrees exactly")
+for xk, a, yk, b in ch14_cells:
     if a == 0 and b == 0:
         continue
     z = complex(a, b)
     holds = exact_multiple(sp.log(sp.expand((a + I * b)**2)) - 2 * sp.log(a + I * b)) == 0
     check(holds == (-math.pi / 2 < math.atan2(float(b), float(a)) <= math.pi / 2), f"agrees with Arg at {z}")
 # On each two-dimensional cell, the value is the same at random points of the cell.
-ch13_rng = np.random.default_rng(13)
-for ch13_pt in ch13_rng.uniform(-3, 3, size=(300, 2)):
-    z = complex(*ch13_pt)
+ch14_rng = np.random.default_rng(13)
+for ch14_pt in ch14_rng.uniform(-3, 3, size=(300, 2)):
+    z = complex(*ch14_pt)
     k = two_pi_i_multiple(cmath.log(z * z) - 2 * cmath.log(z), tol=1e-9)
     expected = 0 if z.real > 0 else (1 if z.imag < 0 else -1)
     check(k == expected, f"random point {z}")
@@ -539,7 +539,7 @@ ax.axvspan(0, 2.6, color="0.88", zorder=0)
 for xs, ys_ in (([-2.6, 2.6], [0, 0]), ([0, 0], [-2.6, 2.6]), ([-2.6, 2.6], [-2.6, 2.6]), ([-2.6, 2.6], [2.6, -2.6])):
     ax.plot(xs, ys_, color="0.45", lw=0.8, zorder=1)
 ax.plot([0, 0], [0, 2.6], color="black", lw=2.5, zorder=2)
-for xk, a, yk, b in ch13_cells:
+for xk, a, yk, b in ch14_cells:
     a_, b_ = float(a), float(b)
     if a_ == 0 and b_ == 0:
         ax.plot(0, 0, marker="x", color="black", ms=8, mew=1.5, zorder=3)
@@ -566,22 +566,22 @@ has $9$ cells in three stacks of $3$. At the sample points
 $(\pm 1, \pm 1)$, $(\pm 1, 0)$ and $(0, \pm 1)$, $E$ is $0$ except at
 $(-1, 0)$, where $E = \operatorname{Log}(-1) + \operatorname{Log}(-1) = 2\pi i$,
 and $E$ is undefined at the origin. The identity therefore fails only on
-the negative real axis, as @exr-ch12-quotient found and as the DLMF
+the negative real axis, as @exr-ch13-quotient found and as the DLMF
 notes for the half-open convention [@dlmf, §4.2(i)].
 :::
 
 ```{python}
 #| include: false
-ch13_cells_inv = cad_plane([x, y], x, y)
-check(len(ch13_cells_inv) == 9 and stack_sizes(ch13_cells_inv) == [3, 3, 3], "9 cells for Log(1/z)")
+ch14_cells_inv = cad_plane([x, y], x, y)
+check(len(ch14_cells_inv) == 9 and stack_sizes(ch14_cells_inv) == [3, 3, 3], "9 cells for Log(1/z)")
 check(sp.expand(1 * sp.conjugate(x + I * y)) == x - I * y, "p conj(q) = x - iy")
-ch13_inv = {}
-for xk, a, yk, b in ch13_cells_inv:
+ch14_inv = {}
+for xk, a, yk, b in ch14_cells_inv:
     if a == 0 and b == 0:
         continue
     z = a + I * b
-    ch13_inv[(a, b)] = exact_multiple(sp.log(1 / z) + sp.log(z))
-check(ch13_inv == {(-1, -1): 0, (-1, 0): 1, (-1, 1): 0, (0, -1): 0, (0, 1): 0, (1, -1): 0, (1, 0): 0, (1, 1): 0},
+    ch14_inv[(a, b)] = exact_multiple(sp.log(1 / z) + sp.log(z))
+check(ch14_inv == {(-1, -1): 0, (-1, 0): 1, (-1, 1): 0, (0, -1): 0, (0, 1): 0, (1, -1): 0, (1, 0): 0, (1, 1): 0},
       "Log(1/z) + Log z at the sample points")
 ```
 
@@ -597,13 +597,13 @@ $\sqrt{z^2} = z$.
 
 ```{python}
 #| include: false
-ch13_q = []
-for xk, a, yk, b in ch13_cells:
+ch14_q = []
+for xk, a, yk, b in ch14_cells:
     if a == 0 and b == 0:
         continue
     z = a + I * b
-    ch13_q.append(sp.simplify(sp.sqrt(sp.expand(z**2)) / z))
-check(ch13_q == [-1] * 7 + [-1, 1] + [1] * 7, "sqrt(z^2)/z on the sixteen cells")
+    ch14_q.append(sp.simplify(sp.sqrt(sp.expand(z**2)) / z))
+check(ch14_q == [-1] * 7 + [-1, 1] + [1] * 7, "sqrt(z^2)/z on the sixteen cells")
 check(sp.sqrt(0) == 0, "sqrt(0) = 0")
 ```
 
@@ -645,9 +645,9 @@ maxima_show("w : 1 - sqrt(3)*%i$", "radcan(rectform(\n    log(rectform(w^3)) - 3
 
 ```{python}
 #| include: false
-ch13_z = complex(1, -math.sqrt(3))
-check(abs((ch13_z**3).imag + 8.9e-16) < 5e-18 and (ch13_z**3).real < 0, "the rounded cube")
-check(abs(cmath.log(ch13_z**3) - 3 * cmath.log(ch13_z)) < 1e-15, "floating point says the identity holds")
+ch14_z = complex(1, -math.sqrt(3))
+check(abs((ch14_z**3).imag + 8.9e-16) < 5e-18 and (ch14_z**3).real < 0, "the rounded cube")
+check(abs(cmath.log(ch14_z**3) - 3 * cmath.log(ch14_z)) < 1e-15, "floating point says the identity holds")
 check(sp.expand((1 - sp.sqrt(3) * I)**3) == -8, "exactly, z^3 = -8")
 check(exact_multiple(sp.log(sp.expand((1 - sp.sqrt(3) * I)**3)) - 3 * sp.log(1 - sp.sqrt(3) * I)) == 1,
       "exactly, the difference is 2 pi i")
@@ -702,7 +702,7 @@ $\sqrt a\sqrt b = \exp\big(\tfrac12(\operatorname{Log} a + \operatorname{Log} b)
 and @thm-log-product-unwinding shows that
 $\sqrt a \sqrt b = \sqrt{ab}$ exactly when
 $-\pi < \operatorname{Arg} a + \operatorname{Arg} b \le \pi$
-(see @exr-ch13-sqrt-product), the condition that the tables
+(see @exr-ch14-sqrt-product), the condition that the tables
 of @abramowitz1972handbook [4.2.16, p. 70] attach to
 $a^z b^z = (ab)^z$. With $a = a_1 + i a_2$ and $b = b_1 + i b_2$, the
 cut polynomials are $a_1$, $a_2$, $b_1$, $b_2$ and the real and
@@ -746,47 +746,47 @@ one-variable test is @thm-decide-one-variable and the decomposition of
 the plane is @thm-cad-plane; @thm-decide-sentence turns the
 cell-by-cell test into a decision procedure for sentences.
 
-The Lean file `lean/RealAlgebraBook/Ch13.lean` proves the real case
+The Lean file `lean/RealAlgebraBook/Ch14.lean` proves the real case
 of @thm-proviso-real for a product of two factors. It also proves the
 regions of @exm-log-square and @exm-identities-inverse in terms of $x$
 and $y$.
 
 ## Exercises {#sec-identities-exercises}
 
-::: {#exr-ch13-log-square-real}
+::: {#exr-ch14-log-square-real}
 For which real $x \ne 0$ does $\operatorname{Log}(x^2) = 2\operatorname{Log} x$
 hold? Find the difference of the two sides where it fails.
 :::
 
-::: {#exr-ch13-contract-sum}
+::: {#exr-ch14-contract-sum}
 For which real $x$ does
 $\operatorname{Log} x + \operatorname{Log}(x - 1) = \operatorname{Log}\big(x(x-1)\big)$
 hold with principal logarithms? Compare with @exr-ch1-log-sum, which
 asked the same question for real logarithms.
 :::
 
-::: {#exr-ch13-quotient-real}
+::: {#exr-ch14-quotient-real}
 For which nonzero real $x$ and $y$ does
 $\operatorname{Log} x - \operatorname{Log} y = \operatorname{Log}(x/y)$
 hold? Draw the region in the plane.
 :::
 
-::: {#exr-ch13-power-real}
+::: {#exr-ch14-power-real}
 Use @thm-power-unwinding to find the real $x \ne 0$ for which
 $(x^2)^{1/3} = x^{2/3}$ with principal powers. Maxima 5.50 simplifies
 `(x^2)^(1/3)` to `x^(2/3)` on input and evaluates `(-2)^(2/3)` to
 $2^{2/3}$. Explain why Maxima never shows the failure.
 :::
 
-::: {#exr-ch13-cube}
+::: {#exr-ch14-cube}
 Decide where $\operatorname{Log}(z^3) = 3\operatorname{Log} z$ holds with
 a cylindrical algebraic decomposition. Find $\mathcal{F}$, its
 irreducible factors and the projection, count the cells, and list the
 cells on which the identity holds. Check the answer
-against @exr-ch12-cube.
+against @exr-ch13-cube.
 :::
 
-::: {#exr-ch13-sqrt-product}
+::: {#exr-ch14-sqrt-product}
 Prove that for nonzero complex $a$ and $b$,
 $\sqrt a \sqrt b = \sqrt{ab}$ if and only if
 $-\pi < \operatorname{Arg} a + \operatorname{Arg} b \le \pi$, and that
@@ -794,13 +794,13 @@ otherwise $\sqrt a \sqrt b = -\sqrt{ab}$. Give a pair $a$, $b$ for each
 case.
 :::
 
-::: {#exr-ch13-one-plus-square}
+::: {#exr-ch14-one-plus-square}
 Show that
 $\operatorname{Log}(1 + z^2) = \operatorname{Log}(1 + iz) + \operatorname{Log}(1 - iz)$
 at every $z$ other than $\pm i$.
 :::
 
-::: {#exr-ch13-not-discrete}
+::: {#exr-ch14-not-discrete}
 Explain why @thm-identity-by-cells does not apply to
 $\operatorname{Log} z = z - 1$: find a cell of the decomposition for
 $\{x, y\}$ on which $\operatorname{Log} z - z + 1$ takes more than one

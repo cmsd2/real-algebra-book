@@ -1,19 +1,19 @@
-## Chapter 13 {#sec-solutions-13}
+## Chapter 14 {#sec-solutions-14}
 
 ```{python}
 #| include: false
 import cmath
 import math
 
-from checks.ch05 import res as ch13_resultant
-from checks.ch12 import exact_multiple, unwinding
-from checks.ch13 import cad_plane, projection, stack_sizes
+from checks.ch05 import res as ch14_resultant
+from checks.ch13 import exact_multiple, unwinding
+from checks.ch14 import cad_plane, projection, stack_sizes
 
-ch13_I, ch13_pi = sp.I, sp.pi
-ch13_x, ch13_y = sp.symbols("x y", real=True)
+ch14_I, ch14_pi = sp.I, sp.pi
+ch14_x, ch14_y = sp.symbols("x y", real=True)
 ```
 
-**@exr-ch13-log-square-real.** By part 3 of @thm-log-product-unwinding
+**@exr-ch14-log-square-real.** By part 3 of @thm-log-product-unwinding
 the rule holds exactly when $-\pi < 2\operatorname{Arg} x \le \pi$, and
 by @thm-proviso-real, $2\operatorname{Arg} x$ is $0$ for $x > 0$ and
 $2\pi$ for $x < 0$. So it holds exactly for $x > 0$. For $x < 0$,
@@ -28,7 +28,7 @@ check([exact_multiple(sp.log(t**2) - 2 * sp.log(t)) for t in (sp.Integer(3), sp.
       "Log(x^2) - 2 Log x at 3, 1/5, -1, -7/2")
 ```
 
-**@exr-ch13-contract-sum.** Both sides are defined for $x \ne 0, 1$.
+**@exr-ch14-contract-sum.** Both sides are defined for $x \ne 0, 1$.
 By @cor-cuts-log-combination with exponents $1$ and $1$, they agree exactly
 when $-1 < n \le 1$, where $n$ is the number of negative factors among
 $x$ and $x - 1$ (@thm-proviso-real). The roots $0$ and $1$ give the
@@ -42,12 +42,12 @@ principal logarithms the rule also holds on $(0, 1)$.
 
 ```{python}
 #| include: false
-for ch13_t, ch13_k in ((sp.Integer(-2), 1), (sp.Rational(-1, 3), 1), (sp.Rational(1, 2), 0), (sp.Integer(3), 0)):
-    check(exact_multiple(sp.log(ch13_t) + sp.log(ch13_t - 1) - sp.log(ch13_t * (ch13_t - 1))) == ch13_k,
-          f"the contraction at {ch13_t}")
+for ch14_t, ch14_k in ((sp.Integer(-2), 1), (sp.Rational(-1, 3), 1), (sp.Rational(1, 2), 0), (sp.Integer(3), 0)):
+    check(exact_multiple(sp.log(ch14_t) + sp.log(ch14_t - 1) - sp.log(ch14_t * (ch14_t - 1))) == ch14_k,
+          f"the contraction at {ch14_t}")
 ```
 
-**@exr-ch13-quotient-real.** Here $x/y = x^{1}y^{-1}$, and
+**@exr-ch14-quotient-real.** Here $x/y = x^{1}y^{-1}$, and
 by @cor-cuts-log-combination and @thm-proviso-real the rule holds when
 $-1 < n \le 1$, with $n = 1$ if $x < 0$ plus $-1$ if $y < 0$. The four
 sign patterns $(+,+)$, $(+,-)$, $(-,+)$, $(-,-)$ give $n = 0, -1, 1, 0$.
@@ -59,16 +59,16 @@ $\operatorname{Log}(-1) = i\pi$.
 
 ```{python}
 #| include: false
-ch13_q = {}
-for ch13_a, ch13_b in ((1, 1), (1, -1), (-1, 1), (-1, -1), (3, -5), (-2, 7)):
-    ch13_a, ch13_b = sp.Integer(ch13_a), sp.Integer(ch13_b)
-    ch13_q[(int(ch13_a), int(ch13_b))] = exact_multiple(sp.log(ch13_a) - sp.log(ch13_b) - sp.log(ch13_a / ch13_b))
-check(ch13_q == {(1, 1): 0, (1, -1): -1, (-1, 1): 0, (-1, -1): 0, (3, -5): -1, (-2, 7): 0},
+ch14_q = {}
+for ch14_a, ch14_b in ((1, 1), (1, -1), (-1, 1), (-1, -1), (3, -5), (-2, 7)):
+    ch14_a, ch14_b = sp.Integer(ch14_a), sp.Integer(ch14_b)
+    ch14_q[(int(ch14_a), int(ch14_b))] = exact_multiple(sp.log(ch14_a) - sp.log(ch14_b) - sp.log(ch14_a / ch14_b))
+check(ch14_q == {(1, 1): 0, (1, -1): -1, (-1, 1): 0, (-1, -1): 0, (3, -5): -1, (-2, 7): 0},
       "Log x - Log y - Log(x/y) in the quadrants")
-check(sp.log(1) - sp.log(-1) == -ch13_I * ch13_pi, "the left side at (1, -1)")
+check(sp.log(1) - sp.log(-1) == -ch14_I * ch14_pi, "the left side at (1, -1)")
 ```
 
-**@exr-ch13-power-real.** Take $z = x$, $a = 2$ and $b = \tfrac13$
+**@exr-ch14-power-real.** Take $z = x$, $a = 2$ and $b = \tfrac13$
 in @thm-power-unwinding:
 $(x^2)^{1/3} = x^{2/3}\exp\big(-\tfrac{2\pi i}{3}\mathcal{K}(2\operatorname{Log} x)\big)$.
 The imaginary part of $2\operatorname{Log} x$ is $0$ for $x > 0$ and
@@ -95,7 +95,7 @@ check(all(abs(cmath.exp(cmath.log(t**2) / 3) - cmath.exp(2 / 3 * cmath.log(t))) 
       "the rule holds for x > 0")
 ```
 
-**@exr-ch13-cube.** The parts of $z^3$ are $x^3 - 3xy^2 = x(x^2 - 3y^2)$
+**@exr-ch14-cube.** The parts of $z^3$ are $x^3 - 3xy^2 = x(x^2 - 3y^2)$
 and $3x^2y - y^3 = y(3x^2 - y^2)$, so with the parts $x$ and $y$ of $z$,
 $\mathcal{F}$ has the irreducible factors $x$, $y$, $x^2 - 3y^2$ and
 $3x^2 - y^2$. In the projection (@def-projection-plane), the nonzero
@@ -107,7 +107,7 @@ $y$ are $0$, $\pm 1/\sqrt3$ and $\pm\sqrt3$, giving stacks of $11$ cells;
 over $x = 0$ only $y = 0$, giving $3$. The decomposition has $25$ cells.
 
 The identity holds where
-$-\pi/3 < \operatorname{Arg} z \le \pi/3$ (@exr-ch12-cube). Testing each sample point exactly confirms it: the
+$-\pi/3 < \operatorname{Arg} z \le \pi/3$ (@exr-ch13-cube). Testing each sample point exactly confirms it: the
 identity holds on the eight cells over $x > 0$ from
 $\{-\sqrt3 x < y < -x/\sqrt3\}$ up to and including the section
 $\{y = \sqrt3 x\}$, and fails on the other cells except the origin,
@@ -122,31 +122,31 @@ wrong.
 
 ```{python}
 #| include: false
-ch13_G = [ch13_x, ch13_y, ch13_x**3 - 3 * ch13_x * ch13_y**2, 3 * ch13_x**2 * ch13_y - ch13_y**3]
-check(projection(ch13_G, ch13_x, ch13_y) == [ch13_x], "projection {x}")
-check(sp.discriminant(ch13_x**2 - 3 * ch13_y**2, ch13_y) == 12 * ch13_x**2, "discriminant 12x^2")
-check(sp.discriminant(3 * ch13_x**2 - ch13_y**2, ch13_y) == 12 * ch13_x**2, "the other discriminant 12x^2")
-check([sp.Poly(f, ch13_y).all_coeffs() for f in (ch13_x**2 - 3 * ch13_y**2, 3 * ch13_x**2 - ch13_y**2)]
-      == [[-3, 0, ch13_x**2], [-1, 0, 3 * ch13_x**2]], "coefficients in y")
-check([abs(ch13_resultant(f, g, ch13_y)) for f, g in ((ch13_y, ch13_x**2 - 3 * ch13_y**2),
-                                                    (ch13_y, 3 * ch13_x**2 - ch13_y**2))]
-      == [ch13_x**2, 3 * ch13_x**2], "resultants x^2 and 3x^2 up to sign")
-check(ch13_resultant(ch13_x**2 - 3 * ch13_y**2, 3 * ch13_x**2 - ch13_y**2, ch13_y) == 64 * ch13_x**4, "resultant 64x^4")
-ch13_c3 = cad_plane(ch13_G, ch13_x, ch13_y)
-check(len(ch13_c3) == 25 and stack_sizes(ch13_c3) == [11, 3, 11], "25 cells in stacks 11, 3, 11")
-ch13_hold = []
-for ch13_xk, ch13_a, ch13_yk, ch13_b in ch13_c3:
-    if ch13_a == 0 and ch13_b == 0:
+ch14_G = [ch14_x, ch14_y, ch14_x**3 - 3 * ch14_x * ch14_y**2, 3 * ch14_x**2 * ch14_y - ch14_y**3]
+check(projection(ch14_G, ch14_x, ch14_y) == [ch14_x], "projection {x}")
+check(sp.discriminant(ch14_x**2 - 3 * ch14_y**2, ch14_y) == 12 * ch14_x**2, "discriminant 12x^2")
+check(sp.discriminant(3 * ch14_x**2 - ch14_y**2, ch14_y) == 12 * ch14_x**2, "the other discriminant 12x^2")
+check([sp.Poly(f, ch14_y).all_coeffs() for f in (ch14_x**2 - 3 * ch14_y**2, 3 * ch14_x**2 - ch14_y**2)]
+      == [[-3, 0, ch14_x**2], [-1, 0, 3 * ch14_x**2]], "coefficients in y")
+check([abs(ch14_resultant(f, g, ch14_y)) for f, g in ((ch14_y, ch14_x**2 - 3 * ch14_y**2),
+                                                    (ch14_y, 3 * ch14_x**2 - ch14_y**2))]
+      == [ch14_x**2, 3 * ch14_x**2], "resultants x^2 and 3x^2 up to sign")
+check(ch14_resultant(ch14_x**2 - 3 * ch14_y**2, 3 * ch14_x**2 - ch14_y**2, ch14_y) == 64 * ch14_x**4, "resultant 64x^4")
+ch14_c3 = cad_plane(ch14_G, ch14_x, ch14_y)
+check(len(ch14_c3) == 25 and stack_sizes(ch14_c3) == [11, 3, 11], "25 cells in stacks 11, 3, 11")
+ch14_hold = []
+for ch14_xk, ch14_a, ch14_yk, ch14_b in ch14_c3:
+    if ch14_a == 0 and ch14_b == 0:
         continue
-    ch13_z = ch13_a + ch13_I * ch13_b
-    ch13_ok = exact_multiple(sp.log(sp.expand(ch13_z**3)) - 3 * sp.log(ch13_z)) == 0
-    if ch13_ok:
-        ch13_hold.append((ch13_a, ch13_b))
-check(ch13_hold == [(1, -1), (1, -sp.sqrt(3) / 3), (1, sp.Rational(-1, 2)), (1, 0), (1, sp.Rational(1, 2)),
+    ch14_z = ch14_a + ch14_I * ch14_b
+    ch14_ok = exact_multiple(sp.log(sp.expand(ch14_z**3)) - 3 * sp.log(ch14_z)) == 0
+    if ch14_ok:
+        ch14_hold.append((ch14_a, ch14_b))
+check(ch14_hold == [(1, -1), (1, -sp.sqrt(3) / 3), (1, sp.Rational(-1, 2)), (1, 0), (1, sp.Rational(1, 2)),
                     (1, sp.sqrt(3) / 3), (1, 1), (1, sp.sqrt(3))], "the eight cells where it holds")
 ```
 
-**@exr-ch13-sqrt-product.** Let $s = \operatorname{Log} a + \operatorname{Log} b$
+**@exr-ch14-sqrt-product.** Let $s = \operatorname{Log} a + \operatorname{Log} b$
 and $k = \mathcal{K}(s)$. By @thm-log-product-unwinding,
 $s = \operatorname{Log}(ab) + 2\pi i k$ with $k \in \{-1, 0, 1\}$, so
 $$
@@ -161,16 +161,16 @@ add to $2\pi$, and $\sqrt{-1}\sqrt{-1} = -1 = -\sqrt 1$.
 
 ```{python}
 #| include: false
-check(sp.expand(sp.sqrt(ch13_I) * sp.sqrt(ch13_I)) == ch13_I and sp.sqrt(-1) == ch13_I, "a = b = i")
+check(sp.expand(sp.sqrt(ch14_I) * sp.sqrt(ch14_I)) == ch14_I and sp.sqrt(-1) == ch14_I, "a = b = i")
 check(sp.sqrt(-1) * sp.sqrt(-1) == -1 and sp.sqrt(1) == 1, "a = b = -1")
-ch13_rng = np.random.default_rng(1313)
-for ch13_a, ch13_b in ch13_rng.normal(size=(200, 2)) + 1j * ch13_rng.normal(size=(200, 2)):
-    ch13_k = unwinding(cmath.log(ch13_a) + cmath.log(ch13_b))
-    check(abs(cmath.sqrt(ch13_a) * cmath.sqrt(ch13_b) - cmath.sqrt(ch13_a * ch13_b) * (-1)**ch13_k) < 1e-9,
+ch14_rng = np.random.default_rng(1313)
+for ch14_a, ch14_b in ch14_rng.normal(size=(200, 2)) + 1j * ch14_rng.normal(size=(200, 2)):
+    ch14_k = unwinding(cmath.log(ch14_a) + cmath.log(ch14_b))
+    check(abs(cmath.sqrt(ch14_a) * cmath.sqrt(ch14_b) - cmath.sqrt(ch14_a * ch14_b) * (-1)**ch14_k) < 1e-9,
           "sqrt a sqrt b = sqrt(ab) (-1)^K")
 ```
 
-**@exr-ch13-one-plus-square.** Since $(1 + iz)(1 - iz) = 1 + z^2$, and
+**@exr-ch14-one-plus-square.** Since $(1 + iz)(1 - iz) = 1 + z^2$, and
 $1 \pm iz$ vanish only at $z = \pm i$, @thm-log-product-unwinding says
 the identity holds at $z \ne \pm i$ exactly when
 $-\pi < \operatorname{Arg}(1 + iz) + \operatorname{Arg}(1 - iz) \le \pi$.
@@ -186,24 +186,24 @@ identity holds at every sample point except $\pm i$.
 
 ```{python}
 #| include: false
-sym_equal((1 + ch13_I * (ch13_x + ch13_I * ch13_y)) * (1 - ch13_I * (ch13_x + ch13_I * ch13_y)),
-          1 + (ch13_x + ch13_I * ch13_y)**2, "(1 + iz)(1 - iz) = 1 + z^2")
-ch13_F7 = [1 + ch13_x**2 - ch13_y**2, ch13_x * ch13_y, 1 - ch13_y, 1 + ch13_y, ch13_x]
-ch13_c7 = cad_plane(ch13_F7, ch13_x, ch13_y)
-check(len(ch13_c7) == 29, "29 cells")
-ch13_fail = []
-for ch13_xk, ch13_a, ch13_yk, ch13_b in ch13_c7:
-    ch13_z = ch13_a + ch13_I * ch13_b
-    if sp.expand(1 + ch13_z**2) == 0:
-        ch13_fail.append((ch13_a, ch13_b))
+sym_equal((1 + ch14_I * (ch14_x + ch14_I * ch14_y)) * (1 - ch14_I * (ch14_x + ch14_I * ch14_y)),
+          1 + (ch14_x + ch14_I * ch14_y)**2, "(1 + iz)(1 - iz) = 1 + z^2")
+ch14_F7 = [1 + ch14_x**2 - ch14_y**2, ch14_x * ch14_y, 1 - ch14_y, 1 + ch14_y, ch14_x]
+ch14_c7 = cad_plane(ch14_F7, ch14_x, ch14_y)
+check(len(ch14_c7) == 29, "29 cells")
+ch14_fail = []
+for ch14_xk, ch14_a, ch14_yk, ch14_b in ch14_c7:
+    ch14_z = ch14_a + ch14_I * ch14_b
+    if sp.expand(1 + ch14_z**2) == 0:
+        ch14_fail.append((ch14_a, ch14_b))
         continue
-    ch13_v = sp.log(sp.expand(1 + ch13_z**2)) - sp.log(sp.expand(1 + ch13_I * ch13_z)) \
-        - sp.log(sp.expand(1 - ch13_I * ch13_z))
-    check(exact_multiple(ch13_v) == 0, f"identity at {ch13_z}")
-check(ch13_fail == [(0, -1), (0, 1)], "undefined only at -i and i")
+    ch14_v = sp.log(sp.expand(1 + ch14_z**2)) - sp.log(sp.expand(1 + ch14_I * ch14_z)) \
+        - sp.log(sp.expand(1 - ch14_I * ch14_z))
+    check(exact_multiple(ch14_v) == 0, f"identity at {ch14_z}")
+check(ch14_fail == [(0, -1), (0, 1)], "undefined only at -i and i")
 ```
 
-**@exr-ch13-not-discrete.** For $\operatorname{Log} z$ the cut
+**@exr-ch14-not-discrete.** For $\operatorname{Log} z$ the cut
 polynomials are $x$ and $y$, and one cell of their decomposition is the
 positive real axis $\{x > 0,\ y = 0\}$. There
 $\operatorname{Log} z - z + 1 = \ln x - x + 1$, which is $0$ at $x = 1$

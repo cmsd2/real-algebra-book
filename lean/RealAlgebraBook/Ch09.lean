@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Chapter 9: Cylindrical decomposition of the plane
+# Chapter 9: Continuity of roots and delineability
 
 Machine-checked versions of results chapter 9 proves by hand, each named
 by its label in the chapter's .qmd file.
@@ -9,51 +9,65 @@ by its label in the chapter's .qmd file.
 
 namespace RealAlgebraBook.Ch09
 
-open Polynomial
+open Set Filter Topology
 
-/-- The heart of `lem-cad-plane-no-vanishing`, which gives part 1 of
-`thm-projection-plane`: a polynomial in `y` with coefficients in `ℝ[x]`
-whose coefficients have no common non-unit factor (`IsPrimitive`) does not
-vanish identically over any real point `x = a`. If it did, `x - a` would
-divide every coefficient. -/
-theorem map_eval_ne_zero_of_isPrimitive (f : ℝ[X][X]) (hf : f.IsPrimitive) (a : ℝ) :
-    f.map (evalRingHom a) ≠ 0 := by
-  intro h
-  have hroot : ∀ n, (f.coeff n).IsRoot a := by
-    intro n
-    have := congrArg (fun p => p.coeff n) h
-    simpa [coeff_map] using this
-  have hdvd : C (X - C a) ∣ f := by
-    rw [C_dvd_iff_dvd_coeff]
-    intro n
-    exact dvd_iff_isRoot.mpr (hroot n)
-  exact not_isUnit_X_sub_C a (hf _ hdvd)
+/-- `exm-del-parabola`: over `x > 0` the real roots of `y² - x` are
+exactly `-√x` and `√x`, in that order. -/
+theorem parabola_roots {x : ℝ} (hx : 0 < x) :
+    {y : ℝ | y ^ 2 - x = 0} = {-Real.sqrt x, Real.sqrt x} ∧
+      -Real.sqrt x < Real.sqrt x := by
+  have hs : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx
+  have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
+  refine ⟨?_, by linarith⟩
+  ext y
+  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · intro h
+    have : (y - Real.sqrt x) * (y + Real.sqrt x) = 0 := by nlinarith
+    rcases mul_eq_zero.mp this with h1 | h1
+    · right; linarith
+    · left; linarith
+  · rintro (rfl | rfl) <;> nlinarith
 
-/-- The number of cells of a CAD of the plane whose stacks have `k₁, k₂, …`
-sections is `∑ (2 kᵢ + 1) = 2 ∑ kᵢ + (number of base cells)`. -/
-theorem cells_sum (ks : List ℕ) :
-    (ks.map fun k => 2 * k + 1).sum = 2 * ks.sum + ks.length := by
-  induction ks with
-  | nil => simp
-  | cons k ks ih => simp [ih]; ring
+/-- `exm-del-parabola`: the root `√x` of `y² - x` is a continuous
+function of `x`, so its graph over `(0, ∞)` is a section
+(`def-section-sector`). -/
+theorem sqrt_branch_continuous : Continuous Real.sqrt := Real.continuous_sqrt
 
-/-- `exr-ch9-odd`: a CAD of the plane has `2m + 1` base cells, an odd
-number, so it has an odd number of cells. -/
-theorem cells_odd (ks : List ℕ) (h : Odd ks.length) :
-    Odd (ks.map fun k => 2 * k + 1).sum := by
-  rw [cells_sum]
-  exact Even.add_odd (even_two_mul _) h
+/-- `exr-ch8-order`: two continuous functions on a connected set that
+never meet keep their order. This is why sections over a connected set
+never cross (`thm-delineable-root-count`). -/
+theorem order_preserved {X : Type*} [TopologicalSpace X] {s : Set X}
+    (hs : IsPreconnected s) {f g : X → ℝ} (hf : ContinuousOn f s)
+    (hg : ContinuousOn g s) (hne : ∀ x ∈ s, f x ≠ g x)
+    {a b : X} (ha : a ∈ s) (hb : b ∈ s) (hab : f a < g a) : f b < g b := by
+  by_contra h
+  have h' : g b ≤ f b := not_lt.mp h
+  have hcont : ContinuousOn (fun x => g x - f x) s := hg.sub hf
+  obtain ⟨c, hc, hc0⟩ :=
+    hs.intermediate_value₂ ha hb (continuousOn_const (c := (0 : ℝ))) hcont
+      (by linarith) (by linarith)
+  exact hne c hc (by linarith)
 
-/-- `exm-circle-line`: stacks with 1, 2, 3, 2, 3, 3, 3, 2, 3, 2, 1
-sections give 3, 5, 7, 5, 7, 7, 7, 5, 7, 5, 3 cells, 61 in all. -/
-example : ([1, 2, 3, 2, 3, 3, 3, 2, 3, 2, 1].map fun k => 2 * k + 1)
-    = [3, 5, 7, 5, 7, 7, 7, 5, 7, 5, 3] ∧
-    ([1, 2, 3, 2, 3, 3, 3, 2, 3, 2, 1].map fun k => 2 * k + 1).sum = 61 := by
-  decide
-
-/-- `exm-cusp-circle`: crossing counts 0, 1, 2, 3, 4, 2, 4, 3, 2 give
-51 cells. -/
-example : ([0, 1, 2, 3, 4, 2, 4, 3, 2].map fun k => 2 * k + 1).sum = 51 := by
-  decide
+/-- `thm-del-simple-root`, existence part: if `F (a, ·)` changes sign
+across `[r - ε, r + ε]` and `F` is jointly continuous, then for every
+`b` near `a` the function `F (b, ·)` has a root in `(r - ε, r + ε)`.
+This is the intermediate value argument of the chapter's proof. -/
+theorem root_persists {X : Type*} [TopologicalSpace X] {F : X × ℝ → ℝ}
+    (hF : Continuous F) {a : X} {r ε : ℝ} (hε : 0 < ε)
+    (hneg : F (a, r - ε) < 0) (hpos : 0 < F (a, r + ε)) :
+    ∀ᶠ b in 𝓝 a, ∃ y ∈ Ioo (r - ε) (r + ε), F (b, y) = 0 := by
+  have h1 : ∀ᶠ b in 𝓝 a, F (b, r - ε) < 0 :=
+    ((hF.comp (continuous_id.prodMk continuous_const)).tendsto a).eventually
+      (gt_mem_nhds hneg)
+  have h2 : ∀ᶠ b in 𝓝 a, 0 < F (b, r + ε) :=
+    ((hF.comp (continuous_id.prodMk continuous_const)).tendsto a).eventually
+      (lt_mem_nhds hpos)
+  filter_upwards [h1, h2] with b hb1 hb2
+  have hle : r - ε ≤ r + ε := by linarith
+  have hc : ContinuousOn (fun y => F (b, y)) (Icc (r - ε) (r + ε)) :=
+    (hF.comp (continuous_const.prodMk continuous_id)).continuousOn
+  obtain ⟨y, hy, hy0⟩ := intermediate_value_Ioo hle hc ⟨hb1, hb2⟩
+  exact ⟨y, hy, hy0⟩
 
 end RealAlgebraBook.Ch09

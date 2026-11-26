@@ -24,18 +24,19 @@ book:
     - part: "Elimination"
       chapters:
         - chapters/05-resultants.qmd
-        - chapters/06-subresultants.qmd
-        - chapters/07-projection.qmd
+        - chapters/06-algebraic-arithmetic.qmd
+        - chapters/07-subresultants.qmd
+        - chapters/08-projection.qmd
     - part: "Cylindrical algebraic decomposition"
       chapters:
-        - chapters/08-delineability.qmd
-        - chapters/09-cad-plane.qmd
-        - chapters/10-cad-n.qmd
-        - chapters/11-quantifier-elimination.qmd
+        - chapters/09-delineability.qmd
+        - chapters/10-cad-plane.qmd
+        - chapters/11-cad-n.qmd
+        - chapters/12-quantifier-elimination.qmd
     - part: "Branch cuts and simplification"
       chapters:
-        - chapters/12-branch-cuts.qmd
-        - chapters/13-identities.qmd
+        - chapters/13-branch-cuts.qmd
+        - chapters/14-identities.qmd
     - references.qmd
   appendices:
     - chapters/a-determinants.qmd
@@ -49,14 +50,15 @@ bibliography:
   - bib/03-counting-real-roots.bib
   - bib/04-real-algebraic-numbers.bib
   - bib/05-resultants.bib
-  - bib/06-subresultants.bib
-  - bib/07-projection.bib
-  - bib/08-delineability.bib
-  - bib/09-cad-plane.bib
-  - bib/10-cad-n.bib
-  - bib/11-quantifier-elimination.bib
-  - bib/12-branch-cuts.bib
-  - bib/13-identities.bib
+  - bib/06-algebraic-arithmetic.bib
+  - bib/07-subresultants.bib
+  - bib/08-projection.bib
+  - bib/09-delineability.bib
+  - bib/10-cad-plane.bib
+  - bib/11-cad-n.bib
+  - bib/12-quantifier-elimination.bib
+  - bib/13-branch-cuts.bib
+  - bib/14-identities.bib
   - bib/a-determinants.bib
   - bib/b-exact-and-approximate.bib
 

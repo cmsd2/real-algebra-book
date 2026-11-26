@@ -31,7 +31,7 @@ import matplotlib.pyplot as plt
 from checks import check, close, maxima, sym_equal
 from checks.ch05 import CH5_CODE, res
 from checks.show import maxima_show, maxima_show_after
-from checks.ch08 import distinct_complex_count, distinct_real_roots, gcd_degree, psc
+from checks.ch09 import distinct_complex_count, distinct_real_roots, gcd_degree, psc
 
 x, y = sp.symbols("x y")
 ```
@@ -90,15 +90,15 @@ $0$, and the degree drops from $2$ to $1$.
 
 ```{python}
 #| include: false
-ch8_a = sp.symbols("a", positive=True)
-sym_equal((-1 + sp.sqrt(1 + 4 * ch8_a)) / (2 * ch8_a), 2 / (1 + sp.sqrt(1 + 4 * ch8_a)), "rationalised root")
-check(sp.limit(2 / (1 + sp.sqrt(1 + 4 * ch8_a)), ch8_a, 0) == 1, "first root tends to 1")
-check(sp.limit((-1 - sp.sqrt(1 + 4 * ch8_a)) / (2 * ch8_a), ch8_a, 0) == -sp.oo, "second root tends to -oo")
-for ch8_av, ch8_r1, ch8_r2 in ((0.1, 0.9161, -10.916), (0.01, 0.9902, -100.990), (0.001, 0.9990, -1000.999)):
-    ch8_rts = sorted(complex(r).real for r in sp.Poly(sp.Float(ch8_av, 30) * y**2 + y - 1, y).nroots(n=30))
-    check(abs(ch8_rts[1] - ch8_r1) < 5e-5, f"first root at a = {ch8_av}")
-    check(abs(ch8_rts[0] - ch8_r2) < 5e-4, f"second root at a = {ch8_av}")
-    check(ch8_rts[0] < -1 / ch8_av, f"second root below -1/a at a = {ch8_av}")
+ch9_a = sp.symbols("a", positive=True)
+sym_equal((-1 + sp.sqrt(1 + 4 * ch9_a)) / (2 * ch9_a), 2 / (1 + sp.sqrt(1 + 4 * ch9_a)), "rationalised root")
+check(sp.limit(2 / (1 + sp.sqrt(1 + 4 * ch9_a)), ch9_a, 0) == 1, "first root tends to 1")
+check(sp.limit((-1 - sp.sqrt(1 + 4 * ch9_a)) / (2 * ch9_a), ch9_a, 0) == -sp.oo, "second root tends to -oo")
+for ch9_av, ch9_r1, ch9_r2 in ((0.1, 0.9161, -10.916), (0.01, 0.9902, -100.990), (0.001, 0.9990, -1000.999)):
+    ch9_rts = sorted(complex(r).real for r in sp.Poly(sp.Float(ch9_av, 30) * y**2 + y - 1, y).nroots(n=30))
+    check(abs(ch9_rts[1] - ch9_r1) < 5e-5, f"first root at a = {ch9_av}")
+    check(abs(ch9_rts[0] - ch9_r2) < 5e-4, f"second root at a = {ch9_av}")
+    check(ch9_rts[0] < -1 / ch9_av, f"second root below -1/a at a = {ch9_av}")
 check(sp.solve(y - 1, y) == [1], "above x = 0 the root is 1")
 ```
 
@@ -338,13 +338,13 @@ and the single sector $(1, \infty) \times \mathbb{R}$, where $f > 0$.
 ```{python}
 #| label: fig-del-circle-stack
 #| fig-cap: "The stack of the circle over $C = (-1, 1)$: two sections (the semicircles, solid) and three sectors (the open disc, shaded, and the regions above and below); the thick segment marks $C$. Over $x = 1$ the two roots meet."
-ch8_xs = np.linspace(-1, 1, 400)
+ch9_xs = np.linspace(-1, 1, 400)
 fig, ax = plt.subplots(figsize=(4.2, 3.2))
-ax.fill_between(ch8_xs, -np.sqrt(1 - ch8_xs**2), np.sqrt(1 - ch8_xs**2), color="tab:blue", alpha=0.2, lw=0)
-ax.plot(ch8_xs, np.sqrt(1 - ch8_xs**2), color="black", lw=1.5)
-ax.plot(ch8_xs, -np.sqrt(1 - ch8_xs**2), color="black", lw=1.5)
-for ch8_s in (-1, 1):
-    ax.axvline(ch8_s, color="gray", lw=0.6, ls="--")
+ax.fill_between(ch9_xs, -np.sqrt(1 - ch9_xs**2), np.sqrt(1 - ch9_xs**2), color="tab:blue", alpha=0.2, lw=0)
+ax.plot(ch9_xs, np.sqrt(1 - ch9_xs**2), color="black", lw=1.5)
+ax.plot(ch9_xs, -np.sqrt(1 - ch9_xs**2), color="black", lw=1.5)
+for ch9_s in (-1, 1):
+    ax.axvline(ch9_s, color="gray", lw=0.6, ls="--")
 ax.plot([-1, 1], [-1.45, -1.45], color="tab:blue", lw=4, solid_capstyle="butt")
 ax.text(0.05, 1.15, r"$\xi_2$", fontsize=10)
 ax.text(0.05, -1.3, r"$\xi_1$", fontsize=10)
@@ -358,14 +358,14 @@ plt.show()
 
 ```{python}
 #| include: false
-ch8_fc = x**2 + y**2 - 1
-check([ch8_fc.subs({x: 0, y: t}) for t in (-2, -1, 0, 1, 2)] == [3, 0, -1, 0, 3], "values of f at the sample points")
-for ch8_c in (sp.Rational(-9, 10), sp.Rational(-1, 3), 0, sp.Rational(1, 2), sp.Rational(9, 10)):
-    check(distinct_real_roots(ch8_fc.subs(x, ch8_c), y) == [-sp.sqrt(1 - ch8_c**2), sp.sqrt(1 - ch8_c**2)],
-          f"circle roots above x = {ch8_c}")
-check(distinct_real_roots(ch8_fc.subs(x, 1), y) == [0], "one root above x = 1")
-for ch8_c in (sp.Rational(3, 2), 2, 5):
-    check(distinct_real_roots(ch8_fc.subs(x, ch8_c), y) == [], f"no real root above x = {ch8_c}")
+ch9_fc = x**2 + y**2 - 1
+check([ch9_fc.subs({x: 0, y: t}) for t in (-2, -1, 0, 1, 2)] == [3, 0, -1, 0, 3], "values of f at the sample points")
+for ch9_c in (sp.Rational(-9, 10), sp.Rational(-1, 3), 0, sp.Rational(1, 2), sp.Rational(9, 10)):
+    check(distinct_real_roots(ch9_fc.subs(x, ch9_c), y) == [-sp.sqrt(1 - ch9_c**2), sp.sqrt(1 - ch9_c**2)],
+          f"circle roots above x = {ch9_c}")
+check(distinct_real_roots(ch9_fc.subs(x, 1), y) == [0], "one root above x = 1")
+for ch9_c in (sp.Rational(3, 2), 2, 5):
+    check(distinct_real_roots(ch9_fc.subs(x, ch9_c), y) == [], f"no real root above x = {ch9_c}")
 ```
 
 ## Delineability {#sec-del-delineable}
@@ -402,11 +402,11 @@ together without its conjugate being equally close.
 #| include: false
 check(maxima("makelist([c, solve(subst(x = c, f), y)], c, [-1, 0, 1])", setup="f : y^2 - x$")
       == "[[-1,[y = -%i,y = %i]],[0,[y = 0]],[1,[y = -1,y = 1]]]", "parabola roots above -1, 0, 1")
-ch8_f = y**2 - x
-for ch8_c, ch8_nreal, ch8_ndist in ((-2, 0, 2), (-1, 0, 2), (0, 1, 1), (1, 2, 2), (4, 2, 2)):
-    check(len(distinct_real_roots(ch8_f.subs(x, ch8_c), y)) == ch8_nreal, f"real roots above {ch8_c}")
-    check(distinct_complex_count(ch8_f.subs(x, ch8_c), y) == ch8_ndist, f"distinct roots above {ch8_c}")
-check(distinct_real_roots(ch8_f.subs(x, 4), y) == [-2, 2], "roots -2, 2 above x = 4")
+ch9_f = y**2 - x
+for ch9_c, ch9_nreal, ch9_ndist in ((-2, 0, 2), (-1, 0, 2), (0, 1, 1), (1, 2, 2), (4, 2, 2)):
+    check(len(distinct_real_roots(ch9_f.subs(x, ch9_c), y)) == ch9_nreal, f"real roots above {ch9_c}")
+    check(distinct_complex_count(ch9_f.subs(x, ch9_c), y) == ch9_ndist, f"distinct roots above {ch9_c}")
+check(distinct_real_roots(ch9_f.subs(x, 4), y) == [-2, 2], "roots -2, 2 above x = 4")
 ```
 
 ::: {#exm-del-crossing}
@@ -427,13 +427,13 @@ $-\sqrt x < 1 < \sqrt x$ over $(1, \infty)$.
 ```{python}
 #| label: fig-del-crossing
 #| fig-cap: "The parabola $y^2 = x$ (solid) and the line $y = 1$ (dash-dot) cross above $x = 1$, where $\\sqrt x$ and $1$ change order. The dashed lines mark $x = 0$ and $x = 1$."
-ch8_px = np.linspace(0, 2.5, 300)
+ch9_px = np.linspace(0, 2.5, 300)
 fig, ax = plt.subplots(figsize=(4.2, 3.0))
-ax.plot(ch8_px, np.sqrt(ch8_px), color="black", lw=1.5)
-ax.plot(ch8_px, -np.sqrt(ch8_px), color="black", lw=1.5)
+ax.plot(ch9_px, np.sqrt(ch9_px), color="black", lw=1.5)
+ax.plot(ch9_px, -np.sqrt(ch9_px), color="black", lw=1.5)
 ax.plot([-0.5, 2.5], [1, 1], color="black", lw=1.2, ls="-.")
-for ch8_s in (0, 1):
-    ax.axvline(ch8_s, color="gray", lw=0.6, ls="--")
+for ch9_s in (0, 1):
+    ax.axvline(ch9_s, color="gray", lw=0.6, ls="--")
 ax.set_xlim(-0.5, 2.5)
 ax.set_ylim(-1.8, 1.8)
 ax.set_xlabel("$x$")
@@ -443,14 +443,14 @@ plt.show()
 
 ```{python}
 #| include: false
-ch8_g = y - 1
-ch8_prod = sp.expand(ch8_f * ch8_g)
-for ch8_c, ch8_n in ((sp.Rational(1, 4), 3), (sp.Rational(1, 2), 3), (1, 2), (2, 3), (4, 3)):
-    check(len(distinct_real_roots(ch8_prod.subs(x, ch8_c), y)) == ch8_n, f"real roots of the product above {ch8_c}")
-check(distinct_real_roots(ch8_prod.subs(x, sp.Rational(1, 4)), y) == [-sp.Rational(1, 2), sp.Rational(1, 2), 1],
+ch9_g = y - 1
+ch9_prod = sp.expand(ch9_f * ch9_g)
+for ch9_c, ch9_n in ((sp.Rational(1, 4), 3), (sp.Rational(1, 2), 3), (1, 2), (2, 3), (4, 3)):
+    check(len(distinct_real_roots(ch9_prod.subs(x, ch9_c), y)) == ch9_n, f"real roots of the product above {ch9_c}")
+check(distinct_real_roots(ch9_prod.subs(x, sp.Rational(1, 4)), y) == [-sp.Rational(1, 2), sp.Rational(1, 2), 1],
       "order -sqrt x < sqrt x < 1 at x = 1/4")
-check(distinct_real_roots(ch8_prod.subs(x, 1), y) == [-1, 1], "roots -1, 1 above x = 1")
-check(distinct_real_roots(ch8_prod.subs(x, 4), y) == [-2, 1, 2], "order -sqrt x < 1 < sqrt x at x = 4")
+check(distinct_real_roots(ch9_prod.subs(x, 1), y) == [-1, 1], "roots -1, 1 above x = 1")
+check(distinct_real_roots(ch9_prod.subs(x, 4), y) == [-2, 1, 2], "order -sqrt x < 1 < sqrt x at x = 4")
 ```
 
 Both failures change a count: the number of distinct complex roots of
@@ -717,10 +717,10 @@ check(sp.Matrix([[1, 0, -x], [2, 0, 0], [0, 2, 0]]).det() == -4 * x, "Sylvester 
 check(psc(y**2 - x, 2 * y, y, 0) == -4 * x, "psc_0(y^2 - x, 2y) = -4x")
 check(gcd_degree(y**2 - 1, 2 * y, y) == 0 and gcd_degree(y**2, 2 * y, y) == 1, "gcd degrees at x = 1 and x = 0")
 check(sp.gcd(y**2, 2 * y) == y, "gcd(y^2, 2y) = y")
-for ch8_pp, ch8_qq in ((y**3 - 3 * y + x, 3 * y**2 - 3), (y**2 - x, y - 1), (x * y**3 + y - 2, y**2 + x * y + 1)):
-    for ch8_j in range(min(sp.degree(ch8_pp, y), sp.degree(ch8_qq, y))):
-        ch8_pq, ch8_qp = psc(ch8_pp, ch8_qq, y, ch8_j), psc(ch8_qq, ch8_pp, y, ch8_j)
-        check(sp.expand(ch8_pq - ch8_qp) == 0 or sp.expand(ch8_pq + ch8_qp) == 0, "swapping f and g changes psc_j by a sign")
+for ch9_pp, ch9_qq in ((y**3 - 3 * y + x, 3 * y**2 - 3), (y**2 - x, y - 1), (x * y**3 + y - 2, y**2 + x * y + 1)):
+    for ch9_j in range(min(sp.degree(ch9_pp, y), sp.degree(ch9_qq, y))):
+        ch9_pq, ch9_qp = psc(ch9_pp, ch9_qq, y, ch9_j), psc(ch9_qq, ch9_pp, y, ch9_j)
+        check(sp.expand(ch9_pq - ch9_qp) == 0 or sp.expand(ch9_pq + ch9_qp) == 0, "swapping f and g changes psc_j by a sign")
 ```
 
 Substitution and $\operatorname{psc}_j$ fail to commute where a leading
@@ -839,18 +839,18 @@ $(1, \infty)$ the functions $-\sqrt x < 1 < \sqrt x$.
 #| include: false
 check(maxima("[res(f, diff(f, y), y), res(f, g, y)]", setup=CH5_CODE + "\nf : y^2 - x$ g : y - 1$")
       == "[-(4*x),1-x]", "Maxima: the two resultants")
-check(psc(ch8_f, sp.diff(ch8_f, y), y, 0) == -4 * x, "psc_0(f, f') = -4x from the determinant")
-check(psc(ch8_f, ch8_g, y, 0) == 1 - x, "psc_0(f, g) = 1 - x from the determinant")
-check(res(ch8_f, sp.diff(ch8_f, y), y) == -4 * x and res(ch8_f, ch8_g, y) == 1 - x,
+check(psc(ch9_f, sp.diff(ch9_f, y), y, 0) == -4 * x, "psc_0(f, f') = -4x from the determinant")
+check(psc(ch9_f, ch9_g, y, 0) == 1 - x, "psc_0(f, g) = 1 - x from the determinant")
+check(res(ch9_f, sp.diff(ch9_f, y), y) == -4 * x and res(ch9_f, ch9_g, y) == 1 - x,
       "Python Sylvester determinants agree")
-ch8_cells = [(-1, 1), (0, 2), (sp.Rational(1, 4), 3), (1, 2), (4, 3)]
-for ch8_c, ch8_k in ch8_cells:
-    check(len(distinct_real_roots(ch8_prod.subs(x, ch8_c), y)) == ch8_k, f"{ch8_k} sections above {ch8_c}")
-check(distinct_real_roots(ch8_prod.subs(x, 0), y) == [0, 1], "roots 0 and 1 above x = 0")
-check(sp.roots(ch8_f.subs(x, 0), y) == {0: 2}, "0 is a double root above x = 0")
-check(gcd_degree(ch8_f.subs(x, 1), ch8_g, y) == 1, "common root above x = 1")
-for ch8_c in (-1, 0, sp.Rational(1, 4), 4):
-    check(gcd_degree(ch8_f.subs(x, ch8_c), ch8_g, y) == 0, f"no common root above {ch8_c}")
+ch9_cells = [(-1, 1), (0, 2), (sp.Rational(1, 4), 3), (1, 2), (4, 3)]
+for ch9_c, ch9_k in ch9_cells:
+    check(len(distinct_real_roots(ch9_prod.subs(x, ch9_c), y)) == ch9_k, f"{ch9_k} sections above {ch9_c}")
+check(distinct_real_roots(ch9_prod.subs(x, 0), y) == [0, 1], "roots 0 and 1 above x = 0")
+check(sp.roots(ch9_f.subs(x, 0), y) == {0: 2}, "0 is a double root above x = 0")
+check(gcd_degree(ch9_f.subs(x, 1), ch9_g, y) == 1, "common root above x = 1")
+for ch9_c in (-1, 0, sp.Rational(1, 4), 4):
+    check(gcd_degree(ch9_f.subs(x, ch9_c), ch9_g, y) == 0, f"no common root above {ch9_c}")
 ```
 
 ## Notes and further reading {#sec-del-notes}
@@ -875,7 +875,7 @@ The parabola's root $\sqrt x$ and its continuity (@exm-del-parabola),
 the existence part of @thm-del-simple-root, and the fact that two
 continuous functions on a connected set that never meet keep their
 order (@exr-ch8-order) are also proved in Lean against Mathlib, in the file
-`lean/RealAlgebraBook/Ch08.lean`.
+`lean/RealAlgebraBook/Ch09.lean`.
 
 ## Exercises {#sec-del-exercises}
 

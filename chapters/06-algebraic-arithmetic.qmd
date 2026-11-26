@@ -1,0 +1,720 @@
+# Arithmetic with real algebraic numbers {#sec-res-algebraic}
+
+An isolating interval representation (@def-isolating-interval) stores
+a real algebraic number $\alpha$ as a squarefree polynomial
+$f \in \mathbb{Q}[x]$ together with an interval with rational ends that
+contains $\alpha$ and no other root of $f$. With such representations,
+the methods of @sec-algebraic-numbers decide whether two numbers are
+equal, put them in order, and find the sign of a rational polynomial at
+$\alpha$ by @cor-alg-sign. They never add or multiply them. A condition such as
+$x > 1 + \sqrt3/2$ needs a representation of $1 + \sqrt3/2$, and the
+decomposition of the plane in @sec-cad-plane substitutes an algebraic
+number $\alpha$ for $x$ in a polynomial $f(x, y)$, which leaves a
+polynomial in $y$ whose coefficients involve $\alpha$. Resultants
+supply the missing polynomials.
+
+```{python}
+#| include: false
+import random
+
+import sympy as sp
+from checks import check, maxima, sym_equal
+from checks.ch05 import ALG_CODE, CH5_CODE, degree_in, disc, maxima_show_with, res
+
+x, y = sp.symbols("x y")
+```
+
+## Polynomials for sums and products {#sec-arith-composed}
+
+The idea is that of @sec-res-question. A number $x$ is a sum
+$\alpha + \beta$ of a root $\alpha$ of $f$ and a root $\beta$ of $g$
+exactly when the two polynomials $f(y)$ and $g(x - y)$ in $y$ have a
+common root, namely $y = \alpha$. A common root makes the resultant in $y$
+vanish (@cor-res-common-root), so the resultant, a polynomial in $x$,
+has every such sum among its roots.
+
+::: {#exm-res-algebraic-sum}
+## A polynomial with root $\sqrt 2 + \sqrt 3$
+
+Let $f = y^2 - 2$, with roots $\pm\sqrt 2$, and $g = y^2 - 3$, with
+roots $\pm\sqrt 3$. As a polynomial in $y$,
+$g(x - y) = y^2 - 2xy + x^2 - 3$ has leading coefficient $1$, so we may
+fix the number $x$ before taking the resultant (part 1
+of @thm-resultant-specialisation). The middle form of @eq-res-roots
+then evaluates $g(x - y)$ at the roots of $f$:
+$$
+\operatorname{Res}_y\big(f(y), g(x - y)\big)
+= \big((x - \sqrt 2)^2 - 3\big)\big((x + \sqrt 2)^2 - 3\big)
+= (x^2 - 1)^2 - 8x^2 = x^4 - 10x^2 + 1 .
+$$
+The product vanishes exactly when $x - \sqrt 2$ or $x + \sqrt 2$ is a
+root of $g$, so the roots of $x^4 - 10x^2 + 1$ are the four numbers
+$\pm\sqrt2 \pm \sqrt3$. This is the polynomial that @sec-alg-minimal
+found for $\sqrt 2 + \sqrt 3$ by squaring twice. Squaring removes square
+roots only, while the resultant uses nothing but the coefficients of
+$f$ and $g$. The coefficients of $x^4 - 10x^2 + 1$ are rational
+although the roots of $f$ and $g$ are not.
+:::
+
+```{python}
+#| include: false
+ar_S23 = res(y**2 - 2, sp.expand((x - y)**2 - 3), y)
+check(ar_S23 == x**4 - 10 * x**2 + 1, "Res_y(y^2 - 2, (x - y)^2 - 3) = x^4 - 10x^2 + 1")
+check(sp.expand((x - y)**2 - 3) == y**2 - 2 * x * y + x**2 - 3, "g(x - y) as a polynomial in y")
+sym_equal(((x - sp.sqrt(2))**2 - 3) * ((x + sp.sqrt(2))**2 - 3), x**4 - 10 * x**2 + 1, "the product of the two values")
+sym_equal((x**2 - 1)**2 - 8 * x**2, x**4 - 10 * x**2 + 1, "(x^2 - 1)^2 - 8x^2")
+check(all(sp.simplify(ar_S23.subs(x, e1 * sp.sqrt(2) + e2 * sp.sqrt(3))) == 0 for e1 in (1, -1) for e2 in (1, -1)),
+      "the roots are +-sqrt2 +-sqrt3")
+```
+
+Products need a second polynomial. For $\alpha \ne 0$, the number $x$
+equals $\alpha\beta$ exactly when $\beta = x/\alpha$, that is, when
+$y = \alpha$ is a root of $g(x/y)$. Multiplying by $y^n$, where
+$n = \deg g$, clears the denominators: if
+$g = b_n y^n + \dots + b_1 y + b_0$, the term $b_k y^k$ becomes
+$b_k x^k y^{n-k}$, and
+$$
+y^n g(x/y) = b_0 y^n + b_1 x y^{n-1} + \dots + b_n x^n
+$$
+is a polynomial in $x$ and $y$. As a polynomial in $y$ its coefficients
+are those of $g$ in reverse order, each multiplied by a power of $x$.
+For $g = y^2 - 3$ it is $x^2 - 3y^2$.
+
+```{python}
+#| include: false
+check(sp.expand(y**2 * ((x / y)**2 - 3)) == x**2 - 3 * y**2, "y^2 g(x/y) = x^2 - 3y^2")
+```
+
+::: {#thm-res-composed}
+## Polynomials for sums and products
+
+Let $f, g \in \mathbb{Q}[y]$ have degrees $m, n \ge 1$, leading
+coefficients $a$ and $b$, and complex roots $\alpha_1, \dots, \alpha_m$
+and $\beta_1, \dots, \beta_n$, listed with multiplicity.
+
+1. The polynomial $S(x) = \operatorname{Res}_y\big(f(y), g(x - y)\big)$
+   has rational coefficients, and
+   $S = a^n b^m \prod_{i,j} \big(x - (\alpha_i + \beta_j)\big)$.
+2. If $g(0) \ne 0$, the polynomial
+   $P(x) = \operatorname{Res}_y\big(f(y), y^n g(x/y)\big)$ has rational
+   coefficients, and
+   $P = a^n b^m \prod_{i,j} (x - \alpha_i \beta_j)$.
+
+In particular $S(\alpha_i + \beta_j) = 0$ and $P(\alpha_i\beta_j) = 0$
+for all $i, j$, and $S$ and $P$ are nonzero of degree $mn$.
+:::
+
+::: {.proof}
+(1) As a polynomial in $y$ with coefficients in $\mathbb{Q}[x]$,
+$G = g(x - y)$ has degree $n$ and leading coefficient $(-1)^n b$, a
+nonzero constant. The Sylvester matrix of $f$ and $G$ has entries in
+$\mathbb{Q}[x]$, so $S \in \mathbb{Q}[x]$. Fix $x_0 \in \mathbb{C}$.
+Since neither leading coefficient depends on $x$, part 1
+of @thm-resultant-specialisation, with $K = \mathbb{C}$, gives
+$S(x_0) = \operatorname{Res}\big(f, g(x_0 - y)\big)$, and the middle form
+of @eq-res-roots gives
+$$
+S(x_0) = a^n \prod_i g(x_0 - \alpha_i) = a^n \prod_i b \prod_j (x_0 - \alpha_i - \beta_j),
+$$
+because $g = b\prod_j (y - \beta_j)$ by @cor-fta-linear. The two sides
+of the claimed identity are polynomials in $x$ that agree at every
+complex number, so their difference has infinitely many roots and is
+zero (@cor-poly-factor).
+
+(2) Write $g = \sum_k b_k y^k$, so $H = y^n g(x/y) = \sum_k b_k x^k y^{n-k}$.
+As a polynomial in $y$, $H$ has degree $n$ and leading coefficient
+$b_0 = g(0) \ne 0$, again independent of $x$. We claim that
+$H(x_0, \alpha) = b \prod_j (x_0 - \alpha\beta_j)$ for every complex
+number $\alpha$. For $\alpha \ne 0$,
+$H(x_0, \alpha) = \alpha^n g(x_0/\alpha) = \alpha^n b \prod_j (x_0/\alpha - \beta_j) = b\prod_j (x_0 - \alpha\beta_j)$,
+and for $\alpha = 0$ both sides equal $b_n x_0^n = b x_0^n$. The
+argument of part 1, with $H$ in place of $G$, then gives
+$P(x_0) = a^n \prod_i b \prod_j (x_0 - \alpha_i\beta_j)$.
+
+The degrees follow from the product formulas.
+:::
+
+Negatives and reciprocals need no resultant. If $f(\alpha) = 0$ then
+$-\alpha$ is a root of $f(-y)$, and if also $\alpha \ne 0$ then
+$1/\alpha$ is a root of the *reversed polynomial* $y^m f(1/y)$, whose
+coefficients are those of $f$ in the opposite order. With them, the
+polynomials of @thm-res-composed also serve for differences and
+quotients.
+The hypothesis $g(0) \ne 0$ of part 2 costs nothing. If $g(0) = 0$,
+write $g = y^k g_1$ with $g_1(0) \ne 0$. A product with the root
+$\beta = 0$ is $0$. A nonzero root $\beta$ of $g$ is a root of $g_1$,
+and if $\big(g, (u', v')\big)$ represents $\beta$, so does
+$\big(g_1, (u', v')\big)$.
+
+The Maxima functions below compute $S$ and $P$ with the function `res`
+of @sec-res-sylvester, so the results are exact Sylvester determinants.
+`sum_poly` substitutes $x - y$ for $y$ in $g$ with `subst(x - y, y, g)`.
+`prod_poly` builds $y^n g(x/y)$: `hipow` gives the degree $n$ of $g$,
+and `expand` multiplies out, so that the powers of $y$ cancel against
+the denominators. Both functions return a polynomial in the variable
+$x$, which the code of @sec-counting-roots expects. Applied to
+$y^2 - 2$ and $y^2 - 3$, they return the polynomial $S$
+of @exm-res-algebraic-sum and $P = x^4 - 12x^2 + 36$.
+
+```{python}
+#| echo: false
+maxima_show_with(CH5_CODE, ALG_CODE,
+                 "[sum_poly(y^2 - 2, y^2 - 3, y),\n prod_poly(y^2 - 2, y^2 - 3, y)]")
+```
+
+```{python}
+#| include: false
+ar_P23 = res(y**2 - 2, sp.expand(y**2 * ((x / y)**2 - 3)), y)
+check(ar_P23 == x**4 - 12 * x**2 + 36 and sp.factor(ar_P23) == (x**2 - 6)**2, "P = x^4 - 12x^2 + 36 = (x^2 - 6)^2")
+check(maxima("[sum_poly(y^2 - 2, y^2 - 3, y), prod_poly(y^2 - 2, y^2 - 3, y)]", setup=CH5_CODE + "\n" + ALG_CODE)
+      == "[x^4-10*x^2+1,x^4-12*x^2+36]", "Maxima's sum_poly and prod_poly")
+# thm-res-composed on random integer polynomials: the product formulas, via numerical roots
+ar_ra = random.Random(23)
+for _ in range(12):
+    ar_mf, ar_ng = ar_ra.randint(1, 3), ar_ra.randint(1, 3)
+    ar_fa = sp.expand(ar_ra.choice([1, 2, -1]) * y**ar_mf + sum(ar_ra.randint(-3, 3) * y**i for i in range(ar_mf)))
+    ar_ga = sp.expand(ar_ra.choice([1, -2, 3]) * y**ar_ng + sum(ar_ra.randint(-3, 3) * y**i for i in range(1, ar_ng))
+                       + ar_ra.choice([1, -1, 2]))
+    ar_Sa = res(ar_fa, sp.expand(ar_ga.subs(y, x - y)), y)
+    ar_Pa = res(ar_fa, sp.expand(y**ar_ng * ar_ga.subs(y, x / y)), y)
+    ar_al = sp.Poly(ar_fa, y).nroots(n=30)
+    ar_be = sp.Poly(ar_ga, y).nroots(n=30)
+    ar_ab = sp.Poly(ar_fa, y).LC() ** ar_ng * sp.Poly(ar_ga, y).LC() ** ar_mf
+    for ar_x0 in (sp.Rational(1, 3), sp.Integer(-2), sp.Rational(5, 2)):
+        ar_vS = ar_Sa.subs(x, ar_x0)
+        ar_vP = ar_Pa.subs(x, ar_x0)
+        check(abs(sp.N(ar_vS - ar_ab * sp.prod([ar_x0 - a_ - b_ for a_ in ar_al for b_ in ar_be]), 25))
+              < 1e-15 * (1 + abs(ar_vS)), "the product formula for S")
+        check(abs(sp.N(ar_vP - ar_ab * sp.prod([ar_x0 - a_ * b_ for a_ in ar_al for b_ in ar_be]), 25))
+              < 1e-15 * (1 + abs(ar_vP)), "the product formula for P")
+    check(degree_in(ar_Sa, x) == ar_mf * ar_ng and degree_in(ar_Pa, x) == ar_mf * ar_ng, "degree mn")
+# negatives, reciprocals and the reduction g = y^k g1
+check(sp.expand((y**3 - 2 * y + 5).subs(y, -y)) == -y**3 + 2 * y + 5, "f(-y) for a sample f")
+check(sp.expand(y**3 * (y**3 - 2 * y + 5).subs(y, 1 / y)) == 5 * y**3 - 2 * y**2 + 1,
+      "the reversed polynomial has the coefficients in the opposite order")
+```
+
+## Locating sums and products {#sec-arith-locate}
+
+The polynomial $S$ has $\alpha + \beta$ among its roots, but it does
+not say which of its roots is $\alpha + \beta$, and it can have
+repeated roots: $P = x^4 - 12x^2 + 36 = (x^2 - 6)^2$, because
+$\sqrt2\sqrt3$ and $(-\sqrt2)(-\sqrt3)$ are both $\sqrt 6$. An isolating
+interval representation needs a squarefree polynomial, and the
+squarefree part $S / \gcd(S, S')$ of @thm-squarefree-part has the same
+roots as $S$, each of them simple. For the interval, if $u < \alpha < v$
+and $u' < \beta < v'$, then $u + u' < \alpha + \beta < v + v'$. This
+interval need not isolate $\alpha + \beta$. For $\sqrt 3 \in (1, 2)$ and
+$-\sqrt 2 \in (-2, -1)$ it is $(-1, 1)$, which contains both
+$\sqrt 3 - \sqrt 2$ and $\sqrt 2 - \sqrt 3$, two roots of the same
+polynomial $x^4 - 10x^2 + 1$. Shrinking the isolating intervals of
+$\alpha$ and $\beta$ shrinks the interval around $\alpha + \beta$ until
+it contains no other root.
+
+The shrinking uses *bisection steps*, as in @sec-alg-isolating. Let
+$(u, v)$ be an isolating interval for a root $\alpha$ of a squarefree
+polynomial $f$, and let $c = (u + v)/2$. If $f(c) = 0$, then
+$\alpha = c$, because $\alpha$ is the only root of $f$ in $(u, v)$, and
+the new interval is $\big(c - (v - u)/4,\ c + (v - u)/4\big)$. Its ends
+lie in $(u, v)$ and differ from $c$, so they are not roots of $f$.
+Otherwise $c$ is not a root, and the Sturm count of @thm-sturm on
+$(u, c)$ decides which of $(u, c)$ and $(c, v)$ contains $\alpha$, and
+that one is the new interval. Either way the new interval is an
+isolating interval for $\alpha$ inside $(u, v)$, of half the length.
+
+::: {#thm-res-locate}
+## Locating sums and products
+
+Let $\big(f, (u, v)\big)$ and $\big(g, (u', v')\big)$ be isolating
+interval representations of real algebraic numbers $\alpha$ and
+$\beta$, and let $n = \deg g$. In each round, apply one bisection step
+to each of the two intervals, and write $(u, v)$ and $(u', v')$ also
+for the current intervals.
+
+1. Let $h$ be the squarefree part of
+   $S = \operatorname{Res}_y\big(f(y), g(x - y)\big)$. Before each
+   round, test whether $u + u'$ and $v + v'$ are not roots of $h$ and
+   $V(u + u') - V(v + v') = 1$ for $\operatorname{Sturm}(h, h')$, and
+   stop if so. The procedure stops after finitely many rounds, and then
+   $\big(h, (u + u', v + v')\big)$ is an isolating interval
+   representation of $\alpha + \beta$.
+2. Suppose that $g(0) \ne 0$. Let $h$ be the squarefree part of
+   $P = \operatorname{Res}_y\big(f(y), y^n g(x/y)\big)$, and let $w$ and
+   $w'$ be the least and the greatest of the four products $uu'$,
+   $uv'$, $vu'$ and $vv'$. With the same test for $w$ and $w'$ in place
+   of $u + u'$ and $v + v'$, the procedure stops after finitely many
+   rounds, and then $\big(h, (w, w')\big)$ is an isolating interval
+   representation of $\alpha\beta$.
+:::
+
+::: {.proof}
+(1) By @thm-res-composed and @thm-squarefree-part, $h$ is a nonzero
+squarefree polynomial with rational coefficients, and
+$\gamma = \alpha + \beta$ is one of its real roots. Bisection steps keep
+$(u, v)$ and $(u', v')$ isolating intervals for $\alpha$ and $\beta$,
+so $u + u' < \gamma < v + v'$ in every round.
+
+Suppose first that the procedure stops. The ends $u + u'$ and $v + v'$
+are rational and not roots of $h$, and by @thm-sturm the interval
+between them contains exactly one root of $h$. That root is $\gamma$,
+because $\gamma$ lies in the interval. So
+$\big(h, (u + u', v + v')\big)$ satisfies @def-isolating-interval.
+
+It remains to show that the procedure stops. The real roots of $h$ are
+finitely many (@cor-poly-factor), so there is a number $\delta > 0$
+such that every real root of $h$ other than $\gamma$ is at distance at
+least $\delta$ from $\gamma$: take $\delta = 1$ if $\gamma$ is the only
+real root, and otherwise the least such distance. Let $L$ be the sum of
+the lengths of the two starting intervals. After $k$ rounds each
+interval has $2^{-k}$ times its starting length, so the interval
+$(u + u', v + v')$ has length $(v - u) + (v' - u') = L/2^k$. Once this
+is less than $\delta$, every point of the closed interval
+$[u + u', v + v']$ lies at distance less than $\delta$ from $\gamma$, so
+the only root of $h$ in it is $\gamma$. The ends differ from $\gamma$,
+so they are not roots, and by @thm-sturm the Sturm count is $1$. So the
+procedure stops after at most $k$ rounds, for the least $k$ with
+$L/2^k < \delta$.
+
+(2) Now $\gamma = \alpha\beta$, and by @thm-res-composed, which needs
+$g(0) \ne 0$, and @thm-squarefree-part, $h$ is again a nonzero
+squarefree rational polynomial with the real root $\gamma$. Since
+$g(0) \ne 0$, $\beta \ne 0$, so the map $s \mapsto s\beta$ is strictly
+increasing or strictly decreasing, and $\gamma = \alpha\beta$ lies
+strictly between $u\beta$ and $v\beta$. For fixed $s$ the map
+$t \mapsto st$ is monotonic (constant if $s = 0$), so $u\beta$ lies
+between $uu'$ and $uv'$, and $v\beta$ between $vu'$ and $vv'$. Hence
+$w < \gamma < w'$ in every round, and the argument of part 1 shows that
+when the procedure stops, $\big(h, (w, w')\big)$ is an isolating
+interval representation of $\gamma$.
+
+For termination, let $M$ be the largest absolute value of an end of the
+two starting intervals. Every later interval lies inside the starting
+one, so for $s, s'$ in $[u, v]$ and $t, t'$ in $[u', v']$,
+$$
+|st - s't'| = |s(t - t') + t'(s - s')| \le |s|\,|t - t'| + |t'|\,|s - s'| \le M\big((v' - u') + (v - u)\big).
+$$
+The numbers $w$ and $w'$ are two of the four products, so
+$w' - w \le ML/2^k$ after $k$ rounds, and the argument of part 1, with
+$ML$ in place of $L$, shows that the procedure stops.
+:::
+
+The proof does not say how small $\delta$ is, and the procedure never
+needs it, since it tests the Sturm count in each round. The root
+separation bound of @thm-root-separation estimates $\delta$ in advance.
+Multiplying $h$ by a common denominator of its coefficients changes
+neither its roots nor its degree $\ell$, and gives it integer
+coefficients. If $\ell \ge 2$, any two distinct real roots of $h$ are
+then further apart than $1/\big(\ell^{\ell+1}(1 + \|h\|_1)^{2\ell}\big)$,
+so $\delta$ is at least the smaller of $1$ and this number, and a bound
+on the number of rounds is known before the computation starts.
+
+::: {#exm-res-algebraic-locate}
+## Two sums and a product
+
+The representations $\big(y^2 - 2, (1, 2)\big)$ of $\sqrt 2$ and
+$\big(y^2 - 3, (1, 2)\big)$ of $\sqrt 3$ give the interval $(2, 4)$ for
+$\sqrt 2 + \sqrt 3$. The polynomial $S = x^4 - 10x^2 + 1$
+of @exm-res-algebraic-sum is its own squarefree part, since its
+discriminant is not zero (@thm-discriminant-repeated), and its real
+roots are about $\pm 3.146$ and $\pm 0.318$. The ends of $(2, 4)$ are not
+roots, as $S(2) = -23$ and $S(4) = 97$, and the Sturm count for
+$(2, 4)$ is $1$. So the test succeeds before the first round, and
+$\big(S, (2, 4)\big)$ represents $\sqrt 2 + \sqrt 3$. Comparing it with
+the rational $22/7$ by @cor-alg-sign gives
+$\operatorname{sgn}(\sqrt 2 + \sqrt 3 - 22/7) = 1$, so
+$\sqrt 2 + \sqrt 3 > 22/7$, although the two numbers differ by less
+than $0.004$.
+
+For $\sqrt 3 - \sqrt 2$, take $\big(y^2 - 3, (1, 2)\big)$ for $\sqrt 3$
+and $\big(y^2 - 2, (-2, -1)\big)$ for $-\sqrt 2$. The four sums
+$\pm\sqrt 3 \pm \sqrt 2$ of the roots are those of the first sum, so by
+the product formula of @thm-res-composed the polynomial $S$ is the same.
+The first interval is $(-1, 1)$, which contains the two roots
+$\pm 0.318$ of $S$, and its Sturm count is $2$. One round of bisection
+gives $\sqrt 3 \in (3/2, 2)$ and $-\sqrt 2 \in (-3/2, -1)$. The new
+interval $(0, 1)$ has ends that are not roots, as $S(0) = 1$ and
+$S(1) = -8$, and Sturm count $1$, so $\big(S, (0, 1)\big)$ represents
+$\sqrt 3 - \sqrt 2$.
+
+For $\sqrt 2 \cdot \sqrt 3$, the polynomial $P = (x^2 - 6)^2$ has
+squarefree part $x^2 - 6$, and the four products of the ends of $(1, 2)$
+and $(1, 2)$ are $1$, $2$, $2$ and $4$, so $w = 1$ and $w' = 4$. The
+interval $(1, 4)$ contains $\sqrt 6 \approx 2.449$ but not $-\sqrt 6$,
+and its ends are not roots of $x^2 - 6$, so the Sturm count is $1$ and
+$\big(x^2 - 6, (1, 4)\big)$ represents $\sqrt 6$ at once.
+:::
+
+```{python}
+#| include: false
+from checks.ch03 import sturm_count, sturm_tarski, x as ch3_x
+ar_S3 = ar_S23.subs(x, ch3_x)
+check(disc(ar_S23, x) != 0, "S is squarefree")
+check(sp.quo(ar_S23, sp.gcd(ar_S23, sp.diff(ar_S23, x)), x) == ar_S23, "S is its own squarefree part")
+check(sturm_count(ar_S3, 2, 4) == 1, "one root of S in (2, 4)")
+check((ar_S23.subs(x, 2), ar_S23.subs(x, 4)) == (-23, 97), "S(2) = -23 and S(4) = 97")
+check(sorted(round(float(r), 3) for r in sp.real_roots(ar_S23)) == [-3.146, -0.318, 0.318, 3.146], "roots of S")
+check(sturm_tarski(ch3_x - sp.Rational(22, 7), ar_S3, 2, 4) == 1, "sqrt2 + sqrt3 > 22/7")
+check(0 < sp.sqrt(2) + sp.sqrt(3) - sp.Rational(22, 7) < sp.Rational(4, 1000), "and by less than 0.004")
+check(res(y**2 - 3, sp.expand((x - y)**2 - 2), y) == ar_S23, "the same S for sqrt3 + (-sqrt2)")
+check(sturm_count(ar_S3, -1, 1) == 2, "two roots of S in (-1, 1)")
+check((y**2 - 3).subs(y, sp.Rational(3, 2)) != 0 and sturm_count(ch3_x**2 - 3, 1, sp.Rational(3, 2)) == 0
+      and sturm_count(ch3_x**2 - 3, sp.Rational(3, 2), 2) == 1, "bisecting (1, 2) for sqrt3 gives (3/2, 2)")
+check((y**2 - 2).subs(y, -sp.Rational(3, 2)) != 0 and sturm_count(ch3_x**2 - 2, -2, -sp.Rational(3, 2)) == 0
+      and sturm_count(ch3_x**2 - 2, -sp.Rational(3, 2), -1) == 1, "bisecting (-2, -1) for -sqrt2 gives (-3/2, -1)")
+check(sp.Rational(3, 2) + (-sp.Rational(3, 2)) == 0 and 2 + (-1) == 1, "the new interval is (0, 1)")
+check((ar_S23.subs(x, 0), ar_S23.subs(x, 1)) == (1, -8) and sturm_count(ar_S3, 0, 1) == 1,
+      "(0, 1) isolates sqrt3 - sqrt2")
+ar_h6 = sp.quo(ar_P23, sp.gcd(ar_P23, sp.diff(ar_P23, x)), x)
+check(ar_h6 == x**2 - 6, "the squarefree part is x^2 - 6")
+check(sorted([1 * 1, 1 * 2, 2 * 1, 2 * 2]) == [1, 2, 2, 4], "the four products")
+check(abs(float(sp.sqrt(6)) - 2.449) < 5e-4 and ar_h6.subs(x, 1) != 0 and ar_h6.subs(x, 4) != 0
+      and sturm_count(ar_h6.subs(x, ch3_x), 1, 4) == 1, "sqrt6 is the only root in (1, 4)")
+
+
+def ar_bisect(F, u, v):
+    """One bisection step for the root of F (in ch3_x) isolated by (u, v)."""
+    c = (u + v) / 2
+    if F.subs(ch3_x, c) == 0:
+        return c - (v - u) / 4, c + (v - u) / 4
+    return (u, c) if sturm_count(F, u, c) == 1 else (c, v)
+
+
+def ar_locate(f, iv, g, iv2, op):
+    """The procedure of thm-res-locate: (h, lo, hi, rounds), or None after 60 rounds."""
+    n = degree_in(g, y)
+    T = (res(f, sp.expand(g.subs(y, x - y)), y) if op == "+"
+         else res(f, sp.expand(y**n * g.subs(y, x / y)), y))
+    h = sp.quo(T, sp.gcd(T, sp.diff(T, x)), x).subs(x, ch3_x)
+    F, G = f.subs(y, ch3_x), g.subs(y, ch3_x)
+    (u, v), (u2, v2) = iv, iv2
+    for k in range(60):
+        if op == "+":
+            lo, hi = u + u2, v + v2
+        else:
+            lo, hi = min(u * u2, u * v2, v * u2, v * v2), max(u * u2, u * v2, v * u2, v * v2)
+        if h.subs(ch3_x, lo) != 0 and h.subs(ch3_x, hi) != 0 and sturm_count(h, lo, hi) == 1:
+            return h, lo, hi, k
+        u, v = ar_bisect(F, u, v)
+        u2, v2 = ar_bisect(G, u2, v2)
+    return None
+
+
+# thm-res-locate run as an algorithm, including intervals that contain 0 or have 0 as an end,
+# a midpoint that is a root, and a factor equal to 0
+ar_R = sp.Rational
+ar_cases = [(y**2 - 2, (ar_R(1), ar_R(2)), y**2 - 3, (ar_R(1), ar_R(2)), sp.sqrt(2), sp.sqrt(3)),
+             (y**2 - 3, (ar_R(1), ar_R(2)), y**2 - 2, (ar_R(-2), ar_R(-1)), sp.sqrt(3), -sp.sqrt(2)),
+             (y**2 - 2, (ar_R(-1), ar_R(2)), y**2 - 3, (ar_R(-2), ar_R(-1)), sp.sqrt(2), -sp.sqrt(3)),
+             (y**2 - 2, (ar_R(0), ar_R(2)), y**3 - 2, (ar_R(1), ar_R(2)), sp.sqrt(2), sp.cbrt(2)),
+             (y**2 - 1, (ar_R(0), ar_R(2)), y**2 - 5, (ar_R(-3), ar_R(0)), sp.Integer(1), -sp.sqrt(5)),
+             (y**3 - y, (ar_R(-1, 2), ar_R(1, 2)), y**2 - 2, (ar_R(1), ar_R(2)), sp.Integer(0), sp.sqrt(2)),
+             (y**3 - y - 1, (ar_R(1), ar_R(2)), y**2 + y - 1, (ar_R(-1), ar_R(1)),
+              sp.CRootOf(y**3 - y - 1, 0), (sp.sqrt(5) - 1) / 2)]
+for ar_fc, ar_ivf, ar_gc, ar_ivg, ar_al0, ar_be0 in ar_cases:
+    check(sp.Poly(ar_fc, y).count_roots(*ar_ivf) == 1 and abs(sp.N(ar_fc.subs(y, ar_al0), 40)) < 1e-30
+          and ar_fc.subs(y, ar_ivf[0]) * ar_fc.subs(y, ar_ivf[1]) != 0
+          and ar_ivf[0] < ar_al0 < ar_ivf[1] and ar_gc.subs(y, ar_ivg[0]) * ar_gc.subs(y, ar_ivg[1]) != 0
+          and sp.Poly(ar_gc, y).count_roots(*ar_ivg) == 1 and sp.expand(ar_gc.subs(y, ar_be0)) == 0,
+          "the test data are isolating interval representations")
+    for ar_op, ar_val in (("+", ar_al0 + ar_be0), ("*", ar_al0 * ar_be0)):
+        ar_out = ar_locate(ar_fc, ar_ivf, ar_gc, ar_ivg, ar_op)
+        check(ar_out is not None, f"thm-res-locate stops for {ar_fc}, {ar_gc}, {ar_op}")
+        ar_hh, ar_lo, ar_hi, _ = ar_out
+        check(sp.N(ar_lo - ar_val, 40) < 0 < sp.N(ar_hi - ar_val, 40)
+              and abs(sp.N(ar_hh.subs(ch3_x, ar_val), 40)) < 1e-30,
+              f"thm-res-locate isolates the {ar_op} of the roots of {ar_fc}, {ar_gc}")
+```
+
+## Simple extensions {#sec-arith-extension}
+
+Sums and products suffice for any polynomial expression in algebraic
+numbers, but each one multiplies the degrees: $S$ and $P$ have degree
+$mn$. When all the numbers are polynomials in a single algebraic number
+$\alpha$, there is a shorter route. For $\alpha = \sqrt 3$, the number
+$1 + \sqrt 3/2$ is $r(\sqrt 3)$ with $r = 1 + y/2$, and so is every
+number built from $\sqrt 3$ and rational numbers by sums and products,
+for a suitable rational polynomial $r$. Because $(\sqrt 3)^2 = 3$,
+every such number reduces to the form $p + q\sqrt 3$ with $p, q$
+rational: for instance $(1 + \sqrt 3)^3 = 1 + 3\sqrt 3 + 9 + 3\sqrt 3 = 10 + 6\sqrt 3$.
+So arithmetic with these numbers is arithmetic with polynomials in $y$,
+reduced with the minimal polynomial $y^2 - 3$ of $\sqrt 3$: the
+remainder of $(1 + y)^3$ on division by $y^2 - 3$ is $10 + 6y$.
+
+```{python}
+#| include: false
+check(sp.expand((1 + sp.sqrt(3))**3) == 10 + 6 * sp.sqrt(3), "(1 + sqrt3)^3 = 10 + 6 sqrt3")
+check(sp.rem((1 + y)**3, y**2 - 3, y) == 10 + 6 * y, "rem((1 + y)^3, y^2 - 3) = 10 + 6y")
+```
+
+::: {#def-simple-extension}
+## Simple extension
+
+Let $\alpha$ be a real algebraic number. The *simple extension*
+$\mathbb{Q}(\alpha)$ of $\mathbb{Q}$ generated by $\alpha$ is the set
+of real numbers $r(\alpha)$ with $r \in \mathbb{Q}[y]$.
+:::
+
+For $\alpha = \sqrt 3$ it is the set of numbers $p + q\sqrt 3$ with
+$p, q$ rational. The lemma below shows that $\mathbb{Q}(\alpha)$ is a
+field, like $\mathbb{Q}$ and $\mathbb{R}$, and gives its arithmetic.
+Algebraists describe the same arithmetic as computing with polynomials
+in $y$ modulo the minimal polynomial $m$, and write $\mathbb{Q}[y]/(m)$;
+the book does not need that notation.
+
+::: {#lem-simple-extension}
+## Arithmetic in a simple extension
+
+Let $\alpha$ be a real algebraic number of degree $d$, with minimal
+polynomial $m \in \mathbb{Q}[y]$ (@def-minimal-polynomial).
+
+1. For every element $c$ of $\mathbb{Q}(\alpha)$ there is exactly one
+   $r \in \mathbb{Q}[y]$ with $\deg r < d$ and $c = r(\alpha)$. If
+   $c = r_1(\alpha)$ for some $r_1 \in \mathbb{Q}[y]$, this $r$ is the
+   remainder $\operatorname{rem}(r_1, m)$.
+2. If $r \in \mathbb{Q}[y]$ and $r(\alpha) \ne 0$, then
+   $\gcd(r, m) = 1$, so there are $s, t \in \mathbb{Q}[y]$ with
+   $sr + tm = 1$, and every such $s$ satisfies $1/r(\alpha) = s(\alpha)$.
+3. $\mathbb{Q}(\alpha)$ contains $\mathbb{Q}$, and sums, products and
+   quotients (by nonzero elements) of elements of $\mathbb{Q}(\alpha)$
+   lie in $\mathbb{Q}(\alpha)$. So $\mathbb{Q}(\alpha)$ is a field.
+4. If $\big(f, (u, v)\big)$ is an isolating interval representation of
+   $\alpha$ and $r \in \mathbb{Q}[y]$, then
+   $\operatorname{sgn} r(\alpha) = V(u) - V(v)$, where $V$ counts the
+   sign variations of $\operatorname{Sturm}(f, f'r)$, with $r$ written
+   in the variable of $f$.
+:::
+
+::: {.proof}
+(1) Dividing $r_1$ by $m$ (@thm-division) gives $r_1 = qm + r$ with
+$\deg r < d$, and $r_1(\alpha) = r(\alpha)$ because $m(\alpha) = 0$. If
+$r(\alpha) = r_2(\alpha)$ with $\deg r_2 < d$ as well, then $r - r_2$
+has the root $\alpha$, so $m$ divides it by @thm-alg-minpoly, which
+forces $r - r_2 = 0$ because $\deg(r - r_2) < d$.
+
+(2) Since $r(\alpha) \ne 0$, $m$ does not divide $r$ (@thm-alg-minpoly).
+The gcd divides $m$, which is irreducible, so it is $1$ or $m$, and it
+is not $m$. Bézout's identity (@thm-bezout-poly) gives $s$ and $t$ with
+$sr + tm = 1$, and substituting $\alpha$ gives $s(\alpha) r(\alpha) = 1$.
+
+(3) A rational number $c$ is $r(\alpha)$ for the constant polynomial
+$r = c$. Further, $r_1(\alpha) + r_2(\alpha) = (r_1 + r_2)(\alpha)$ and
+$r_1(\alpha) r_2(\alpha) = (r_1 r_2)(\alpha)$, and quotients follow
+from (2). The rules of a field (@def-field) hold in $\mathbb{Q}(\alpha)$
+because they hold in $\mathbb{R}$.
+
+(4) This is @cor-alg-sign with $g = r$.
+:::
+
+For $\alpha = \sqrt 3$ and $r = 1 + y/2$, which is positive at
+$\sqrt 3$, one division already leaves remainder $1$:
+$y^2 - 3 = (2y - 4)(1 + y/2) + 1$. Rearranged, it is Bézout's identity
+$(4 - 2y)(1 + y/2) + (y^2 - 3) = 1$, with $s = 4 - 2y$ and $t = 1$. So
+$1/(1 + \sqrt3/2) = 4 - 2\sqrt3$.
+
+```{python}
+#| include: false
+check(sp.expand((2 * y - 4) * (1 + y / 2) + 1) == y**2 - 3, "y^2 - 3 = (2y - 4)(1 + y/2) + 1")
+check(sp.expand((1 + y / 2) * (4 - 2 * y) + (y**2 - 3)) == 1, "s r + t m = 1")
+check(sp.simplify(1 / (1 + sp.sqrt(3) / 2) - (4 - 2 * sp.sqrt(3))) == 0, "1/(1 + sqrt3/2) = 4 - 2 sqrt3")
+check(sp.gcdex(1 + y / 2, y**2 - 3, y) == (4 - 2 * y, 1, 1), "SymPy's extended Euclid agrees")
+```
+
+## The norm {#sec-arith-norm}
+
+A polynomial with coefficients in $\mathbb{Q}(\alpha)$, such as
+$x - 1 - \sqrt 3/2$ or $x^2 - \sqrt 2\, x + 1$, has algebraic roots, but
+the methods of @sec-counting-roots and @sec-algebraic-numbers need a
+polynomial with rational coefficients. Writing each coefficient as
+$r(\alpha)$ and replacing it by $r(y)$ writes such a polynomial $h$ as
+$g(x, \alpha)$ for a polynomial $g(x, y)$ with rational coefficients. For a single square root the classical way to clear it is
+to multiply by the conjugate:
+$(x - 1 - \sqrt3/2)(x - 1 + \sqrt3/2) = x^2 - 2x + \tfrac14$ has
+rational coefficients and the root $1 + \sqrt3/2$. In general we
+multiply $g(x, \alpha')$ over all the complex roots $\alpha'$ of the
+minimal polynomial of $\alpha$, and the middle form of @eq-res-roots
+says that this product is a resultant.
+
+```{python}
+#| include: false
+sym_equal((x - 1 - sp.sqrt(3) / 2) * (x - 1 + sp.sqrt(3) / 2), x**2 - 2 * x + sp.Rational(1, 4), "the conjugate product")
+```
+
+::: {#thm-res-norm}
+## The norm
+
+Let $\alpha$ be a real algebraic number of degree $d$ with minimal
+polynomial $m$, whose complex roots $\alpha_1 = \alpha, \alpha_2, \dots, \alpha_d$
+are distinct (@thm-alg-minpoly). Let $g$ be a nonzero polynomial in $x$
+and $y$ with rational coefficients, and let
+$N(x) = \operatorname{Res}_y\big(m(y), g(x, y)\big)$, with $g$ regarded
+as a polynomial in $y$. Then $N$ has rational coefficients, and
+$$
+N(x_0) = \prod_{i=1}^{d} g(x_0, \alpha_i) \qquad \text{for every } x_0 \in \mathbb{C}.
+$$
+In particular every complex root of $g(x, \alpha)$ is a root of $N$,
+and $N$ is the zero polynomial exactly when $g(x, \alpha)$ is.
+:::
+
+::: {.proof}
+The Sylvester matrix of $m$ and $g$ has entries in $\mathbb{Q}[x]$, so
+$N \in \mathbb{Q}[x]$. Let $g$ have degree $n$ in $y$ and fix
+$x_0 \in \mathbb{C}$. If $n = 0$, then $g$ does not involve $y$,
+$N = g^d$, because the resultant of a polynomial of degree $d$ and a
+nonzero constant $b_0$ is $b_0^d$ (@sec-res-sylvester), and the formula
+holds. Let $n \ge 1$. The leading
+coefficient of $m$ is $1$, which never vanishes. If $g(x_0, y)$ is a
+nonzero polynomial of degree $l \le n$, part 1 or part 2
+of @thm-resultant-specialisation, with $\operatorname{lc}(m)^{n-l} = 1$,
+gives $N(x_0) = \operatorname{Res}\big(m, g(x_0, y)\big)$, and the middle
+form of @eq-res-roots, with $\operatorname{lc}(m) = 1$, gives the
+product. If $g(x_0, y)$ is the zero polynomial, part 4 gives
+$N(x_0) = 0$, and every factor of the product is $0$ as well.
+
+If $g(x_0, \alpha) = 0$, the factor $i = 1$ vanishes, so $N(x_0) = 0$.
+If $g(x, \alpha)$ is the zero polynomial, this holds for every $x_0$,
+and $N = 0$ by @cor-poly-factor. If $g(x, \alpha)$ is not the zero
+polynomial, some coefficient $c(y)$ of a power of $x$ in $g$ has
+$c(\alpha) \ne 0$. Then $m$ does not divide $c$, so $c(\alpha_i) \ne 0$
+for every $i$ (each $\alpha_i$ has minimal polynomial $m$,
+by @thm-alg-minpoly), each $g(x, \alpha_i)$ is a nonzero polynomial,
+and so is their product (@lem-poly-degree-product). A nonzero
+polynomial has finitely many roots (@cor-poly-factor), so the product
+is nonzero at some $x_0$, and so is $N$.
+:::
+
+The product depends only on the polynomial $h = g(x, \alpha)$ and not
+on the choice of $g$. If $g_1(x, \alpha) = g_2(x, \alpha)$, then each
+coefficient of a power of $x$ in $g_1 - g_2$ is a polynomial in $y$
+with the root $\alpha$, so $m$ divides it (@thm-alg-minpoly) and it
+vanishes at every $\alpha_i$. We call $N$ the *norm* of $h$.
+
+::: {#exm-res-norm}
+## Two signs with $\sqrt 2$ and $\sqrt 3$
+
+The condition $x > 1 + \sqrt3/2$ compares $x$ with $\gamma = r(\sqrt 3)$,
+where $r = 1 + y/2$. With $g = x - r(y)$, the norm of $x - \gamma$ is
+$$
+N = \operatorname{Res}_y\big(y^2 - 3,\ x - 1 - y/2\big) = (x - 1)^2 - \tfrac34 = x^2 - 2x + \tfrac14 ,
+$$
+the conjugate product above, with roots $1 \pm \sqrt3/2$. From
+$\sqrt 3 \in (1, 2)$ we get $\gamma \in (3/2, 2)$. The ends are not
+roots, as $N(3/2) = -\tfrac12$ and $N(2) = \tfrac14$, and the Sturm count
+for $N$ is $1$, so $\big(N, (3/2, 2)\big)$ represents $\gamma$.
+Then @cor-alg-sign compares $\gamma$ with any rational $x$; for
+example $\operatorname{sgn}(\gamma - 15/8) = -1$, so the condition
+$x > 1 + \sqrt3/2$ holds at $x = 15/8$.
+
+The polynomial $h(x) = x^2 - \sqrt2\, x + 1$ is $g(x, \sqrt 2)$ for
+$g = x^2 - yx + 1$, and
+$$
+N = \operatorname{Res}_y\big(y^2 - 2,\ x^2 - yx + 1\big)
+= (x^2 - \sqrt2 x + 1)(x^2 + \sqrt2 x + 1) = (x^2 + 1)^2 - 2x^2 = x^4 + 1 .
+$$
+$N$ has no real roots, so neither has $h$. By @thm-sign-between-roots,
+$h$ keeps one sign on $\mathbb{R}$, and $h(0) = 1$, so $h(x) > 0$ for
+every real $x$.
+:::
+
+```{python}
+#| include: false
+ar_Ng = res(y**2 - 3, x - 1 - y / 2, y)
+check(ar_Ng == x**2 - 2 * x + sp.Rational(1, 4), "the norm of x - 1 - sqrt3/2")
+check(sp.expand((x - 1)**2 - sp.Rational(3, 4)) == ar_Ng, "(x - 1)^2 - 3/4")
+check(res(y**2 - 3, sp.expand(x - 1 - y / 2 + x * (y**2 - 3)), y) == ar_Ng,
+      "the norm does not depend on the choice of g")
+check(set(sp.solve(ar_Ng, x)) == {1 + sp.sqrt(3) / 2, 1 - sp.sqrt(3) / 2}, "roots 1 +- sqrt3/2")
+check((ar_Ng.subs(x, sp.Rational(3, 2)), ar_Ng.subs(x, 2)) == (-sp.Rational(1, 2), sp.Rational(1, 4)),
+      "N(3/2) = -1/2 and N(2) = 1/4")
+check(sp.Rational(3, 2) < 1 + sp.sqrt(3) / 2 < 2, "gamma in (3/2, 2)")
+check(sturm_count(ar_Ng.subs(x, ch3_x), sp.Rational(3, 2), 2) == 1, "(3/2, 2) isolates gamma")
+check(sturm_tarski(ch3_x - sp.Rational(15, 8), ar_Ng.subs(x, ch3_x), sp.Rational(3, 2), 2) == -1, "gamma < 15/8")
+check(1 + sp.sqrt(3) / 2 < sp.Rational(15, 8), "and directly")
+ar_Nh = res(y**2 - 2, x**2 - y * x + 1, y)
+check(ar_Nh == x**4 + 1, "the norm of x^2 - sqrt2 x + 1 is x^4 + 1")
+sym_equal((x**2 - sp.sqrt(2) * x + 1) * (x**2 + sp.sqrt(2) * x + 1), x**4 + 1, "the product of the conjugates")
+sym_equal((x**2 + 1)**2 - 2 * x**2, x**4 + 1, "(x^2 + 1)^2 - 2x^2")
+check(sp.real_roots(ar_Nh) == [], "x^4 + 1 has no real roots")
+# thm-res-norm: N(x0) = prod g(x0, alpha_i) on further data, including a g whose degree in y drops at x0
+for ar_mm, ar_gg in [(y**3 - 2, x**2 - y * x + y**2), (y**2 - y - 1, x * y**2 - 3 * x + y),
+                       (y**2 - 2, (x - 2) * y**2 + x * y + 1)]:
+    ar_NN = res(ar_mm, ar_gg, y)
+    ar_rr = sp.Poly(ar_mm, y).nroots(n=30)
+    for ar_x0 in (sp.Integer(2), sp.Rational(-1, 3), sp.Integer(0)):
+        ar_vN = ar_NN.subs(x, ar_x0)
+        check(abs(sp.N(ar_vN - sp.prod([ar_gg.subs({x: ar_x0, y: r_}) for r_ in ar_rr]), 25))
+              < 1e-15 * (1 + abs(ar_vN)), "N(x0) = prod g(x0, alpha_i)")
+check(res(y**2 - 2, x * (y**2 - 2), y) == 0, "N = 0 when g(x, alpha) is the zero polynomial")
+```
+
+The norm decides the signs of $h = g(x, \alpha)$ on the whole real line.
+Every real root of $h$ is a real root of $N$. Between two consecutive
+real roots of $N$, and beyond the least and the greatest, $h$ has no
+root and keeps one sign (@thm-sign-between-roots). At a rational point
+$q$ there, $h(q) = g(q, \alpha)$ is an element of $\mathbb{Q}(\alpha)$,
+and item 4 of @lem-simple-extension gives its sign. At a real root
+$\gamma$ of $N$, given by an isolating interval representation with
+the squarefree part of $N$ (@thm-root-isolation), the
+value $h(\gamma)$ is built from $\gamma$, $\alpha$ and rational numbers
+by additions and multiplications. Repeated use of @thm-res-composed
+and @thm-res-locate gives an isolating interval representation of
+$h(\gamma)$; a factor equal to $0$, which @cor-alg-sign detects, makes
+its product $0$, and a polynomial with root $0$ is reduced as described
+after @thm-res-composed. Then @cor-alg-sign, with the polynomial $x$ in
+the role of $g$, gives the sign of $h(\gamma)$, the answer $0$ included.
+So the norm shows which real roots of $N$ are roots of $h$.
+
+## Notes and further reading {#sec-arith-notes}
+
+The arithmetic of this chapter is standard in computer algebra.
+Section 8.5.1 of @mishra1993algorithmic shows that the real algebraic
+numbers form a field, and his section 8.5.2 gives algorithms on
+isolating interval representations under the heading "Arithmetic
+Operations", starting with the additive and multiplicative inverses; he
+too uses $x^4 - 10x^2 + 1$ for $\sqrt 2 + \sqrt 3$. The survey of @jirstrand1995cylindrical names resultants as the main tool for these
+operations without going into details.
+
+The sample points of a cylindrical decomposition in @sec-cad-plane-algebraic
+are handled through @def-simple-extension
+and @lem-simple-extension. The results of this chapter are checked by
+the hidden computations only; none of them is proved in Lean.
+
+## Exercises {#sec-arith-exercises}
+
+::: {#exr-arith-reciprocal}
+Let $f \in \mathbb{Q}[y]$ have degree $m \ge 1$ and a root $\alpha$.
+Prove that $-\alpha$ is a root of $f(-y)$, and that if $\alpha \ne 0$
+then $1/\alpha$ is a root of the reversed polynomial $y^m f(1/y)$.
+When does the reversed polynomial have degree $m$?
+:::
+
+::: {#exr-arith-repeated}
+Compute $S = \operatorname{Res}_y\big(y^2 - 2, (x - y)^2 - 2\big)$ and its
+squarefree part, and explain the repeated root of $S$. Then follow @thm-res-locate from the isolating intervals $(1, 2)$ for $\sqrt 2$ to
+an isolating interval representation of $2\sqrt 2$.
+:::
+
+::: {#exr-arith-cube-root-sum}
+Find a polynomial with rational coefficients that has the root
+$\sqrt 2 + \sqrt[3]{2}$, and an isolating interval for that root,
+starting from the isolating intervals $(1, 2)$ of $\sqrt 2$ and
+$\sqrt[3]{2}$.
+:::
+
+::: {#exr-arith-norm-power}
+Let $\alpha = \sqrt[3]{2}$. Compute the norm
+$\operatorname{Res}_y\big(y^3 - 2, x - y^2\big)$ of @thm-res-norm and
+deduce a polynomial with rational coefficients that has the root
+$\alpha^2$.
+:::
+
+::: {#exr-arith-cube-root-inverse}
+Let $\alpha = \sqrt[3]{2}$, with minimal polynomial $y^3 - 2$.
+Use @lem-simple-extension to write $1/(1 + \alpha)$ as $r(\alpha)$
+with $\deg r < 3$, and check the answer by multiplying out.
+:::
+
+::: {#exr-arith-norm-sign}
+Use @thm-res-norm to show that $x^2 - \sqrt3\, x + 1 > 0$ for every real
+$x$, and compare with what the discriminant $b^2 - 4ac$ of the quadratic
+says.
+:::

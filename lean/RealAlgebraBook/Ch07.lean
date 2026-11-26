@@ -1,92 +1,100 @@
 import Mathlib
 
 /-!
-# Chapter 7: Projection and semi-algebraic sets
+# Chapter 7: Subresultants
 
-Machine-checked versions of results chapter 7 proves by hand, each named
-by its label in the chapter's .qmd file.
+Machine-checked versions of results from `chapters/07-subresultants.qmd`.
+
+Mathlib has no subresultants, so this file defines the principal
+subresultant coefficients `psc_j(f, g)` (`def-psc`) directly. The book's
+matrix has rows `x^(n-j-1) f, …, f, x^(m-j-1) g, …, g` and columns
+`x^(m+n-j-1), …, x^j`. The matrix below is its transpose with the rows and
+the columns each listed in the opposite order, laid out as Mathlib lays out
+its Sylvester matrix; the two reversals cancel, so the determinant is the
+same.
 -/
 
 namespace RealAlgebraBook.Ch07
 
-open Polynomial Set
+open Polynomial
 
-/-- `thm-proj-circle-shadow`: the shadow of the unit circle on the
-`x`-axis is the closed interval `[-1, 1]`. -/
-theorem circle_shadow :
-    {x : ℝ | ∃ y : ℝ, x ^ 2 + y ^ 2 = 1} = Icc (-1) 1 := by
-  ext x
-  simp only [mem_ofPred_eq, mem_Icc]
-  constructor
-  · rintro ⟨y, hy⟩
-    have hx : x ^ 2 ≤ 1 := by nlinarith [sq_nonneg y]
-    constructor <;> nlinarith [sq_nonneg (x + 1), sq_nonneg (x - 1)]
-  · rintro ⟨h1, h2⟩
-    have h : 0 ≤ 1 - x ^ 2 := by nlinarith
-    exact ⟨Real.sqrt (1 - x ^ 2), by rw [Real.sq_sqrt h]; ring⟩
+variable {R : Type*} [CommRing R]
 
-/-- `thm-proj-shadow-not-algebraic`: no finite set of real polynomials in
-one variable has `[-1, 1]` as its set of common zeros. If one of them is
-nonzero its zero set is finite; if all are zero, they vanish everywhere. -/
-theorem shadow_not_algebraic (F : Finset ℝ[X]) :
-    {x : ℝ | ∀ f ∈ F, f.eval x = 0} ≠ Icc (-1) 1 := by
-  intro hF
-  by_cases h : ∃ f ∈ F, f ≠ 0
-  · obtain ⟨f, hf, hf0⟩ := h
-    have hsub : Icc (-1 : ℝ) 1 ⊆ (f.rootSet ℝ : Set ℝ) := by
-      intro x hx
-      rw [← hF] at hx
-      rw [mem_rootSet]
-      exact ⟨hf0, by simpa using hx f hf⟩
-    have hfin : (Icc (-1 : ℝ) 1).Finite := (f.rootSet_finite ℝ).subset hsub
-    exact (Icc_infinite (by norm_num : (-1 : ℝ) < 1)) hfin
-  · simp only [not_exists, not_and, not_not] at h
-    have h2 : (2 : ℝ) ∈ {x : ℝ | ∀ f ∈ F, f.eval x = 0} := by
-      intro f hf
-      simp [h f hf]
-    rw [hF] at h2
-    norm_num at h2
+/-- The square matrix of `def-psc`, transposed: column `k` of the first block
+holds the coefficients of `x^k g` and column `k` of the second block those of
+`x^k f`, and row `i` holds the coefficients of `x^(i+j)`. -/
+noncomputable def pscMatrix (f g : R[X]) (j : ℕ) :
+    Matrix (Fin ((f.natDegree - j) + (g.natDegree - j)))
+      (Fin ((f.natDegree - j) + (g.natDegree - j))) R :=
+  Matrix.of fun i c =>
+    Fin.addCases (fun k : Fin (f.natDegree - j) => (X ^ (k : ℕ) * g).coeff (i + j))
+      (fun k : Fin (g.natDegree - j) => (X ^ (k : ℕ) * f).coeff (i + j)) c
 
-/-- `thm-proj-intervals-connected`: a nonempty set of real numbers is
-path-connected (`def-connected`) if and only if it is an interval, that
-is, it contains every number between two of its members. -/
-theorem isPathConnected_iff_interval {s : Set ℝ} (hs : s.Nonempty) :
-    IsPathConnected s ↔ s.OrdConnected := by
+/-- `def-psc`: the `j`-th principal subresultant coefficient of `f` and `g`.
+The book uses it for `0 ≤ j < min(deg f, deg g)`; the Lean definition makes
+sense for every `j`. -/
+noncomputable def psc (f g : R[X]) (j : ℕ) : R := (pscMatrix f g j).det
+
+/-- `def-psc`: the zeroth principal subresultant coefficient is the resultant. -/
+theorem psc_zero (f g : R[X]) : psc f g 0 = resultant f g := by
+  unfold psc resultant
+  congr 1
+  ext i c
+  simp only [pscMatrix, sylvester, Matrix.of_apply, Fin.addCases, add_zero,
+    coeff_X_pow_mul', Set.mem_Icc, Nat.sub_zero, Fin.val_castLT, Fin.val_subNat,
+    eq_rec_constant]
+  split_ifs <;> first
+    | rfl
+    | (exfalso; lia)
+    | (apply coeff_eq_zero_of_natDegree_lt; lia)
+
+/-- `thm-gcd-degree-psc` for `j = 0`: over a field, for nonzero `f` and `g`,
+the gcd has degree `0` exactly when `psc_0(f, g) ≠ 0`. -/
+theorem gcd_natDegree_eq_zero_iff {K : Type*} [Field K] [DecidableEq K] {f g : K[X]}
+    (hf : f ≠ 0) :
+    (EuclideanDomain.gcd f g).natDegree = 0 ↔ psc f g 0 ≠ 0 := by
+  rw [psc_zero, ne_eq, resultant_eq_zero_iff, not_and_or, not_not]
+  have hgcd : EuclideanDomain.gcd f g ≠ 0 := by
+    rw [ne_eq, EuclideanDomain.gcd_eq_zero_iff]; exact fun h => hf h.1
   constructor
   · intro h
-    exact isPreconnected_iff_ordConnected.mp h.isConnected.isPreconnected
-  · intro h
-    exact (convex_iff_ordConnected.mpr h).isPathConnected hs
+    right
+    rw [← EuclideanDomain.gcd_isUnit_iff, isUnit_iff_degree_eq_zero,
+      degree_eq_natDegree hgcd, h]
+    rfl
+  · rintro (h | h)
+    · exact absurd (Or.inl hf) h
+    · have hu := (EuclideanDomain.gcd_isUnit_iff).mpr h
+      rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hgcd] at hu
+      exact_mod_cast hu
 
-/-- `lem-proj-locally-constant`: a locally constant function on a
-connected set is constant. Mathlib states it for preconnected sets, and a
-path-connected set is preconnected. -/
-theorem locally_constant_const {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsPathConnected s) (k : s → ℤ) (hk : IsLocallyConstant k)
-    (a b : s) : k a = k b := by
-  have : PreconnectedSpace s :=
-    Subtype.preconnectedSpace hs.isConnected.isPreconnected
-  exact hk.apply_eq_of_preconnectedSpace a b
-
-/-- `lem-proj-ivt-connected`: a continuous real function on a connected
-set takes every value between two of its values. -/
-theorem ivt_connected {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsPathConnected s) {g : X → ℝ} (hg : ContinuousOn g s)
-    {a b : X} (ha : a ∈ s) (hb : b ∈ s) {L : ℝ} (h1 : g a ≤ L) (h2 : L ≤ g b) :
-    ∃ c ∈ s, g c = L :=
-  hs.isConnected.isPreconnected.intermediate_value₂ ha hb hg continuousOn_const h1 h2
-    |>.imp fun _ h => ⟨h.1, h.2⟩
-
-/-- `exm-proj-quadratic-qe`: the formula `∃ y, y² + b y + c = 0` is
-equivalent to the quantifier-free formula `b² - 4c ≥ 0`. -/
-theorem exists_root_quadratic_iff (b c : ℝ) :
-    (∃ y : ℝ, y ^ 2 + b * y + c = 0) ↔ 0 ≤ b ^ 2 - 4 * c := by
-  constructor
-  · rintro ⟨y, hy⟩
-    nlinarith [sq_nonneg (2 * y + b)]
-  · intro h
-    refine ⟨(-b + Real.sqrt (b ^ 2 - 4 * c)) / 2, ?_⟩
-    have hs := Real.sq_sqrt h
-    nlinarith [hs]
+/-- The determinant of `def-psc` taken one step beyond the book's range
+`j < min(m, n)`: if `deg g ≤ deg f`, then at `j = n` it is `lc(g)^(m-n)`, with
+`m = deg f` and `n = deg g`, which is the coefficient `R_n` of the subresultant
+chain in `thm-subresultant-chain`. The matrix is triangular with `lc(g)` on its
+diagonal. -/
+theorem psc_natDegree_right (f g : R[X]) :
+    psc f g g.natDegree = g.leadingCoeff ^ (f.natDegree - g.natDegree) := by
+  unfold psc
+  rw [Matrix.det_of_isUpperTriangular]
+  · simp only [pscMatrix, Matrix.of_apply, Fin.addCases]
+    rw [Finset.prod_congr rfl (g := fun _ => g.leadingCoeff)]
+    · simp
+    · intro i _
+      have hi : (i : ℕ) < f.natDegree - g.natDegree := by have := i.2; lia
+      simp only [hi, dite_true, coeff_X_pow_mul', Fin.val_castLT]
+      rw [leadingCoeff]
+      split_ifs
+      · congr 1
+        lia
+      · lia
+  · intro i c hci
+    have hc : (c : ℕ) < f.natDegree - g.natDegree := by have := c.2; lia
+    simp only [pscMatrix, Matrix.of_apply, Fin.addCases, hc, dite_true, coeff_X_pow_mul']
+    simp only [Fin.lt_def, id, Fin.val_castLT] at hci ⊢
+    split_ifs
+    · apply coeff_eq_zero_of_natDegree_lt
+      lia
+    · rfl
 
 end RealAlgebraBook.Ch07

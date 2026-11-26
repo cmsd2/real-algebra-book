@@ -121,6 +121,51 @@ theorem discr_depressed_cubic (p q : R) :
 
 end Ring
 
+section Domain
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- `lem-res-scalar`: scaling the first polynomial by a nonzero constant `c`
+multiplies the resultant by `c ^ deg g`. -/
+theorem resultant_C_mul_left_of_ne_zero {c : R} (hc : c ≠ 0) (f g : R[X]) :
+    resultant (C c * f) g = c ^ g.natDegree * resultant f g := by
+  rw [show (C c * f).natDegree = f.natDegree from natDegree_C_mul hc]
+  exact resultant_C_mul_left (f := f) (g := g) (m := f.natDegree) (n := g.natDegree) c
+
+/-- `lem-res-scalar`, second statement: scaling the second polynomial by a
+nonzero constant `d` multiplies the resultant by `d ^ deg f`. -/
+theorem resultant_C_mul_right_of_ne_zero {d : R} (hd : d ≠ 0) (f g : R[X]) :
+    resultant f (C d * g) = d ^ f.natDegree * resultant f g := by
+  rw [show (C d * g).natDegree = g.natDegree from natDegree_C_mul hd]
+  exact resultant_C_mul_right (f := f) (g := g) (m := f.natDegree) (n := g.natDegree) d
+
+/-- `lem-res-product`: the resultant is multiplicative in its second argument.
+The book proves it over `ℂ`; Mathlib proves it over any commutative ring, and
+over an integral domain the degrees add. -/
+theorem resultant_mul_right_of_ne_zero (f : R[X]) {g h : R[X]} (hg : g ≠ 0) (hh : h ≠ 0) :
+    resultant f (g * h) = resultant f g * resultant f h := by
+  have e := resultant_mul_right f g h f.natDegree le_rfl
+  rwa [← natDegree_mul hg hh] at e
+
+/-- `lem-res-product`: the resultant is multiplicative in its first argument. -/
+theorem resultant_mul_left_of_ne_zero {f g : R[X]} (hf : f ≠ 0) (hg : g ≠ 0) (h : R[X]) :
+    resultant (f * g) h = resultant f h * resultant g h := by
+  have e := resultant_mul_left f g h h.natDegree le_rfl
+  rwa [← natDegree_mul hf hg] at e
+
+/-- `cor-res-monomial`: `Res(f, c yᵏ) = (-1)^(m k) c^m f(0)^k` for `c ≠ 0`,
+where `m = deg f` and `f(0)` is the constant coefficient. -/
+theorem resultant_C_mul_X_pow (f : R[X]) {c : R} (hc : c ≠ 0) (k : ℕ) :
+    resultant f (C c * X ^ k) = (-1) ^ (f.natDegree * k) * c ^ f.natDegree * f.coeff 0 ^ k := by
+  have hk : (C c * X ^ k : R[X]).natDegree = k := by
+    rw [natDegree_C_mul hc, natDegree_X_pow]
+  have e := resultant_C_mul_right (f := f) (g := (X ^ k : R[X])) (m := f.natDegree) (n := k) c
+  rw [resultant_X_pow_right f _ k le_rfl] at e
+  rw [hk, e]
+  ring
+
+end Domain
+
 section Complex
 
 /-- `thm-resultant-roots`: over `ℂ`, if `f` has leading coefficient `a` and

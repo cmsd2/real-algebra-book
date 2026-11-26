@@ -1,12 +1,12 @@
-## Chapter 11 {#sec-solutions-11}
+## Chapter 12 {#sec-solutions-12}
 
 ```{python}
 #| include: false
-from checks.ch05 import res as ch11_resultant
-from checks.ch09 import mx as ch11_mx
+from checks.ch05 import res as ch12_resultant
+from checks.ch10 import mx as ch12_mx
 
-ch11_x, ch11_y, ch11_w, ch11_z = sp.symbols("x y w z")
-ch11_CL = "fs : [x^2 + y^2 - 1, y - x]$ P : projection(fs)[2]$ D : cad_plane(fs)$"
+ch12_x, ch12_y, ch12_w, ch12_z = sp.symbols("x y w z")
+ch12_CL = "fs : [x^2 + y^2 - 1, y - x]$ P : projection(fs)[2]$ D : cad_plane(fs)$"
 ```
 
 **@exr-ch11-arc.** The formula asks for a point of the circle below the
@@ -27,17 +27,17 @@ line, not below it.
 
 ```{python}
 #| include: false
-ch11_t = ch11_mx("map(lambda([r], [r[2], r[3]]), args(qe_table(D, P, lambda([s], is(s[1] = 0 and s[2] < 0)), exists)))",
-                 setup=ch11_CL)
-check(ch11_t == "[[[-1,-1,-1,1],false],[[-1,0,-1,1],false],[[-1,1,-1,1],false],[[-1,1,-1,0],false],"
+ch12_t = ch12_mx("map(lambda([r], [r[2], r[3]]), args(qe_table(D, P, lambda([s], is(s[1] = 0 and s[2] < 0)), exists)))",
+                 setup=ch12_CL)
+check(ch12_t == "[[[-1,-1,-1,1],false],[[-1,0,-1,1],false],[[-1,1,-1,1],false],[[-1,1,-1,0],false],"
                 "[[-1,1,-1,-1],true],[[-1,1,0,-1],true],[[-1,1,1,-1],true],[[-1,1,1,0],true],"
                 "[[-1,1,1,1],true],[[0,1,1,1],true],[[1,1,1,1],false]]", "QE table for the arc")
-ch11_rows = [([-1, -1, -1, 1], False), ([-1, 0, -1, 1], False), ([-1, 1, -1, 1], False), ([-1, 1, -1, 0], False),
+ch12_rows = [([-1, -1, -1, 1], False), ([-1, 0, -1, 1], False), ([-1, 1, -1, 1], False), ([-1, 1, -1, 0], False),
              ([-1, 1, -1, -1], True), ([-1, 1, 0, -1], True), ([-1, 1, 1, -1], True), ([-1, 1, 1, 0], True),
              ([-1, 1, 1, 1], True), ([0, 1, 1, 1], True), ([1, 1, 1, 1], False)]
-check(all((s[0] <= 0 and (s[3] < 0 or s[2] > 0)) == t for s, t in ch11_rows), "the formula matches the table")
-check(sp.solve_univariate_inequality(ch11_x - 1 <= 0, ch11_x, relational=False).intersect(
-      sp.solve_univariate_inequality(2 * ch11_x**2 - 1 < 0, ch11_x, relational=False).union(sp.Interval.open(0, sp.oo)))
+check(all((s[0] <= 0 and (s[3] < 0 or s[2] > 0)) == t for s, t in ch12_rows), "the formula matches the table")
+check(sp.solve_univariate_inequality(ch12_x - 1 <= 0, ch12_x, relational=False).intersect(
+      sp.solve_univariate_inequality(2 * ch12_x**2 - 1 < 0, ch12_x, relational=False).union(sp.Interval.open(0, sp.oo)))
       == sp.Interval.Lopen(-1 / sp.sqrt(2), 1), "the formula defines (-1/sqrt 2, 1]")
 ```
 
@@ -54,12 +54,12 @@ $x \le -2$.
 
 ```{python}
 #| include: false
-ch11_PR = "fs : [y^2 + x*y + 1, y]$ P : projection(fs)[2]$"
-check(ch11_mx("P", setup=ch11_PR) == "[x,x-2,x+2]", "projection")
-check(ch11_mx("map(lambda([r], r[3]), args(qe_table(cad_plane(fs), P, lambda([s], is(s[1] = 0 and s[2] > 0)), exists)))",
-              setup=ch11_PR) == "[true,true,false,false,false,false,false]", "true over (-oo, -2) and {-2}")
-check(ch11_resultant(ch11_y**2 + ch11_x * ch11_y + 1, ch11_y, ch11_y) == 1, "resultant 1")
-check(sp.solve(ch11_y**2 - 2 * ch11_y + 1, ch11_y) == [1], "at x = -2 the root is y = 1 > 0")
+ch12_PR = "fs : [y^2 + x*y + 1, y]$ P : projection(fs)[2]$"
+check(ch12_mx("P", setup=ch12_PR) == "[x,x-2,x+2]", "projection")
+check(ch12_mx("map(lambda([r], r[3]), args(qe_table(cad_plane(fs), P, lambda([s], is(s[1] = 0 and s[2] > 0)), exists)))",
+              setup=ch12_PR) == "[true,true,false,false,false,false,false]", "true over (-oo, -2) and {-2}")
+check(ch12_resultant(ch12_y**2 + ch12_x * ch12_y + 1, ch12_y, ch12_y) == 1, "resultant 1")
+check(sp.solve(ch12_y**2 - 2 * ch12_y + 1, ch12_y) == [1], "at x = -2 the root is y = 1 > 0")
 ```
 
 **@exr-ch11-qf.** If $\Psi$ is a sign condition $f > 0$, $f = 0$,
@@ -79,9 +79,9 @@ exactly then.
 
 ```{python}
 #| include: false
-check(ch11_mx("base_list(forall_y(D, lambda([s], is(s[1] >= 0))))", setup=ch11_CL)
+check(ch12_mx("base_list(forall_y(D, lambda([s], is(s[1] >= 0))))", setup=ch12_CL)
       == '[["interval",-2],["point",-1],["point",1],["interval",2]]', "four true base cells")
-check(sp.solve_univariate_inequality(ch11_x**2 >= 1, ch11_x, relational=False)
+check(sp.solve_univariate_inequality(ch12_x**2 >= 1, ch12_x, relational=False)
       == sp.Union(sp.Interval(-sp.oo, -1), sp.Interval(1, sp.oo)), "|x| >= 1")
 ```
 
@@ -96,11 +96,11 @@ of @exm-ellipse-in-circle, since $144 \cdot \tfrac14 - 35 = 1 > 0$.
 
 ```{python}
 #| include: false
-ch11_A, ch11_B, ch11_c = sp.Rational(1, 2), sp.Rational(3, 4), sp.Rational(1, 2)
-ch11_px, ch11_py = sp.Rational(9, 10), sp.Rational(45, 100)
-check(ch11_B**2 * (ch11_px - ch11_c)**2 + ch11_A**2 * ch11_py**2 == ch11_A**2 * ch11_B**2, "the point is on the ellipse")
-check(ch11_px**2 + ch11_py**2 == sp.Rational(10125, 10000), "x^2 + y^2 = 1.0125")
-check(144 * ch11_c**2 - 35 == 1, "144 c^2 - 35 = 1 > 0")
+ch12_A, ch12_B, ch12_c = sp.Rational(1, 2), sp.Rational(3, 4), sp.Rational(1, 2)
+ch12_px, ch12_py = sp.Rational(9, 10), sp.Rational(45, 100)
+check(ch12_B**2 * (ch12_px - ch12_c)**2 + ch12_A**2 * ch12_py**2 == ch12_A**2 * ch12_B**2, "the point is on the ellipse")
+check(ch12_px**2 + ch12_py**2 == sp.Rational(10125, 10000), "x^2 + y^2 = 1.0125")
+check(144 * ch12_c**2 - 35 == 1, "144 c^2 - 35 = 1 > 0")
 ```
 
 **@exr-ch11-psi.** $\psi_1(W, Z)$ is
@@ -114,10 +114,10 @@ $W = U^2 = (Z^2)^2 = Z^4$.
 
 ```{python}
 #| include: false
-ch11_u = sp.symbols("u")
-check(sp.expand((ch11_z**2)**2) == ch11_z**4, "(Z^2)^2 = Z^4")
-check(sp.solve([ch11_w - ch11_u**2, ch11_u - ch11_z**2], [ch11_w, ch11_u], dict=True)
-      == [{ch11_w: ch11_z**4, ch11_u: ch11_z**2}], "W = U^2, U = Z^2 forces W = Z^4")
+ch12_u = sp.symbols("u")
+check(sp.expand((ch12_z**2)**2) == ch12_z**4, "(Z^2)^2 = Z^4")
+check(sp.solve([ch12_w - ch12_u**2, ch12_u - ch12_z**2], [ch12_w, ch12_u], dict=True)
+      == [{ch12_w: ch12_z**4, ch12_u: ch12_z**2}], "W = U^2, U = Z^2 forces W = Z^4")
 ```
 
 **@exr-ch11-signs.** The signs of $x^3 - x$ on its seven cells are
@@ -138,15 +138,15 @@ all different.
 
 ```{python}
 #| include: false
-ch11_G = [ch11_x**3 - ch11_x, 3 * ch11_x**2 - 1, 6 * ch11_x, sp.Integer(6)]
-ch11_pts = [-2, -1, sp.Rational(-3, 4), -1 / sp.sqrt(3), sp.Rational(-1, 2), 0, sp.Rational(1, 2),
+ch12_G = [ch12_x**3 - ch12_x, 3 * ch12_x**2 - 1, 6 * ch12_x, sp.Integer(6)]
+ch12_pts = [-2, -1, sp.Rational(-3, 4), -1 / sp.sqrt(3), sp.Rational(-1, 2), 0, sp.Rational(1, 2),
             1 / sp.sqrt(3), sp.Rational(3, 4), 1, 2]
-ch11_sv = [tuple(int(sp.sign(g.subs(ch11_x, t))) for g in ch11_G) for t in ch11_pts]
-check(ch11_sv == [(-1, 1, -1, 1), (0, 1, -1, 1), (1, 1, -1, 1), (1, 0, -1, 1), (1, -1, -1, 1), (0, -1, 0, 1),
+ch12_sv = [tuple(int(sp.sign(g.subs(ch12_x, t))) for g in ch12_G) for t in ch12_pts]
+check(ch12_sv == [(-1, 1, -1, 1), (0, 1, -1, 1), (1, 1, -1, 1), (1, 0, -1, 1), (1, -1, -1, 1), (0, -1, 0, 1),
                   (-1, -1, 1, 1), (-1, 0, 1, 1), (-1, 1, 1, 1), (0, 1, 1, 1), (1, 1, 1, 1)], "sign vectors")
-check(len(set(ch11_sv)) == 11, "all eleven differ")
-check(sorted({int(sp.sign((ch11_x**3 - ch11_x).subs(ch11_x, t))) for t in (-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2)})
+check(len(set(ch12_sv)) == 11, "all eleven differ")
+check(sorted({int(sp.sign((ch12_x**3 - ch12_x).subs(ch12_x, t))) for t in (-2, -1, sp.Rational(-1, 2), 0, sp.Rational(1, 2), 1, 2)})
       == [-1, 0, 1], "x^3 - x alone takes three values on seven cells")
-check(sorted(set(sp.solve(ch11_x**3 - ch11_x)) | set(sp.solve(3 * ch11_x**2 - 1)) | {0}, key=float)
+check(sorted(set(sp.solve(ch12_x**3 - ch12_x)) | set(sp.solve(3 * ch12_x**2 - 1)) | {0}, key=float)
       == [-1, -1 / sp.sqrt(3), 0, 1 / sp.sqrt(3), 1], "five points")
 ```
