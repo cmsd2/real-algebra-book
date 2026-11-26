@@ -25,10 +25,36 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Maxima
+      # The hidden checks pin Maxima 5.50.0: chapters 5 and 13 describe
+      # the behaviour of that release. Ubuntu packages an older one, so
+      # build 5.50.0 from source with SBCL and cache the result.
+      - name: Install SBCL
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends maxima maxima-share
+          sudo apt-get install -y --no-install-recommends sbcl texinfo
+
+      - name: Cache Maxima 5.50.0
+        id: maxima-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/maxima
+          key: maxima-5.50.0-sbcl-${{ runner.os }}
+
+      - name: Build Maxima 5.50.0
+        if: steps.maxima-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o maxima.tar.gz \
+            https://sourceforge.net/projects/maxima/files/Maxima-source/5.50.0-source/maxima-5.50.0.tar.gz/download
+          tar xzf maxima.tar.gz
+          cd maxima-5.50.0
+          ./configure --enable-sbcl --prefix="$HOME/maxima"
+          make
+          make install
+
+      - name: Put Maxima on the PATH
+        run: |
+          echo "$HOME/maxima/bin" >> "$GITHUB_PATH"
+          "$HOME/maxima/bin/maxima" --version
 
       - uses: astral-sh/setup-uv@v10.4.0
 

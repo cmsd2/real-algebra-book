@@ -2,13 +2,16 @@
 
 [![Read the book](https://img.shields.io/badge/read-the_book-7a1f1f)](https://cmsd2.github.io/real-algebra-book/)
 
-{{ONE-SENTENCE DESCRIPTION, naming the reader's background generically.}}
+A proof-based book on the real algebra behind computer simplification,
+for readers with two first-year university courses in mathematics: signs
+and roots of polynomials, resultants, cylindrical algebraic decomposition,
+and where rewrite rules for logarithms, powers and roots hold.
 
 ## Layout
 
 - `_quarto.yml`, `index.qmd`, `chapters/*.qmd`: the book, as a Quarto
   book that renders to HTML and PDF.
-- `chapters/solutions/_chNN.qmd`: worked solutions, included by the
+- `chapters/solutions/_NN-name.qmd`: worked solutions, included by the
   solutions appendix.
 - `bib/`: the bibliography, one file per chapter plus `main.bib` for
   shared entries. Entries carry DOIs checked against Crossref.

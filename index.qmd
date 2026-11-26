@@ -49,7 +49,9 @@ trapped.
 
 Part II eliminates a variable. Resultants and subresultants turn
 questions about common roots of polynomials with parameters into
-questions about the parameters alone. The part ends by showing why over
+questions about the parameters alone. Resultants also give a symmetric
+matrix whose signs count real roots, and they add and multiply the real
+algebraic numbers of Part I. The part ends by showing why over
 the real numbers this needs inequalities as well as equations, which
 leads to semi-algebraic sets and to formulas with quantifiers, and it
 defines the connected sets that control how roots move.
