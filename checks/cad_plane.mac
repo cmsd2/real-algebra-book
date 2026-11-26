@@ -1,5 +1,5 @@
 /* Cylindrical algebraic decomposition of the plane, with exact
-   arithmetic. Chapter 9 of the book explains each part; the
+   arithmetic. Chapter 10 of the book explains each part; the
    chapter displays the sections between the [name] markers. */
 
 /* [signs] */

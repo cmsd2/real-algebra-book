@@ -1,14 +1,14 @@
-## Chapter 6 {#sec-solutions-6}
+## Chapter 7 {#sec-solutions-7}
 
 ```{python}
 #| include: false
-from checks.ch05 import degree_in as ch6_degree, res as ch6_res, row_matrix as ch6_rows
-from checks.ch05 import shifted_rows as ch6_shifted
-from checks.ch06 import chain as ch6_chain, chain_relations_hold as ch6_relations
-from checks.ch06 import nominal_coeffs as ch6_R, prem as ch6_prem, psc as ch6_psc
-from checks.ch06 import subres as ch6_subres
+from checks.ch05 import degree_in as ch7_degree, res as ch7_res, row_matrix as ch7_rows
+from checks.ch05 import shifted_rows as ch7_shifted
+from checks.ch07 import chain as ch7_chain, chain_relations_hold as ch7_relations
+from checks.ch07 import nominal_coeffs as ch7_R, prem as ch7_prem, psc as ch7_psc
+from checks.ch07 import subres as ch7_subres
 
-ch6_x, ch6_y = sp.symbols("x y")
+ch7_x, ch7_y = sp.symbols("x y")
 ```
 
 **@exr-ch6-compute.** Here $m = 3$ and $n = 2$. The resultant
@@ -26,13 +26,13 @@ itself, since $f = (y + 1)(y - 2)^2$.
 
 ```{python}
 #| include: false
-ch6_f, ch6_g = ch6_y**3 - 3 * ch6_y**2 + 4, ch6_y**2 - 4 * ch6_y + 4
-check(ch6_f.subs(ch6_y, 2) == 0 and ch6_res(ch6_f, ch6_g, ch6_y) == 0, "psc_0 = 0")
-ch6_M = ch6_rows(ch6_shifted(ch6_f, ch6_g, ch6_y, 1), ch6_y, [3, 2, 1, 0])
-check(ch6_M[:, :3] == sp.Matrix([[1, -3, 0], [1, -4, 4], [0, 1, -4]]), "the 3x3 matrix")
-check(1 * (16 - 4) + 3 * (-4 - 0) == 0 and ch6_psc(ch6_f, ch6_g, ch6_y, 1) == 0, "psc_1 = 0")
-check(ch6_degree(sp.gcd(ch6_f, ch6_g), ch6_y) == 2, "the gcd has degree 2")
-check(sp.factor(ch6_f) == (ch6_y - 2)**2 * (ch6_y + 1) and sp.gcd(ch6_f, ch6_g) == ch6_g, "gcd = g")
+ch7_f, ch7_g = ch7_y**3 - 3 * ch7_y**2 + 4, ch7_y**2 - 4 * ch7_y + 4
+check(ch7_f.subs(ch7_y, 2) == 0 and ch7_res(ch7_f, ch7_g, ch7_y) == 0, "psc_0 = 0")
+ch7_M = ch7_rows(ch7_shifted(ch7_f, ch7_g, ch7_y, 1), ch7_y, [3, 2, 1, 0])
+check(ch7_M[:, :3] == sp.Matrix([[1, -3, 0], [1, -4, 4], [0, 1, -4]]), "the 3x3 matrix")
+check(1 * (16 - 4) + 3 * (-4 - 0) == 0 and ch7_psc(ch7_f, ch7_g, ch7_y, 1) == 0, "psc_1 = 0")
+check(ch7_degree(sp.gcd(ch7_f, ch7_g), ch7_y) == 2, "the gcd has degree 2")
+check(sp.factor(ch7_f) == (ch7_y - 2)**2 * (ch7_y + 1) and sp.gcd(ch7_f, ch7_g) == ch7_g, "gcd = g")
 ```
 
 **@exr-ch6-linear.** Here $m = 2$, $n = 1$ and
@@ -50,13 +50,13 @@ $\operatorname{prem}(f, g) = b_1^2 f(-b_0/b_1)$ as well.
 
 ```{python}
 #| include: false
-ch6_a0, ch6_a1, ch6_a2, ch6_b0, ch6_b1 = sp.symbols("a0 a1 a2 b0 b1")
-ch6_fl = ch6_a2 * ch6_y**2 + ch6_a1 * ch6_y + ch6_a0
-ch6_gl = ch6_b1 * ch6_y + ch6_b0
-sym_equal(ch6_subres(ch6_fl, ch6_gl, ch6_y, 0), ch6_a2 * ch6_b0**2 - ch6_a1 * ch6_b1 * ch6_b0 + ch6_a0 * ch6_b1**2,
+ch7_a0, ch7_a1, ch7_a2, ch7_b0, ch7_b1 = sp.symbols("a0 a1 a2 b0 b1")
+ch7_fl = ch7_a2 * ch7_y**2 + ch7_a1 * ch7_y + ch7_a0
+ch7_gl = ch7_b1 * ch7_y + ch7_b0
+sym_equal(ch7_subres(ch7_fl, ch7_gl, ch7_y, 0), ch7_a2 * ch7_b0**2 - ch7_a1 * ch7_b1 * ch7_b0 + ch7_a0 * ch7_b1**2,
           "S_0 expanded")
-sym_equal(ch6_subres(ch6_fl, ch6_gl, ch6_y, 0), ch6_b1**2 * ch6_fl.subs(ch6_y, -ch6_b0 / ch6_b1), "S_0 = b1^2 f(-b0/b1)")
-sym_equal(ch6_prem(ch6_fl, ch6_gl, ch6_y), ch6_b1**2 * ch6_fl.subs(ch6_y, -ch6_b0 / ch6_b1), "prem = b1^2 f(-b0/b1)")
+sym_equal(ch7_subres(ch7_fl, ch7_gl, ch7_y, 0), ch7_b1**2 * ch7_fl.subs(ch7_y, -ch7_b0 / ch7_b1), "S_0 = b1^2 f(-b0/b1)")
+sym_equal(ch7_prem(ch7_fl, ch7_gl, ch7_y), ch7_b1**2 * ch7_fl.subs(ch7_y, -ch7_b0 / ch7_b1), "prem = b1^2 f(-b0/b1)")
 ```
 
 **@exr-ch6-parameter.** Both polynomials are monic in $y$,
@@ -75,15 +75,15 @@ both $y^2 + y + 1$.
 
 ```{python}
 #| include: false
-ch6_F, ch6_G = ch6_y**2 + ch6_x * ch6_y + 1, ch6_y**2 + ch6_y + ch6_x
-check(sp.factor(ch6_psc(ch6_F, ch6_G, ch6_y, 0)) == (ch6_x - 1)**2 * (ch6_x + 2), "psc_0")
-check(ch6_psc(ch6_F, ch6_G, ch6_y, 1) == 1 - ch6_x, "psc_1")
-sym_equal(ch6_subres(ch6_F, ch6_G, ch6_y, 1), -(ch6_x - 1) * (ch6_y - 1), "S_1")
-check(sp.gcd(ch6_F.subs(ch6_x, -2), ch6_G.subs(ch6_x, -2)) == ch6_y - 1, "gcd y - 1 at x = -2")
-sym_equal(ch6_F.subs(ch6_x, -2), (ch6_y - 1)**2, "F at x = -2")
-sym_equal(ch6_G.subs(ch6_x, -2), (ch6_y - 1) * (ch6_y + 2), "G at x = -2")
-check(ch6_F.subs(ch6_x, 1) == ch6_G.subs(ch6_x, 1) == ch6_y**2 + ch6_y + 1, "equal at x = 1")
-check(all(sp.gcd(ch6_F.subs(ch6_x, a), ch6_G.subs(ch6_x, a)) == 1 for a in (-3, -1, 0, 2, 5)), "coprime elsewhere")
+ch7_F, ch7_G = ch7_y**2 + ch7_x * ch7_y + 1, ch7_y**2 + ch7_y + ch7_x
+check(sp.factor(ch7_psc(ch7_F, ch7_G, ch7_y, 0)) == (ch7_x - 1)**2 * (ch7_x + 2), "psc_0")
+check(ch7_psc(ch7_F, ch7_G, ch7_y, 1) == 1 - ch7_x, "psc_1")
+sym_equal(ch7_subres(ch7_F, ch7_G, ch7_y, 1), -(ch7_x - 1) * (ch7_y - 1), "S_1")
+check(sp.gcd(ch7_F.subs(ch7_x, -2), ch7_G.subs(ch7_x, -2)) == ch7_y - 1, "gcd y - 1 at x = -2")
+sym_equal(ch7_F.subs(ch7_x, -2), (ch7_y - 1)**2, "F at x = -2")
+sym_equal(ch7_G.subs(ch7_x, -2), (ch7_y - 1) * (ch7_y + 2), "G at x = -2")
+check(ch7_F.subs(ch7_x, 1) == ch7_G.subs(ch7_x, 1) == ch7_y**2 + ch7_y + 1, "equal at x = 1")
+check(all(sp.gcd(ch7_F.subs(ch7_x, a), ch7_G.subs(ch7_x, a)) == 1 for a in (-3, -1, 0, 2, 5)), "coprime elsewhere")
 ```
 
 **@exr-ch6-leading.** The matrix $M_0$ is the Sylvester matrix
@@ -103,12 +103,12 @@ the theorem says nothing.
 
 ```{python}
 #| include: false
-ch6_Fl, ch6_Gl = ch6_x * ch6_y**2 + 1, ch6_x * ch6_y + 1
-check(ch6_rows(ch6_shifted(ch6_Fl, ch6_Gl, ch6_y, 0), ch6_y, [2, 1, 0])
-      == sp.Matrix([[ch6_x, 0, 1], [ch6_x, 1, 0], [0, ch6_x, 1]]), "the Sylvester matrix")
-check(sp.factor(ch6_psc(ch6_Fl, ch6_Gl, ch6_y, 0)) == ch6_x * (ch6_x + 1), "psc_0 = x(x + 1)")
-check(sp.gcd(ch6_Fl.subs(ch6_x, 0), ch6_Gl.subs(ch6_x, 0)) == 1, "coprime at x = 0")
-check(ch6_Fl.subs(ch6_x, 0) == 1 and ch6_Gl.subs(ch6_x, 0) == 1, "f_0 = g_0 = 1")
+ch7_Fl, ch7_Gl = ch7_x * ch7_y**2 + 1, ch7_x * ch7_y + 1
+check(ch7_rows(ch7_shifted(ch7_Fl, ch7_Gl, ch7_y, 0), ch7_y, [2, 1, 0])
+      == sp.Matrix([[ch7_x, 0, 1], [ch7_x, 1, 0], [0, ch7_x, 1]]), "the Sylvester matrix")
+check(sp.factor(ch7_psc(ch7_Fl, ch7_Gl, ch7_y, 0)) == ch7_x * (ch7_x + 1), "psc_0 = x(x + 1)")
+check(sp.gcd(ch7_Fl.subs(ch7_x, 0), ch7_Gl.subs(ch7_x, 0)) == 1, "coprime at x = 0")
+check(ch7_Fl.subs(ch7_x, 0) == 1 and ch7_Gl.subs(ch7_x, 0) == 1, "f_0 = g_0 = 1")
 ```
 
 **@exr-ch6-distinct-roots.** Write $f = a\prod_{i=1}^{k}(y - r_i)^{e_i}$
@@ -139,13 +139,13 @@ $4 - 2 = 2$ distinct roots, $\pm 1$.
 
 ```{python}
 #| include: false
-ch6_q = ch6_y**4 - 2 * ch6_y**2 + 1
-check([ch6_psc(ch6_q, sp.diff(ch6_q, ch6_y), ch6_y, j) for j in range(3)] == [0, 0, -16], "psc list")
-check(sp.factor(ch6_q) == (ch6_y - 1)**2 * (ch6_y + 1)**2, "f = (y - 1)^2 (y + 1)^2")
-check(sp.gcd(ch6_q, sp.diff(ch6_q, ch6_y)) == ch6_y**2 - 1, "gcd(f, f') = y^2 - 1 = P")
-ch6_e = sp.expand((ch6_y - 1)**3 * (ch6_y + 2)**2 * (ch6_y - 3))
-ch6_d = next(j for j in range(5) if ch6_psc(ch6_e, sp.diff(ch6_e, ch6_y), ch6_y, j) != 0)
-check(ch6_d == 3 and 6 - ch6_d == 3, "a degree 6 example with 3 distinct roots")
+ch7_q = ch7_y**4 - 2 * ch7_y**2 + 1
+check([ch7_psc(ch7_q, sp.diff(ch7_q, ch7_y), ch7_y, j) for j in range(3)] == [0, 0, -16], "psc list")
+check(sp.factor(ch7_q) == (ch7_y - 1)**2 * (ch7_y + 1)**2, "f = (y - 1)^2 (y + 1)^2")
+check(sp.gcd(ch7_q, sp.diff(ch7_q, ch7_y)) == ch7_y**2 - 1, "gcd(f, f') = y^2 - 1 = P")
+ch7_e = sp.expand((ch7_y - 1)**3 * (ch7_y + 2)**2 * (ch7_y - 3))
+ch7_d = next(j for j in range(5) if ch7_psc(ch7_e, sp.diff(ch7_e, ch7_y), ch7_y, j) != 0)
+check(ch7_d == 3 and 6 - ch7_d == 3, "a degree 6 example with 3 distinct roots")
 ```
 
 **@exr-ch6-chain.** The functions of @sec-subres-definitions, or the
@@ -172,16 +172,16 @@ $-2y^2 = -S_2$.
 
 ```{python}
 #| include: false
-ch6_fc, ch6_gc = ch6_y**6 + 1, ch6_y**5 + ch6_y**2
-ch6_S = ch6_chain(ch6_fc, ch6_gc, ch6_y)
-check(ch6_S == {6: ch6_fc, 5: ch6_gc, 4: 1 - ch6_y**3, 3: ch6_y**3 - 1, 2: 2 * ch6_y**2, 1: -4, 0: 8},
+ch7_fc, ch7_gc = ch7_y**6 + 1, ch7_y**5 + ch7_y**2
+ch7_S = ch7_chain(ch7_fc, ch7_gc, ch7_y)
+check(ch7_S == {6: ch7_fc, 5: ch7_gc, 4: 1 - ch7_y**3, 3: ch7_y**3 - 1, 2: 2 * ch7_y**2, 1: -4, 0: 8},
       "the chain")
-check(ch6_R(ch6_S, ch6_y) == {6: 1, 5: 1, 4: 0, 3: 1, 2: 2, 1: 0, 0: 8}, "the principal coefficients")
-check(ch6_prem(ch6_fc, ch6_gc, ch6_y) == 1 - ch6_y**3, "prem(S6, S5)")
-sym_equal(ch6_y * ch6_gc + (1 - ch6_y**3), ch6_fc, "the division")
-check(ch6_prem(ch6_gc, 1 - ch6_y**3, ch6_y) == -2 * ch6_y**2, "prem(S5, S4) = -2y^2")
-sym_equal(ch6_y**2 * (1 - ch6_y**3) - 2 * ch6_y**2, -(ch6_y**5 + ch6_y**2), "the second division")
-check(ch6_relations(ch6_fc, ch6_gc, ch6_y) == 5, "all the relations of the theorem")
+check(ch7_R(ch7_S, ch7_y) == {6: 1, 5: 1, 4: 0, 3: 1, 2: 2, 1: 0, 0: 8}, "the principal coefficients")
+check(ch7_prem(ch7_fc, ch7_gc, ch7_y) == 1 - ch7_y**3, "prem(S6, S5)")
+sym_equal(ch7_y * ch7_gc + (1 - ch7_y**3), ch7_fc, "the division")
+check(ch7_prem(ch7_gc, 1 - ch7_y**3, ch7_y) == -2 * ch7_y**2, "prem(S5, S4) = -2y^2")
+sym_equal(ch7_y**2 * (1 - ch7_y**3) - 2 * ch7_y**2, -(ch7_y**5 + ch7_y**2), "the second division")
+check(ch7_relations(ch7_fc, ch7_gc, ch7_y) == 5, "all the relations of the theorem")
 ```
 
 **@exr-ch6-zero.** By @lem-subres-combination,
@@ -193,9 +193,9 @@ is then zero too.
 
 ```{python}
 #| include: false
-ch6_h = ch6_y**3 + ch6_y + 1
-ch6_fz, ch6_gz = sp.expand(ch6_h * (ch6_y**2 + 2)), sp.expand(ch6_h * (ch6_y - 4))
-check([ch6_subres(ch6_fz, ch6_gz, ch6_y, j) for j in range(3)] == [0, 0, 0], "S_0 = S_1 = S_2 = 0")
-check([ch6_psc(ch6_fz, ch6_gz, ch6_y, j) for j in range(3)] == [0, 0, 0], "psc_0 = psc_1 = psc_2 = 0")
-check(ch6_psc(ch6_fz, ch6_gz, ch6_y, 3) != 0, "psc_3 is not zero")
+ch7_h = ch7_y**3 + ch7_y + 1
+ch7_fz, ch7_gz = sp.expand(ch7_h * (ch7_y**2 + 2)), sp.expand(ch7_h * (ch7_y - 4))
+check([ch7_subres(ch7_fz, ch7_gz, ch7_y, j) for j in range(3)] == [0, 0, 0], "S_0 = S_1 = S_2 = 0")
+check([ch7_psc(ch7_fz, ch7_gz, ch7_y, j) for j in range(3)] == [0, 0, 0], "psc_0 = psc_1 = psc_2 = 0")
+check(ch7_psc(ch7_fz, ch7_gz, ch7_y, 3) != 0, "psc_3 is not zero")
 ```

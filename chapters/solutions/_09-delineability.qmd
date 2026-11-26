@@ -1,14 +1,14 @@
-## Chapter 8 {#sec-solutions-8}
+## Chapter 9 {#sec-solutions-9}
 
 ```{python}
 #| include: false
-from checks.ch05 import CH5_CODE as ch8_res_code, res as ch8_resultant
-from checks.ch08 import distinct_complex_count as ch8_ndist
-from checks.ch08 import distinct_real_roots as ch8_real
-from checks.ch08 import gcd_degree as ch8_gcddeg
-from checks.ch08 import psc as ch8_psc
+from checks.ch05 import CH5_CODE as ch9_res_code, res as ch9_resultant
+from checks.ch09 import distinct_complex_count as ch9_ndist
+from checks.ch09 import distinct_real_roots as ch9_real
+from checks.ch09 import gcd_degree as ch9_gcddeg
+from checks.ch09 import psc as ch9_psc
 
-ch8_x, ch8_y = sp.symbols("x y")
+ch9_x, ch9_y = sp.symbols("x y")
 ```
 
 **@exr-ch8-two-roots.** As a polynomial in $y$, $f$ has leading
@@ -26,17 +26,17 @@ is the single sector $(-1, 1) \times \mathbb{R}$.
 
 ```{python}
 #| include: false
-ch8_f1 = ch8_y**2 - 2 * ch8_x * ch8_y + 1
-check(sp.discriminant(ch8_f1, ch8_y) == 4 * ch8_x**2 - 4, "discriminant 4x^2 - 4")
-check(sp.expand(ch8_resultant(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y)) == 4 - 4 * ch8_x**2, "resultant 4 - 4x^2")
-check(ch8_psc(ch8_f1, sp.diff(ch8_f1, ch8_y), ch8_y, 0) == 4 - 4 * ch8_x**2, "psc_0 from the determinant")
-ch8_r = sp.solve(ch8_f1, ch8_y)
-check(set(ch8_r) == {ch8_x - sp.sqrt(ch8_x**2 - 1), ch8_x + sp.sqrt(ch8_x**2 - 1)}, "roots x +- sqrt(x^2 - 1)")
-check(ch8_real(ch8_f1.subs(ch8_x, -2), ch8_y) == [-2 - sp.sqrt(3), -2 + sp.sqrt(3)], "two sections at x = -2")
-check(ch8_real(ch8_f1.subs(ch8_x, 2), ch8_y) == [2 - sp.sqrt(3), 2 + sp.sqrt(3)], "two sections at x = 2")
-check(sp.roots(ch8_f1.subs(ch8_x, -1), ch8_y) == {-1: 2} and sp.roots(ch8_f1.subs(ch8_x, 1), ch8_y) == {1: 2},
+ch9_f1 = ch9_y**2 - 2 * ch9_x * ch9_y + 1
+check(sp.discriminant(ch9_f1, ch9_y) == 4 * ch9_x**2 - 4, "discriminant 4x^2 - 4")
+check(sp.expand(ch9_resultant(ch9_f1, sp.diff(ch9_f1, ch9_y), ch9_y)) == 4 - 4 * ch9_x**2, "resultant 4 - 4x^2")
+check(ch9_psc(ch9_f1, sp.diff(ch9_f1, ch9_y), ch9_y, 0) == 4 - 4 * ch9_x**2, "psc_0 from the determinant")
+ch9_r = sp.solve(ch9_f1, ch9_y)
+check(set(ch9_r) == {ch9_x - sp.sqrt(ch9_x**2 - 1), ch9_x + sp.sqrt(ch9_x**2 - 1)}, "roots x +- sqrt(x^2 - 1)")
+check(ch9_real(ch9_f1.subs(ch9_x, -2), ch9_y) == [-2 - sp.sqrt(3), -2 + sp.sqrt(3)], "two sections at x = -2")
+check(ch9_real(ch9_f1.subs(ch9_x, 2), ch9_y) == [2 - sp.sqrt(3), 2 + sp.sqrt(3)], "two sections at x = 2")
+check(sp.roots(ch9_f1.subs(ch9_x, -1), ch9_y) == {-1: 2} and sp.roots(ch9_f1.subs(ch9_x, 1), ch9_y) == {1: 2},
       "double roots at x = -1 and x = 1")
-check(ch8_real(ch8_f1.subs(ch8_x, 0), ch8_y) == [] and ch8_real(ch8_f1.subs(ch8_x, sp.Rational(1, 2)), ch8_y) == [],
+check(ch9_real(ch9_f1.subs(ch9_x, 0), ch9_y) == [] and ch9_real(ch9_f1.subs(ch9_x, sp.Rational(1, 2)), ch9_y) == [],
       "no real roots inside (-1, 1)")
 ```
 
@@ -58,15 +58,15 @@ That is why a root escapes to infinity there.
 
 ```{python}
 #| include: false
-ch8_f2 = ch8_x * ch8_y**2 + ch8_y - 1
-sym_equal(ch8_resultant(ch8_f2, sp.diff(ch8_f2, ch8_y), ch8_y), -ch8_x * (4 * ch8_x + 1), "resultant -x(4x+1)")
-check(sp.discriminant(ch8_f2, ch8_y) == 4 * ch8_x + 1, "discriminant 1 + 4x")
-for ch8_c, ch8_k in ((-1, 0), (sp.Rational(-1, 4), 1), (sp.Rational(-1, 8), 2), (0, 1), (1, 2)):
-    check(len(ch8_real(ch8_f2.subs(ch8_x, ch8_c), ch8_y)) == ch8_k, f"{ch8_k} real roots at x = {ch8_c}")
-check(sp.roots(ch8_f2.subs(ch8_x, sp.Rational(-1, 4)), ch8_y) == {2: 2}, "double root 2 at x = -1/4")
-check(ch8_real(ch8_f2.subs(ch8_x, sp.Rational(-1, 8)), ch8_y) == [4 - 2 * sp.sqrt(2), 4 + 2 * sp.sqrt(2)],
+ch9_f2 = ch9_x * ch9_y**2 + ch9_y - 1
+sym_equal(ch9_resultant(ch9_f2, sp.diff(ch9_f2, ch9_y), ch9_y), -ch9_x * (4 * ch9_x + 1), "resultant -x(4x+1)")
+check(sp.discriminant(ch9_f2, ch9_y) == 4 * ch9_x + 1, "discriminant 1 + 4x")
+for ch9_c, ch9_k in ((-1, 0), (sp.Rational(-1, 4), 1), (sp.Rational(-1, 8), 2), (0, 1), (1, 2)):
+    check(len(ch9_real(ch9_f2.subs(ch9_x, ch9_c), ch9_y)) == ch9_k, f"{ch9_k} real roots at x = {ch9_c}")
+check(sp.roots(ch9_f2.subs(ch9_x, sp.Rational(-1, 4)), ch9_y) == {2: 2}, "double root 2 at x = -1/4")
+check(ch9_real(ch9_f2.subs(ch9_x, sp.Rational(-1, 8)), ch9_y) == [4 - 2 * sp.sqrt(2), 4 + 2 * sp.sqrt(2)],
       "roots 4 +- 2 sqrt 2 at x = -1/8")
-check(ch8_f2.subs(ch8_x, 0) == ch8_y - 1, "f(0, y) = y - 1")
+check(ch9_f2.subs(ch9_x, 0) == ch9_y - 1, "f(0, y) = y - 1")
 ```
 
 **@exr-ch8-cubic.** Here $\partial f/\partial y = 3y^2 + 1$, and
@@ -85,13 +85,13 @@ is a single section over $\mathbb{R}$.
 
 ```{python}
 #| include: false
-ch8_f3 = ch8_y**3 + ch8_y - ch8_x
-check(sp.expand(ch8_resultant(ch8_f3, sp.diff(ch8_f3, ch8_y), ch8_y)) == 27 * ch8_x**2 + 4, "resultant 27x^2 + 4")
-check(maxima("res(y^3 + y - x, diff(y^3 + y - x, y), y)", setup=ch8_res_code) == "27*x^2+4", "Maxima res")
-check(ch8_real(ch8_f3.subs(ch8_x, 0), ch8_y) == [0], "one real root at x = 0")
-for ch8_c in (-5, -1, sp.Rational(1, 3), 2, 7):
-    check(len(ch8_real(ch8_f3.subs(ch8_x, ch8_c), ch8_y)) == 1, f"one real root at x = {ch8_c}")
-    check(ch8_ndist(ch8_f3.subs(ch8_x, ch8_c), ch8_y) == 3, f"three distinct roots at x = {ch8_c}")
+ch9_f3 = ch9_y**3 + ch9_y - ch9_x
+check(sp.expand(ch9_resultant(ch9_f3, sp.diff(ch9_f3, ch9_y), ch9_y)) == 27 * ch9_x**2 + 4, "resultant 27x^2 + 4")
+check(maxima("res(y^3 + y - x, diff(y^3 + y - x, y), y)", setup=ch9_res_code) == "27*x^2+4", "Maxima res")
+check(ch9_real(ch9_f3.subs(ch9_x, 0), ch9_y) == [0], "one real root at x = 0")
+for ch9_c in (-5, -1, sp.Rational(1, 3), 2, 7):
+    check(len(ch9_real(ch9_f3.subs(ch9_x, ch9_c), ch9_y)) == 1, f"one real root at x = {ch9_c}")
+    check(ch9_ndist(ch9_f3.subs(ch9_x, ch9_c), ch9_y) == 3, f"three distinct roots at x = {ch9_c}")
 ```
 
 **@exr-ch8-cusp.** Here $\partial f/\partial y = 3y^2 - 3$ and
@@ -118,20 +118,20 @@ hold on the whole of each cell.
 
 ```{python}
 #| include: false
-ch8_f4 = ch8_y**3 - 3 * ch8_y + ch8_x
-ch8_d4 = sp.diff(ch8_f4, ch8_y)
-check(sp.expand(ch8_resultant(ch8_f4, ch8_d4, ch8_y)) == 27 * ch8_x**2 - 108, "resultant 27x^2 - 108")
-sym_equal(27 * ch8_x**2 - 108, 27 * (ch8_x - 2) * (ch8_x + 2), "factorisation")
-check(ch8_psc(ch8_f4, ch8_d4, ch8_y, 1) == -18, "psc_1 = -18 from the determinant")
+ch9_f4 = ch9_y**3 - 3 * ch9_y + ch9_x
+ch9_d4 = sp.diff(ch9_f4, ch9_y)
+check(sp.expand(ch9_resultant(ch9_f4, ch9_d4, ch9_y)) == 27 * ch9_x**2 - 108, "resultant 27x^2 - 108")
+sym_equal(27 * ch9_x**2 - 108, 27 * (ch9_x - 2) * (ch9_x + 2), "factorisation")
+check(ch9_psc(ch9_f4, ch9_d4, ch9_y, 1) == -18, "psc_1 = -18 from the determinant")
 check(sp.Matrix([[1, 0, -3], [3, 0, -3], [0, 3, 0]]).det() == -18, "the 3x3 determinant")
-check((ch8_f4.subs(ch8_y, 1), ch8_f4.subs(ch8_y, -1)) == (ch8_x - 2, ch8_x + 2), "f(a, 1) and f(a, -1)")
-sym_equal(ch8_f4.subs(ch8_x, -2), (ch8_y - 2) * (ch8_y + 1)**2, "factorisation at x = -2")
-sym_equal(ch8_f4.subs(ch8_x, 2), (ch8_y - 1)**2 * (ch8_y + 2), "factorisation at x = 2")
-check(ch8_real(ch8_f4.subs(ch8_x, 0), ch8_y) == [-sp.sqrt(3), 0, sp.sqrt(3)], "three roots at x = 0")
-for ch8_c, ch8_k in ((-3, 1), (-2, 2), (0, 3), (2, 2), (3, 1)):
-    check(len(ch8_real(ch8_f4.subs(ch8_x, ch8_c), ch8_y)) == ch8_k, f"{ch8_k} real roots at x = {ch8_c}")
-check(abs(float(ch8_real(ch8_f4.subs(ch8_x, -3), ch8_y)[0]) - 2.104) < 5e-4, "root near 2.104 at x = -3")
-check(abs(float(ch8_real(ch8_f4.subs(ch8_x, 3), ch8_y)[0]) + 2.104) < 5e-4, "root near -2.104 at x = 3")
+check((ch9_f4.subs(ch9_y, 1), ch9_f4.subs(ch9_y, -1)) == (ch9_x - 2, ch9_x + 2), "f(a, 1) and f(a, -1)")
+sym_equal(ch9_f4.subs(ch9_x, -2), (ch9_y - 2) * (ch9_y + 1)**2, "factorisation at x = -2")
+sym_equal(ch9_f4.subs(ch9_x, 2), (ch9_y - 1)**2 * (ch9_y + 2), "factorisation at x = 2")
+check(ch9_real(ch9_f4.subs(ch9_x, 0), ch9_y) == [-sp.sqrt(3), 0, sp.sqrt(3)], "three roots at x = 0")
+for ch9_c, ch9_k in ((-3, 1), (-2, 2), (0, 3), (2, 2), (3, 1)):
+    check(len(ch9_real(ch9_f4.subs(ch9_x, ch9_c), ch9_y)) == ch9_k, f"{ch9_k} real roots at x = {ch9_c}")
+check(abs(float(ch9_real(ch9_f4.subs(ch9_x, -3), ch9_y)[0]) - 2.104) < 5e-4, "root near 2.104 at x = -3")
+check(abs(float(ch9_real(ch9_f4.subs(ch9_x, 3), ch9_y)[0]) + 2.104) < 5e-4, "root near -2.104 at x = 3")
 ```
 
 **@exr-ch8-order.** The function $h = \eta - \xi$ is continuous on $S$
@@ -142,8 +142,8 @@ on $S$ as soon as it is positive at one point.
 
 ```{python}
 #| include: false
-ch8_ts = np.linspace(-0.99, 0.99, 199)
-check(np.all(np.sqrt(1 - ch8_ts**2) - (-np.sqrt(1 - ch8_ts**2)) > 0), "the circle's sections keep their order")
+ch9_ts = np.linspace(-0.99, 0.99, 199)
+check(np.all(np.sqrt(1 - ch9_ts**2) - (-np.sqrt(1 - ch9_ts**2)) > 0), "the circle's sections keep their order")
 ```
 
 **@exr-ch8-sector.** Suppose $C$ is connected, and let $(\mathbf{a}, s)$
@@ -158,10 +158,10 @@ $C = \emptyset$ needs nothing.)
 
 ```{python}
 #| include: false
-ch8_u = np.linspace(0, 1, 11)
-ch8_path = np.stack([(1 - ch8_u) * (-0.5) + ch8_u * 0.5, (1 - ch8_u) * 3 + ch8_u * (-2)])
-close(ch8_path[:, 0], [-0.5, 3], "path starts at (a, s)")
-close(ch8_path[:, -1], [0.5, -2], "path ends at (b, t)")
+ch9_u = np.linspace(0, 1, 11)
+ch9_path = np.stack([(1 - ch9_u) * (-0.5) + ch9_u * 0.5, (1 - ch9_u) * 3 + ch9_u * (-2)])
+close(ch9_path[:, 0], [-0.5, 3], "path starts at (a, s)")
+close(ch9_path[:, -1], [0.5, -2], "path ends at (b, t)")
 ```
 
 **@exr-ch8-disconnected.** Above $x = -1$ the polynomial is $y^2 + 1$,
@@ -174,8 +174,8 @@ is not connected by @thm-proj-intervals-connected.
 
 ```{python}
 #| include: false
-ch8_f7 = ch8_y**2 - ch8_x
-check([sp.degree(ch8_f7.subs(ch8_x, c), ch8_y) for c in (-1, 1)] == [2, 2], "degree 2 at both points")
-check([ch8_ndist(ch8_f7.subs(ch8_x, c), ch8_y) for c in (-1, 1)] == [2, 2], "two distinct roots at both points")
-check([len(ch8_real(ch8_f7.subs(ch8_x, c), ch8_y)) for c in (-1, 1)] == [0, 2], "0 and 2 real roots")
+ch9_f7 = ch9_y**2 - ch9_x
+check([sp.degree(ch9_f7.subs(ch9_x, c), ch9_y) for c in (-1, 1)] == [2, 2], "degree 2 at both points")
+check([ch9_ndist(ch9_f7.subs(ch9_x, c), ch9_y) for c in (-1, 1)] == [2, 2], "two distinct roots at both points")
+check([len(ch9_real(ch9_f7.subs(ch9_x, c), ch9_y)) for c in (-1, 1)] == [0, 2], "0 and 2 real roots")
 ```

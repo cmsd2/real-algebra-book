@@ -1,13 +1,13 @@
-## Chapter 10 {#sec-solutions-10}
+## Chapter 11 {#sec-solutions-11}
 
 ```{python}
 #| include: false
-from checks.ch05 import res as ch10_resultant
-from checks.ch09 import mx as ch10_mx, lift_counts as ch10_lift_counts
+from checks.ch05 import res as ch11_resultant
+from checks.ch10 import mx as ch11_mx, lift_counts as ch11_lift_counts
 
-ch10_x1, ch10_x2, ch10_x3 = sp.symbols("x1 x2 x3", real=True)
-ch10_x, ch10_y, ch10_z = sp.symbols("x y z", real=True)
-ch10_a, ch10_b = sp.symbols("a b")
+ch11_x1, ch11_x2, ch11_x3 = sp.symbols("x1 x2 x3", real=True)
+ch11_x, ch11_y, ch11_z = sp.symbols("x y z", real=True)
+ch11_a, ch11_b = sp.symbols("a b")
 ```
 
 **@exr-ch10-reducta.** The reducta are
@@ -19,10 +19,10 @@ $(0, 1)$ both vanish and $f(0, 1, x_3) = 1$ has degree $0$.
 
 ```{python}
 #| include: false
-ch10_f = (ch10_x1**2 + ch10_x2**2 - 1) * ch10_x3**2 + (ch10_x2 - 1) * ch10_x3 + ch10_x2**2
-check(ch10_mx("reducta((x^2 + y^2 - 1)*z^2 + (y - 1)*z + y^2, z)")
+ch11_f = (ch11_x1**2 + ch11_x2**2 - 1) * ch11_x3**2 + (ch11_x2 - 1) * ch11_x3 + ch11_x2**2
+check(ch11_mx("reducta((x^2 + y^2 - 1)*z^2 + (y - 1)*z + y^2, z)")
       == "[y^2*z^2+x^2*z^2-z^2+y*z-z+y^2,y*z-z+y^2]", "reducta of positive degree")
-check([sp.degree(sp.expand(ch10_f.subs({ch10_x1: a, ch10_x2: b})), ch10_x3) for a, b in ((2, 0), (1, 0), (0, 1))]
+check([sp.degree(sp.expand(ch11_f.subs({ch11_x1: a, ch11_x2: b})), ch11_x3) for a, b in ((2, 0), (1, 0), (0, 1))]
       == [2, 1, 0], "degrees 2, 1, 0")
 ```
 
@@ -40,13 +40,13 @@ $f = y^3$.
 
 ```{python}
 #| include: false
-check(ch10_mx("[psc(y^3 + a*y + b, 3*y^2 + a, y, 0), psc(y^3 + a*y + b, 3*y^2 + a, y, 1)]")
+check(ch11_mx("[psc(y^3 + a*y + b, 3*y^2 + a, y, 0), psc(y^3 + a*y + b, 3*y^2 + a, y, 1)]")
       == "[27*b^2+4*a^3,6*a]", "psc_0, psc_1")
-check(sp.expand(ch10_resultant(ch10_y**3 + ch10_a * ch10_y + ch10_b, 3 * ch10_y**2 + ch10_a, ch10_y)
-                - (4 * ch10_a**3 + 27 * ch10_b**2)) == 0, "psc_0 is the resultant (SymPy)")
-for ch10_av, ch10_bv, ch10_n in ((1, 1, 3), (-3, 2, 2), (0, 0, 1)):
-    ch10_g = ch10_y**3 + ch10_av * ch10_y + ch10_bv
-    check(len(set(sp.roots(ch10_g, ch10_y, multiple=True))) == ch10_n, f"{ch10_n} distinct roots")
+check(sp.expand(ch11_resultant(ch11_y**3 + ch11_a * ch11_y + ch11_b, 3 * ch11_y**2 + ch11_a, ch11_y)
+                - (4 * ch11_a**3 + 27 * ch11_b**2)) == 0, "psc_0 is the resultant (SymPy)")
+for ch11_av, ch11_bv, ch11_n in ((1, 1, 3), (-3, 2, 2), (0, 0, 1)):
+    ch11_g = ch11_y**3 + ch11_av * ch11_y + ch11_bv
+    check(len(set(sp.roots(ch11_g, ch11_y, multiple=True))) == ch11_n, f"{ch11_n} distinct roots")
 ```
 
 **@exr-ch10-odd.** By induction on $n$. A decomposition of the line by
@@ -78,17 +78,17 @@ $2k^2 + 2k + 1$. For $n = 1, 2, 3$ this gives $5$, $13$ and $25$.
 
 ```{python}
 #| include: false
-check(ch10_mx("collins_proj([x^2 + y^2 + z^2 - 1], z)") == "[y^2+x^2-1]", "PROJ of f_3")
-check(ch10_mx("psc(z^2 + c, 2*z, z, 0)") == "4*c", "psc_0(f_n, 2 x_n) = 4 f_(n-1)")
-ch10_O, ch10_S, ch10_I, ch10_tot = 2, 2, 1, []
-for ch10_k in range(1, 7):
-    ch10_tot.append(ch10_O + ch10_S + ch10_I)
-    check((ch10_O, ch10_S, ch10_I) == (2 * ch10_k**2, 2 * ch10_k, 1), f"O, S, I at level {ch10_k}")
-    ch10_O, ch10_S, ch10_I = ch10_O + 2 * ch10_S + 2 * ch10_I, ch10_S + 2 * ch10_I, ch10_I
-check(ch10_tot == [2 * k**2 + 2 * k + 1 for k in range(1, 7)], "2n^2 + 2n + 1")
-ch10_w = sp.symbols("w", real=True)
-check(ch10_lift_counts([[ch10_x**2 - 1], [ch10_x**2 + ch10_y**2 - 1], [ch10_x**2 + ch10_y**2 + ch10_z**2 - 1],
-                        [ch10_x**2 + ch10_y**2 + ch10_z**2 + ch10_w**2 - 1]], [ch10_x, ch10_y, ch10_z, ch10_w])
+check(ch11_mx("collins_proj([x^2 + y^2 + z^2 - 1], z)") == "[y^2+x^2-1]", "PROJ of f_3")
+check(ch11_mx("psc(z^2 + c, 2*z, z, 0)") == "4*c", "psc_0(f_n, 2 x_n) = 4 f_(n-1)")
+ch11_O, ch11_S, ch11_I, ch11_tot = 2, 2, 1, []
+for ch11_k in range(1, 7):
+    ch11_tot.append(ch11_O + ch11_S + ch11_I)
+    check((ch11_O, ch11_S, ch11_I) == (2 * ch11_k**2, 2 * ch11_k, 1), f"O, S, I at level {ch11_k}")
+    ch11_O, ch11_S, ch11_I = ch11_O + 2 * ch11_S + 2 * ch11_I, ch11_S + 2 * ch11_I, ch11_I
+check(ch11_tot == [2 * k**2 + 2 * k + 1 for k in range(1, 7)], "2n^2 + 2n + 1")
+ch11_w = sp.symbols("w", real=True)
+check(ch11_lift_counts([[ch11_x**2 - 1], [ch11_x**2 + ch11_y**2 - 1], [ch11_x**2 + ch11_y**2 + ch11_z**2 - 1],
+                        [ch11_x**2 + ch11_y**2 + ch11_z**2 + ch11_w**2 - 1]], [ch11_x, ch11_y, ch11_z, ch11_w])
       == [5, 13, 25, 41], "5, 13, 25, 41 cells by lifting")
 ```
 
@@ -103,9 +103,9 @@ $0$, so $\{(0, 0)\}$ is a section and a cell of the plane.
 
 ```{python}
 #| include: false
-check(ch10_mx("collins_proj([x*z - y], z)") == "[y,x]", "PROJ = {x1, x2}")
-check(ch10_mx("collins_proj([x, y], y)") == "[x]", "next projection {x1}")
-check(sp.solve([ch10_x1, -ch10_x2], [ch10_x1, ch10_x2]) == {ch10_x1: 0, ch10_x2: 0}, "only (0, 0)")
+check(ch11_mx("collins_proj([x*z - y], z)") == "[y,x]", "PROJ = {x1, x2}")
+check(ch11_mx("collins_proj([x, y], y)") == "[x]", "next projection {x1}")
+check(sp.solve([ch11_x1, -ch11_x2], [ch11_x1, ch11_x2]) == {ch11_x1: 0, ch11_x2: 0}, "only (0, 0)")
 ```
 
 **@exr-ch10-lines.** The coefficients are $1, -x$ and $1, -y$, giving
@@ -121,8 +121,8 @@ factor $x - y$ makes the line a union of cells.
 
 ```{python}
 #| include: false
-check(ch10_mx("collins_proj([z - x, z - y], z)") == "[x,y,y-x]", "PROJ = {x, y, x - y} up to sign")
-check(ch10_mx("psc(z - x, z - y, z, 0)") == "x-y", "psc_0 = x - y")
+check(ch11_mx("collins_proj([z - x, z - y], z)") == "[x,y,y-x]", "PROJ = {x, y, x - y} up to sign")
+check(ch11_mx("psc(z - x, z - y, z, 0)") == "x-y", "psc_0 = x - y")
 ```
 
 **@exr-ch10-finite.** Let $S'$ be a cell contained in $S$ and let

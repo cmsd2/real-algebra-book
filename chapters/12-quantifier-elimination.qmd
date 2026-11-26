@@ -27,7 +27,7 @@ import numpy as np
 import sympy as sp
 from checks import check, maxima, sym_equal
 from checks.show import maxima_show
-from checks.ch09 import CAD_LOAD, mx, projection
+from checks.ch10 import CAD_LOAD, mx, projection
 
 x, y, c = sp.symbols("x y c", real=True)
 f_circ = x**2 + y**2 - 1
@@ -633,7 +633,7 @@ algorithms whose cost is doubly exponential only in the number of
 alternations of quantifiers. @england2024recent surveys recent
 developments, including the use of CAD inside satisfiability solvers.
 
-The Lean file `lean/RealAlgebraBook/Ch11.lean`
+The Lean file `lean/RealAlgebraBook/Ch12.lean`
 proves @thm-decide-sentence in an abstract form (a predicate that is constant
 on the cells of a finite partition holds somewhere, or everywhere,
 exactly when it holds at some, or every, sample point) and the

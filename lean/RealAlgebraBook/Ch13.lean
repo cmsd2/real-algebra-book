@@ -1,13 +1,13 @@
 import Mathlib
-import RealAlgebraBook.Ch12
 
 /-!
-# Chapter 13: Deciding where identities hold
+# Chapter 13: Complex functions and their branch cuts
 
 Machine-checked versions of results chapter 13 proves by hand, each named
-by its label in the chapter's .qmd file. The regions where identities
-hold are stated as sign conditions on the real and imaginary parts, as the
-chapter's cell-by-cell method finds them.
+by its label in the chapter's .qmd file. Mathlib's `Complex.log` and
+`Complex.arg` are the principal logarithm and argument of the chapter,
+with `arg` in `(-π, π]`, and `x ^ y` for complex `x`, `y` is the principal
+power `exp (log x * y)` when `x ≠ 0`.
 -/
 
 namespace RealAlgebraBook.Ch13
@@ -15,86 +15,157 @@ namespace RealAlgebraBook.Ch13
 open Complex
 open scoped Real
 
-/-- `thm-proviso-real`, the key fact: the principal argument of a nonzero
-real number is `0` or `π` according to its sign. -/
-theorem arg_ofReal_eq_ite {t : ℝ} (ht : t ≠ 0) :
-    arg (t : ℂ) = if 0 < t then 0 else π := by
-  split_ifs with h
-  · exact arg_ofReal_of_nonneg h.le
-  · exact arg_ofReal_of_neg (lt_of_le_of_ne (not_lt.mp h) ht)
+/-- `def-unwinding-number`: the unwinding number `𝒦(z)`, the integer `k` with
+`-π < Im z - 2πk ≤ π`. -/
+noncomputable def unwinding (z : ℂ) : ℤ :=
+  toIocDiv Real.two_pi_pos (-π) z.im
 
-/-- `thm-proviso-real` for a product of two real factors: with principal
-logarithms, `Log (a b) = Log a + Log b` for nonzero real `a`, `b` exactly
-when `a` and `b` are not both negative. -/
-theorem log_mul_ofReal_iff {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
-    log ((a : ℂ) * b) = log a + log b ↔ ¬(a < 0 ∧ b < 0) := by
-  have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha
-  have hb' : (b : ℂ) ≠ 0 := by exact_mod_cast hb
-  rw [RealAlgebraBook.Ch12.log_mul_eq_add_iff ha' hb']
-  have hpi := Real.pi_pos
-  rcases lt_or_gt_of_ne ha with ha0 | ha0 <;> rcases lt_or_gt_of_ne hb with hb0 | hb0
-  · rw [arg_ofReal_of_neg ha0, arg_ofReal_of_neg hb0]
-    constructor
-    · rintro ⟨_, h⟩; linarith
-    · intro h; exact absurd ⟨ha0, hb0⟩ h
-  · rw [arg_ofReal_of_neg ha0, arg_ofReal_of_nonneg hb0.le]
-    constructor
-    · rintro - ⟨_, h⟩; linarith
-    · intro _; constructor <;> linarith
-  · rw [arg_ofReal_of_nonneg ha0.le, arg_ofReal_of_neg hb0]
-    constructor
-    · rintro - ⟨h, _⟩; linarith
-    · intro _; constructor <;> linarith
-  · rw [arg_ofReal_of_nonneg ha0.le, arg_ofReal_of_nonneg hb0.le]
-    constructor
-    · rintro - ⟨h, _⟩; linarith
-    · intro _; constructor <;> linarith
+/-- `lem-cuts-unwinding`, part 1: `Im z - 2π 𝒦(z)` lies in `(-π, π]`. -/
+theorem unwinding_mem (z : ℂ) :
+    z.im - unwinding z * (2 * π) ∈ Set.Ioc (-π) π := by
+  have h := sub_toIocDiv_zsmul_mem_Ioc Real.two_pi_pos (-π) z.im
+  rw [zsmul_eq_mul] at h
+  have e : -π + 2 * π = π := by ring
+  rwa [e] at h
 
-/-- The region of `exm-log-square` in terms of the argument and of the
-coordinates: `-π/2 < Arg z ≤ π/2` exactly when `x > 0`, or `x = 0` and
-`y > 0`. -/
-theorem arg_mem_right_iff {z : ℂ} (hz : z ≠ 0) :
-    (-(π / 2) < arg z ∧ arg z ≤ π / 2) ↔ (0 < z.re ∨ (z.re = 0 ∧ 0 < z.im)) := by
+/-- `lem-cuts-unwinding`, part 1: `𝒦(z)` is the only integer with that property. -/
+theorem unwinding_eq_iff (z : ℂ) (k : ℤ) :
+    unwinding z = k ↔ z.im - k * (2 * π) ∈ Set.Ioc (-π) π := by
+  have e : -π + 2 * π = π := by ring
+  unfold unwinding
+  rw [toIocDiv_eq_iff, zsmul_eq_mul, e]
+
+/-- `def-unwinding-number` and `lem-cuts-unwinding`, part 2:
+`Log (exp z) = z - 2πi 𝒦(z)`. -/
+theorem log_exp_eq_sub_unwinding (z : ℂ) :
+    log (exp z) = z - unwinding z * (2 * π * I) :=
+  log_exp_eq_sub_toIocDiv z
+
+/-- `lem-cuts-unwinding`, part 3: `𝒦(z) = 0` exactly when `-π < Im z ≤ π`. -/
+theorem unwinding_eq_zero_iff (z : ℂ) :
+    unwinding z = 0 ↔ -π < z.im ∧ z.im ≤ π := by
+  rw [unwinding_eq_iff]
+  simp
+
+/-- `thm-log-product-unwinding`, part 1: for nonzero `z₁`, `z₂`,
+`Log (z₁ z₂) = Log z₁ + Log z₂ - 2πi 𝒦(Log z₁ + Log z₂)`. -/
+theorem log_mul_eq_unwinding {z₁ z₂ : ℂ} (h₁ : z₁ ≠ 0) (h₂ : z₂ ≠ 0) :
+    log (z₁ * z₂) = log z₁ + log z₂ - unwinding (log z₁ + log z₂) * (2 * π * I) := by
+  rw [← log_exp_eq_sub_unwinding, exp_add, exp_log h₁, exp_log h₂]
+
+/-- `thm-log-product-unwinding`, part 2: the product rule holds exactly when
+`-π < Arg z₁ + Arg z₂ ≤ π`. -/
+theorem log_mul_eq_add_iff {z₁ z₂ : ℂ} (h₁ : z₁ ≠ 0) (h₂ : z₂ ≠ 0) :
+    log (z₁ * z₂) = log z₁ + log z₂ ↔ -π < arg z₁ + arg z₂ ∧ arg z₁ + arg z₂ ≤ π := by
+  rw [log_mul_eq_add_log_iff h₁ h₂, Set.mem_Ioc]
+
+/-- `thm-log-product-unwinding`, part 3: `Log (zⁿ) = n Log z - 2πi 𝒦(n Log z)`. -/
+theorem log_pow_eq_unwinding {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    log (z ^ n) = n * log z - unwinding (n * log z) * (2 * π * I) := by
+  rw [← log_exp_eq_sub_unwinding, exp_nat_mul, exp_log hz]
+
+/-- `thm-log-product-unwinding`, part 3: `Log (zⁿ) = n Log z` exactly when
+`-π < n Arg z ≤ π`. -/
+theorem log_pow_eq_iff {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    log (z ^ n) = n * log z ↔ -π < n * arg z ∧ n * arg z ≤ π := by
+  rw [log_pow_eq_unwinding hz, sub_eq_self, mul_eq_zero, Int.cast_eq_zero,
+    unwinding_eq_zero_iff]
+  have hne : (2 * π * I : ℂ) ≠ 0 := by
+    simp [Real.pi_ne_zero, I_ne_zero]
+  have him : ((n : ℂ) * log z).im = n * arg z := by
+    simp [log_im]
+  simp only [hne, or_false, him]
+
+/-- `thm-power-unwinding`: for `z ≠ 0`,
+`(z^a)^b = z^(ab) · exp(-2πi b 𝒦(a Log z))`. -/
+theorem cpow_cpow_eq_unwinding {z : ℂ} (hz : z ≠ 0) (a b : ℂ) :
+    (z ^ a) ^ b = z ^ (a * b) * exp (-(2 * π * I) * b * unwinding (a * log z)) := by
+  have hza : z ^ a ≠ 0 := by
+    rw [cpow_def_of_ne_zero hz]; exact exp_ne_zero _
+  rw [cpow_def_of_ne_zero hza, cpow_def_of_ne_zero hz, cpow_def_of_ne_zero hz,
+    ← exp_add, mul_comm (log z) a, log_exp_eq_sub_unwinding]
+  congr 1
+  ring
+
+/-- `thm-power-unwinding`, the sufficient condition: if `-π < Im (a Log z) ≤ π`
+then `(z^a)^b = z^(ab)`. -/
+theorem cpow_cpow_of_im_mem {z : ℂ} (hz : z ≠ 0) (a b : ℂ)
+    (h₁ : -π < (a * log z).im) (h₂ : (a * log z).im ≤ π) :
+    (z ^ a) ^ b = z ^ (a * b) := by
+  rw [cpow_cpow_eq_unwinding hz, (unwinding_eq_zero_iff _).mpr ⟨h₁, h₂⟩]
+  simp
+
+/-- `thm-power-unwinding`, the other sufficient condition: an integer outer
+exponent. -/
+theorem cpow_cpow_int {z : ℂ} (hz : z ≠ 0) (a : ℂ) (n : ℤ) :
+    (z ^ a) ^ (n : ℂ) = z ^ (a * n) := by
+  rw [cpow_cpow_eq_unwinding hz]
+  have : exp (-(2 * π * I) * (n : ℂ) * (unwinding (a * log z) : ℂ)) = 1 := by
+    rw [exp_eq_one_iff]
+    exact ⟨-(n * unwinding (a * log z)), by push_cast; ring⟩
+  rw [this, mul_one]
+
+/-- `thm-power-unwinding`, the square root: for `z ≠ 0`, `√(z²) = z` exactly
+when `-π/2 < Arg z ≤ π/2`. Here `√w` is the principal power `w ^ (1/2)`. -/
+theorem sqrt_sq_eq_self_iff {z : ℂ} (hz : z ≠ 0) :
+    (z ^ 2) ^ (1 / 2 : ℂ) = z ↔ -(π / 2) < arg z ∧ arg z ≤ π / 2 := by
+  have hz2 : z ^ 2 ≠ 0 := pow_ne_zero 2 hz
+  have key : (z ^ 2) ^ (1 / 2 : ℂ) = exp (log (z * z) / 2) := by
+    rw [cpow_def_of_ne_zero hz2, sq]
+    congr 1
+    ring
+  rw [key]
   constructor
-  · rintro ⟨h1, h2⟩
-    rcases lt_or_eq_of_le h2 with h2 | h2
-    · have : |arg z| < π / 2 := abs_lt.mpr ⟨h1, h2⟩
-      rcases abs_arg_lt_pi_div_two_iff.mp this with h | h
-      · exact Or.inl h
-      · exact absurd h hz
-    · exact Or.inr (arg_eq_pi_div_two_iff.mp h2)
-  · rintro (h | h)
-    · have := abs_arg_lt_pi_div_two_iff.mpr (Or.inl h)
-      exact ⟨(abs_lt.mp this).1, (abs_lt.mp this).2.le⟩
-    · rw [arg_eq_pi_div_two_iff.mpr h]
-      constructor <;> linarith [Real.pi_pos]
-
-/-- `exm-log-square`: for `z ≠ 0`, `Log (z²) = 2 Log z` exactly when `x > 0`,
-or `x = 0` and `y > 0`, the cells on which the chapter's test finds that the
-identity holds. -/
-theorem log_sq_eq_two_mul_log_iff {z : ℂ} (hz : z ≠ 0) :
-    log (z ^ 2) = 2 * log z ↔ (0 < z.re ∨ (z.re = 0 ∧ 0 < z.im)) := by
-  have h := RealAlgebraBook.Ch12.log_pow_eq_iff hz 2
-  push_cast at h
-  rw [h, ← arg_mem_right_iff hz]
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-
-/-- `exm-identities-inverse`: `Log (1/z) = -Log z` exactly when `z` is not on
-the negative real axis `{y = 0, x < 0}`. (Mathlib sets `log 0 = 0`, so the
-statement needs no hypothesis `z ≠ 0`.) -/
-theorem log_inv_eq_neg_iff (z : ℂ) :
-    log z⁻¹ = -log z ↔ ¬(z.im = 0 ∧ z.re < 0) := by
-  rw [log_inv_eq_ite]
-  constructor
-  · intro h hc
-    have hpi : arg z = π := arg_eq_pi_iff.mpr ⟨hc.2, hc.1⟩
-    simp only [hpi, ite_true] at h
-    -- `-conj (log z) = -log z` forces `Im (log z) = 0`, but it is `π`
-    have him := congrArg Complex.im h
-    simp only [neg_im, conj_im, neg_neg, log_im, hpi] at him
-    linarith [Real.pi_pos]
   · intro h
-    have hpi : arg z ≠ π := fun e => h ⟨(arg_eq_pi_iff.mp e).2, (arg_eq_pi_iff.mp e).1⟩
-    simp only [hpi, ite_false]
+    by_contra hc
+    have hc' : π < arg z + arg z ∨ arg z + arg z ≤ -π := by
+      by_cases h1 : -(π / 2) < arg z
+      · left
+        have : π / 2 < arg z := by
+          by_contra h3; exact hc ⟨h1, not_lt.mp h3⟩
+        linarith
+      · right; linarith [not_lt.mp h1]
+    have hneg : exp (log z + π * I) = -z ∧ exp (log z - π * I) = -z := by
+      constructor
+      · rw [exp_add, exp_log hz, exp_pi_mul_I]; ring
+      · rw [exp_sub, exp_log hz, exp_pi_mul_I]; field_simp
+    rcases hc' with hc' | hc'
+    · rw [(log_mul_eq_add_log_sub_two_pi_mul_I_iff).mpr hc'] at h
+      have : (log z + log z - 2 * π * I) / 2 = log z - π * I := by ring
+      rw [this, hneg.2] at h
+      exact hz (by linear_combination -h / 2)
+    · rw [(log_mul_eq_add_log_add_two_pi_mul_I_iff).mpr hc'] at h
+      have : (log z + log z + 2 * π * I) / 2 = log z + π * I := by ring
+      rw [this, hneg.1] at h
+      exact hz (by linear_combination -h / 2)
+  · rintro ⟨h1, h2⟩
+    rw [(log_mul_eq_add_log_iff hz hz).mpr ⟨by linarith, by linarith⟩]
+    have : (log z + log z) / 2 = log z := by ring
+    rw [this, exp_log hz]
+
+/-- `exm-cuts-chapter-one`: for real `x < 1`, the logarithm rule of chapter 1
+fails by `2πi`: `Log ((x-1)(x-3)) = Log (x-1) + Log (x-3) - 2πi`. -/
+theorem chapter_one_rule_fails {x : ℝ} (hx : x < 1) :
+    log (((x - 1 : ℝ) : ℂ) * ((x - 3 : ℝ) : ℂ)) =
+      log ((x - 1 : ℝ) : ℂ) + log ((x - 3 : ℝ) : ℂ) - 2 * π * I := by
+  apply (log_mul_eq_add_log_sub_two_pi_mul_I_iff).mpr
+  rw [arg_ofReal_of_neg (by linarith), arg_ofReal_of_neg (by linarith)]
+  linarith [Real.pi_pos]
+
+/-- `exm-cuts-chapter-one`: for real `1 < x < 3` the rule holds. -/
+theorem chapter_one_rule_holds_between {x : ℝ} (h1 : 1 < x) (h3 : x < 3) :
+    log (((x - 1 : ℝ) : ℂ) * ((x - 3 : ℝ) : ℂ)) =
+      log ((x - 1 : ℝ) : ℂ) + log ((x - 3 : ℝ) : ℂ) := by
+  have ha : ((x - 1 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by linarith : x - 1 ≠ 0)
+  have hb : ((x - 3 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by linarith : x - 3 ≠ 0)
+  apply (log_mul_eq_add_log_iff ha hb).mpr
+  rw [arg_ofReal_of_nonneg (by linarith), arg_ofReal_of_neg (by linarith)]
+  constructor <;> linarith [Real.pi_pos]
+
+/-- `sec-cuts-conventions`: Mathlib's argument takes the cut's values from
+above, `arg (-1) = π`, and lies in `(-π, π]`. -/
+theorem arg_neg_one_eq_pi_and_mem (z : ℂ) :
+    arg (-1) = π ∧ -π < arg z ∧ arg z ≤ π :=
+  ⟨arg_neg_one, neg_pi_lt_arg z, arg_le_pi z⟩
 
 end RealAlgebraBook.Ch13

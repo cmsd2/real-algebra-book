@@ -16,21 +16,23 @@ from checks import check, close, known_wrong_value, maxima, maxima_zero, sym_equ
 
 {{< include solutions/_05-resultants.qmd >}}
 
-{{< include solutions/_06-subresultants.qmd >}}
+{{< include solutions/_06-algebraic-arithmetic.qmd >}}
 
-{{< include solutions/_07-projection.qmd >}}
+{{< include solutions/_07-subresultants.qmd >}}
 
-{{< include solutions/_08-delineability.qmd >}}
+{{< include solutions/_08-projection.qmd >}}
 
-{{< include solutions/_09-cad-plane.qmd >}}
+{{< include solutions/_09-delineability.qmd >}}
 
-{{< include solutions/_10-cad-n.qmd >}}
+{{< include solutions/_10-cad-plane.qmd >}}
 
-{{< include solutions/_11-quantifier-elimination.qmd >}}
+{{< include solutions/_11-cad-n.qmd >}}
 
-{{< include solutions/_12-branch-cuts.qmd >}}
+{{< include solutions/_12-quantifier-elimination.qmd >}}
 
-{{< include solutions/_13-identities.qmd >}}
+{{< include solutions/_13-branch-cuts.qmd >}}
+
+{{< include solutions/_14-identities.qmd >}}
 
 {{< include solutions/_a-determinants.qmd >}}
 

@@ -55,11 +55,11 @@ maxima_show_after(CH5_CODE, "", "res(x^2 + y^2 - 1, y - 2, y)")
 #| include: false
 check(maxima("res(x^2 + y^2 - 1, y - 2, y)", setup=CH5_CODE) == "x^2+3", "Maxima: res gives x^2 + 3")
 check(res(x**2 + y**2 - 1, y - 2, y) == x**2 + 3, "Python: the Sylvester determinant is x^2 + 3")
-ch7_meet = sp.solve([x**2 + y**2 - 1, y - 2], [x, y], dict=True)
-check(sorted(((s[x], s[y]) for s in ch7_meet), key=str)
+ch8_meet = sp.solve([x**2 + y**2 - 1, y - 2], [x, y], dict=True)
+check(sorted(((s[x], s[y]) for s in ch8_meet), key=str)
       == sorted([(-sp.sqrt(3) * sp.I, 2), (sp.sqrt(3) * sp.I, 2)], key=str),
       "the circle and y = 2 meet at (+-i sqrt 3, 2)")
-check(not any(s[x].is_real for s in ch7_meet), "no real meeting point")
+check(not any(s[x].is_real for s in ch8_meet), "no real meeting point")
 ```
 
 Recall the tools of @sec-resultants. For polynomials $f$ and $g$ in
@@ -133,13 +133,13 @@ both leading coefficients vanish (@cor-res-vanishing and @harris1992algebraic [p
 
 ```{python}
 #| include: false
-ch7_f, ch7_g = x * y - 1, x * y + x - 2
-check(sp.expand(ch7_g - ch7_f) == x - 1, "g - f = x - 1")
-check(sp.solve([ch7_f, ch7_g], [x, y], dict=True) == [{x: 1, y: 1}], "the curves meet only at (1, 1)")
-check(sp.factor(res(ch7_f, ch7_g, y)) == x * (x - 1), "Res_y(f, g) = x(x - 1)")
+ch8_f, ch8_g = x * y - 1, x * y + x - 2
+check(sp.expand(ch8_g - ch8_f) == x - 1, "g - f = x - 1")
+check(sp.solve([ch8_f, ch8_g], [x, y], dict=True) == [{x: 1, y: 1}], "the curves meet only at (1, 1)")
+check(sp.factor(res(ch8_f, ch8_g, y)) == x * (x - 1), "Res_y(f, g) = x(x - 1)")
 check(sp.Matrix([[x, -1], [x, x - 2]]).det().expand() == sp.expand(x * (x - 1)), "the 2x2 Sylvester determinant")
 check(maxima("factor(res(x*y - 1, x*y + x - 2, y))", setup=CH5_CODE) == "(x-1)*x", "Maxima agrees")
-check((ch7_f.subs(x, 0), ch7_g.subs(x, 0)) == (-1, -2), "f(0, y) = -1 and g(0, y) = -2")
+check((ch8_f.subs(x, 0), ch8_g.subs(x, 0)) == (-1, -2), "f(0, y) = -1 and g(0, y) = -2")
 ```
 
 Even one curve can have a projection that no equations define. The
@@ -178,12 +178,12 @@ smaller (@fig-proj-circle-shadow).
 ```{python}
 #| label: fig-proj-circle-shadow
 #| fig-cap: "The real circle $x^2 + y^2 = 1$ and its projection $[-1, 1]$ on the $x$-axis (thick segment)."
-ch7_t = np.linspace(0, 2 * np.pi, 400)
+ch8_t = np.linspace(0, 2 * np.pi, 400)
 fig, ax = plt.subplots(figsize=(4.2, 3.0))
-ax.plot(np.cos(ch7_t), np.sin(ch7_t), color="black", lw=1.2)
+ax.plot(np.cos(ch8_t), np.sin(ch8_t), color="black", lw=1.2)
 ax.plot([-1, 1], [0, 0], color="tab:blue", lw=4, solid_capstyle="butt")
-for ch7_s in (-1, 1):
-    ax.plot([ch7_s, ch7_s], [-0.05, 1.3], color="gray", lw=0.6, ls="--")
+for ch8_s in (-1, 1):
+    ax.plot([ch8_s, ch8_s], [-0.05, 1.3], color="gray", lw=0.6, ls="--")
 ax.axhline(0, color="gray", lw=0.5)
 ax.axvline(0, color="gray", lw=0.5)
 ax.set_xlim(-1.8, 1.8)
@@ -248,9 +248,9 @@ check(sp.discriminant(x**2 + y**2 - 1, y) == 4 - 4 * x**2, "SymPy: discriminant 
 sym_equal((y + b / 2)**2 - (b**2 - 4 * c) / 4, y**2 + b * y + c, "completing the square")
 check(sp.solve_univariate_inequality(4 - 4 * x**2 >= 0, x, relational=False) == sp.Interval(-1, 1),
       "4 - 4x^2 >= 0 exactly on [-1, 1]")
-for ch7_a in (sp.Rational(-3, 2), -1, 0, sp.Rational(1, 2), 1, 2):
-    ch7_has = any(r.is_real for r in sp.solve(ch7_a**2 + y**2 - 1, y))
-    check(ch7_has == (-1 <= ch7_a <= 1), f"real point of the circle above x = {ch7_a}")
+for ch8_a in (sp.Rational(-3, 2), -1, 0, sp.Rational(1, 2), 1, 2):
+    ch8_has = any(r.is_real for r in sp.solve(ch8_a**2 + y**2 - 1, y))
+    check(ch8_has == (-1 <= ch8_a <= 1), f"real point of the circle above x = {ch8_a}")
 ```
 
 Over $\mathbb{C}$ the discriminant matters through its zeros, the
@@ -307,11 +307,11 @@ of @sec-signs-question.
 
 ```{python}
 #| include: false
-ch7_grid = [sp.Rational(k, 2) for k in range(-6, 7)]
-for ch7_u in ch7_grid:
-    for ch7_v in ch7_grid:
-        ch7_phi = (ch7_u * ch7_v > 0) and not (ch7_u > 0 and ch7_v > 0)
-        check(ch7_phi == (ch7_u < 0 and ch7_v < 0), f"log-rule set at ({ch7_u}, {ch7_v})")
+ch8_grid = [sp.Rational(k, 2) for k in range(-6, 7)]
+for ch8_u in ch8_grid:
+    for ch8_v in ch8_grid:
+        ch8_phi = (ch8_u * ch8_v > 0) and not (ch8_u > 0 and ch8_v > 0)
+        check(ch8_phi == (ch8_u < 0 and ch8_v < 0), f"log-rule set at ({ch8_u}, {ch8_v})")
 ```
 
 In one variable, @sec-signs has already found every semi-algebraic set.
@@ -403,16 +403,16 @@ $y$, so the first formula is false and the second true.
 
 ```{python}
 #| include: false
-ch7_pts = [sp.Rational(k, 2) for k in range(-6, 7)]
-for ch7_b in ch7_pts:
-    for ch7_c in ch7_pts:
-        ch7_q = y**2 + ch7_b * y + ch7_c
-        ch7_real = sp.real_roots(sp.Poly(ch7_q, y))
-        check((len(ch7_real) > 0) == (ch7_b**2 - 4 * ch7_c >= 0), f"exists-root at b={ch7_b}, c={ch7_c}")
-        ch7_min = ch7_q.subs(y, -ch7_b / 2)
-        check((ch7_min > 0) == (ch7_b**2 - 4 * ch7_c < 0), f"always positive at b={ch7_b}, c={ch7_c}")
-ch7_root = (-b + sp.sqrt(b**2 - 4 * c)) / 2
-sym_equal(sp.expand(ch7_root**2 + b * ch7_root + c), 0, "the quadratic formula root")
+ch8_pts = [sp.Rational(k, 2) for k in range(-6, 7)]
+for ch8_b in ch8_pts:
+    for ch8_c in ch8_pts:
+        ch8_q = y**2 + ch8_b * y + ch8_c
+        ch8_real = sp.real_roots(sp.Poly(ch8_q, y))
+        check((len(ch8_real) > 0) == (ch8_b**2 - 4 * ch8_c >= 0), f"exists-root at b={ch8_b}, c={ch8_c}")
+        ch8_min = ch8_q.subs(y, -ch8_b / 2)
+        check((ch8_min > 0) == (ch8_b**2 - 4 * ch8_c < 0), f"always positive at b={ch8_b}, c={ch8_c}")
+ch8_root = (-b + sp.sqrt(b**2 - 4 * c)) / 2
+sym_equal(sp.expand(ch8_root**2 + b * ch8_root + c), 0, "the quadratic formula root")
 ```
 
 Projection and quantifier elimination are two views of one operation.
@@ -538,16 +538,16 @@ $\rho = \sqrt{(\sqrt 5 - 1)/2} \approx 0.786$.
 ```{python}
 #| label: fig-proj-lens
 #| fig-cap: "The region inside the circle and above the parabola $y = x^2$ (shaded), and its projection $(-\\rho, \\rho)$ on the $x$-axis (thick segment)."
-ch7_rho = float(sp.sqrt((sp.sqrt(5) - 1) / 2))
-ch7_xs = np.linspace(-ch7_rho, ch7_rho, 300)
+ch8_rho = float(sp.sqrt((sp.sqrt(5) - 1) / 2))
+ch8_xs = np.linspace(-ch8_rho, ch8_rho, 300)
 fig, ax = plt.subplots(figsize=(4.2, 3.0))
-ax.fill_between(ch7_xs, ch7_xs**2, np.sqrt(1 - ch7_xs**2), color="tab:blue", alpha=0.25, lw=0)
-ax.plot(np.cos(ch7_t), np.sin(ch7_t), color="black", lw=1.0)
-ch7_px = np.linspace(-1.2, 1.2, 200)
-ax.plot(ch7_px, ch7_px**2, color="black", lw=1.0, ls="-.")
-ax.plot([-ch7_rho, ch7_rho], [0, 0], color="tab:blue", lw=4, solid_capstyle="butt")
-for ch7_s in (-ch7_rho, ch7_rho):
-    ax.plot([ch7_s, ch7_s], [0, ch7_rho**2], color="gray", lw=0.6, ls="--")
+ax.fill_between(ch8_xs, ch8_xs**2, np.sqrt(1 - ch8_xs**2), color="tab:blue", alpha=0.25, lw=0)
+ax.plot(np.cos(ch8_t), np.sin(ch8_t), color="black", lw=1.0)
+ch8_px = np.linspace(-1.2, 1.2, 200)
+ax.plot(ch8_px, ch8_px**2, color="black", lw=1.0, ls="-.")
+ax.plot([-ch8_rho, ch8_rho], [0, 0], color="tab:blue", lw=4, solid_capstyle="butt")
+for ch8_s in (-ch8_rho, ch8_rho):
+    ax.plot([ch8_s, ch8_s], [0, ch8_rho**2], color="gray", lw=0.6, ls="--")
 ax.axhline(0, color="gray", lw=0.5)
 ax.set_xlim(-1.5, 1.5)
 ax.set_ylim(-1.15, 1.3)
@@ -559,19 +559,19 @@ plt.show()
 
 ```{python}
 #| include: false
-ch7_proj = sp.solve_univariate_inequality(x**4 + x**2 - 1 < 0, x, relational=False)
-ch7_rho_exact = sp.sqrt((sp.sqrt(5) - 1) / 2)
-check(ch7_proj == sp.Interval.open(-ch7_rho_exact, ch7_rho_exact), "x^4 + x^2 - 1 < 0 on (-rho, rho)")
+ch8_proj = sp.solve_univariate_inequality(x**4 + x**2 - 1 < 0, x, relational=False)
+ch8_rho_exact = sp.sqrt((sp.sqrt(5) - 1) / 2)
+check(ch8_proj == sp.Interval.open(-ch8_rho_exact, ch8_rho_exact), "x^4 + x^2 - 1 < 0 on (-rho, rho)")
 check(set(sp.solve(x**2 + x - 1, x)) == {(-1 + sp.sqrt(5)) / 2, (-1 - sp.sqrt(5)) / 2}, "roots of u^2 + u - 1")
-check(abs(float(ch7_rho_exact) - 0.786) < 5e-4, "rho is about 0.786")
+check(abs(float(ch8_rho_exact) - 0.786) < 5e-4, "rho is about 0.786")
 check(sp.solve_univariate_inequality(x**4 + x**2 - 1 < 1, x, relational=False)
       == sp.Interval.open(-1, 1), "x^4 + x^2 - 1 >= 1 exactly when |x| >= 1")
 # brute force: for sample x, look for y on a fine grid with x^2 < y and x^2 + y^2 < 1
-ch7_ys = np.linspace(-1, 1, 20001)
-for ch7_a in np.linspace(-1.2, 1.2, 49):
-    ch7_hit = np.any((ch7_a**2 + ch7_ys**2 < 1) & (ch7_ys > ch7_a**2))
-    if abs(abs(ch7_a) - float(ch7_rho_exact)) > 1e-3:
-        check(bool(ch7_hit) == (ch7_a**4 + ch7_a**2 - 1 < 0), f"projection of the lens at x = {ch7_a:.3f}")
+ch8_ys = np.linspace(-1, 1, 20001)
+for ch8_a in np.linspace(-1.2, 1.2, 49):
+    ch8_hit = np.any((ch8_a**2 + ch8_ys**2 < 1) & (ch8_ys > ch8_a**2))
+    if abs(abs(ch8_a) - float(ch8_rho_exact)) > 1e-3:
+        check(bool(ch8_hit) == (ch8_a**4 + ch8_a**2 - 1 < 0), f"projection of the lens at x = {ch8_a:.3f}")
 ```
 
 ## Connected sets {#sec-proj-connected}
@@ -587,8 +587,8 @@ from $(0, 0)$ to $(2, 0)$. This section makes "route" precise.
 
 ```{python}
 #| include: false
-ch7_gc = x**2 + y**2 - 1
-check((ch7_gc.subs({x: 0, y: 0}), ch7_gc.subs({x: 2, y: 0})) == (-1, 3), "g(0,0) = -1 and g(2,0) = 3")
+ch8_gc = x**2 + y**2 - 1
+check((ch8_gc.subs({x: 0, y: 0}), ch8_gc.subs({x: 2, y: 0})) == (-1, 3), "g(0,0) = -1 and g(2,0) = 3")
 ```
 
 The *distance* between points of $\mathbb{R}^m$ is
@@ -719,11 +719,11 @@ only because $U$ is not connected.
 
 ```{python}
 #| include: false
-ch7_bs = np.linspace(-0.6 + 1e-9, -1e-9, 1001)
-check(bool(np.all(np.sign(ch7_bs) == -1)), "sgn is -1 on (-0.6, 0)")
-for ch7_a in (-2.0, -0.3, 0.01, 1.5):
-    ch7_nb = np.linspace(ch7_a - abs(ch7_a) * (1 - 1e-9), ch7_a + abs(ch7_a) * (1 - 1e-9), 1001)
-    check(bool(np.all(np.sign(ch7_nb) == np.sign(ch7_a))), f"delta = |a| works at a = {ch7_a}")
+ch8_bs = np.linspace(-0.6 + 1e-9, -1e-9, 1001)
+check(bool(np.all(np.sign(ch8_bs) == -1)), "sgn is -1 on (-0.6, 0)")
+for ch8_a in (-2.0, -0.3, 0.01, 1.5):
+    ch8_nb = np.linspace(ch8_a - abs(ch8_a) * (1 - 1e-9), ch8_a + abs(ch8_a) * (1 - 1e-9), 1001)
+    check(bool(np.all(np.sign(ch8_nb) == np.sign(ch8_a))), f"delta = |a| works at a = {ch8_a}")
 ```
 
 ::: {#lem-proj-locally-constant}
@@ -837,7 +837,7 @@ resultants, and chapter 2 of @tao2016analysis2 covers continuity and
 connectedness in metric spaces (sets with a distance, such as
 $\mathbb{R}^n$).
 
-The file `lean/RealAlgebraBook/Ch07.lean` proves in Lean, against
+The file `lean/RealAlgebraBook/Ch08.lean` proves in Lean, against
 Mathlib, @thm-proj-circle-shadow, @thm-proj-shadow-not-algebraic,
 the characterisation of intervals in @thm-proj-intervals-connected,
 the lemmas @lem-proj-ivt-connected and @lem-proj-locally-constant,

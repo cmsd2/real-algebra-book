@@ -19,12 +19,26 @@ is what lets the later chapters eliminate a variable. The determinants
 involved are $n \times n$ for any $n$; @sec-determinants develops what
 we need of them.
 
+Scaling a polynomial by a nonzero constant changes neither its roots nor
+its greatest common divisors with other polynomials, but it multiplies
+the resultant by a power of the constant. @sec-res-products works out
+exactly how, and how the resultant of a product splits into factors. A
+matrix named after Bézout, smaller than the one that defines the
+resultant, has the resultant as its determinant up to a sign and a
+power of a leading coefficient (@sec-res-bezout). It is symmetric, and
+the signs that appear when it is brought to diagonal form count real
+roots (@sec-res-hermite), which links this chapter back to the root
+counting of @sec-counting-roots. The next chapter, @sec-res-algebraic,
+uses resultants to add and multiply real algebraic numbers, which @sec-algebraic-numbers only compares, and to clear algebraic numbers
+from the coefficients of a polynomial.
+
 ```{python}
 #| include: false
 import sympy as sp
 from checks import check, known_wrong_value, maxima, sym_equal
-from checks.ch05 import (CH5_CODE, coeff, combination, degree_in, disc, maxima_show_with,
-                         res, sylvester)
+from checks.ch05 import (ALG_CODE, BEZ_CODE, CH5_CODE, bezout_matrix, bezout_row, bezoutian, coeff, combination,
+                         degree_in, disc, hybrid_bezout_matrix, maxima_show_with, res, signature,
+                         sylvester, upper_part)
 from checks.show import maxima_show
 
 x, y = sp.symbols("x y")
@@ -565,6 +579,201 @@ ch5_theta = sp.Poly(ch5_f1, y).LC() ** 2 * sp.prod([ch5_g1.subs(y, r) for r in c
 check(abs(complex(sp.N(ch5_theta, 30)) - 1) < 1e-20, "the root formula for Res(2y^3 + y - 1, y^2 + y + 1)")
 ```
 
+## Scalar multiples and products {#sec-res-products}
+
+Two polynomials that differ by a nonzero constant factor have the same
+roots, so @thm-common-factor cannot tell them apart. The resultant can.
+
+::: {#exm-res-denominators}
+## Clearing a denominator
+
+Take $f = \tfrac12 y^2 - y + 3$ and $g = y - 1$. Expanding along the first
+row,
+$$
+\operatorname{Res}(f, g) = \det\begin{pmatrix} \tfrac12 & -1 & 3 \\ 1 & -1 & 0 \\ 0 & 1 & -1 \end{pmatrix}
+= \tfrac12 - 1 + 3 = \tfrac52 .
+$$
+Clearing the denominator of $f$ gives $2f = y^2 - 2y + 6$, and
+$$
+\operatorname{Res}(2f, g) = \det\begin{pmatrix} 1 & -2 & 6 \\ 1 & -1 & 0 \\ 0 & 1 & -1 \end{pmatrix}
+= 1 - 2 + 6 = 5 .
+$$
+Doubling $f$ doubled the resultant. The third form of @eq-res-roots
+explains both numbers: $g$ has leading coefficient $1$ and the single
+root $1$, so $\operatorname{Res}(f, g) = (-1)^{2} f(1) = \tfrac52$ and
+$\operatorname{Res}(2f, g) = 2 f(1) = 5$.
+:::
+
+```{python}
+#| include: false
+ch5_fq, ch5_gq = sp.Rational(1, 2) * y**2 - y + 3, y - 1
+check(sylvester(ch5_fq, ch5_gq, y) == sp.Matrix([[sp.Rational(1, 2), -1, 3], [1, -1, 0], [0, 1, -1]]),
+      "Syl(y^2/2 - y + 3, y - 1)")
+check(res(ch5_fq, ch5_gq, y) == sp.Rational(5, 2), "Res(y^2/2 - y + 3, y - 1) = 5/2")
+check(sylvester(2 * ch5_fq, ch5_gq, y) == sp.Matrix([[1, -2, 6], [1, -1, 0], [0, 1, -1]]), "Syl(2f, g)")
+check(res(sp.expand(2 * ch5_fq), ch5_gq, y) == 5, "Res(2f, g) = 5")
+check(ch5_fq.subs(y, 1) == sp.Rational(5, 2), "f(1) = 5/2")
+```
+
+::: {#lem-res-scalar}
+Let $f, g$ be polynomials in $y$ with coefficients in a commutative ring
+$R$, of degrees $m$ and $n$, and let $c \in R$ with
+$c \operatorname{lc}(f) \ne 0$. Then $cf$ has degree $m$ and
+$$
+\operatorname{Res}(cf, g) = c^n \operatorname{Res}(f, g).
+$$
+In the same way, if $d \in R$ and $d \operatorname{lc}(g) \ne 0$, then
+$\operatorname{Res}(f, dg) = d^m \operatorname{Res}(f, g)$.
+:::
+
+::: {.proof}
+The leading coefficient of $cf$ is $c \operatorname{lc}(f) \ne 0$, so
+$cf$ has degree $m$, and $\operatorname{Syl}(cf, g)$ has the same size
+as $\operatorname{Syl}(f, g)$. Its first $n$ rows are $c$ times the
+first $n$ rows of $\operatorname{Syl}(f, g)$, and its last $m$ rows are
+the same. Linearity in each row (@lem-det-rows) takes a factor $c$ out
+of each of the $n$ rows. The second statement is the same argument
+applied to the $m$ rows of $g$.
+:::
+
+The greatest common divisor behaves differently. When $c$ is a nonzero
+element of a field $K$, a polynomial divides $f$ exactly when it
+divides $cf$, so $cf$ and $g$ have the same common divisors as $f$ and
+$g$. Divisibility fixes a common divisor of largest degree only up to a
+nonzero constant factor, and @def-gcd-poly picks the monic one, which
+gives $\gcd(cf, g) = \gcd(f, g)$. The resultant needs no such choice. It
+is the determinant of a matrix built from the coefficients, one element
+of $K$, and @lem-res-scalar says exactly how it changes when $f$ is
+scaled. A computation that replaces $f$ by a constant multiple, for
+example to clear denominators, finds $\operatorname{Res}(cf, g)$ and
+must divide by $c^n$ to recover $\operatorname{Res}(f, g)$.
+
+::: {#cor-res-rational}
+Let $K$ be a field, $f, g \in K[y]$ of degrees $m$ and $n$, and $c, d$
+nonzero elements of $K$. Then
+$$
+\operatorname{Res}\Big(\frac{f}{c}, \frac{g}{d}\Big) = \frac{\operatorname{Res}(f, g)}{c^n d^m},
+$$
+where $f/c$ is the polynomial whose coefficients are those of $f$
+divided by $c$.
+:::
+
+::: {.proof}
+The polynomials $f/c$ and $g/d$ have degrees $m$ and $n$, and
+$f = c \cdot (f/c)$, $g = d \cdot (g/d)$. Two applications
+of @lem-res-scalar give
+$\operatorname{Res}(f, g) = c^n \operatorname{Res}(f/c, g) = c^n d^m \operatorname{Res}(f/c, g/d)$,
+and $c^n d^m \ne 0$.
+:::
+
+In @exm-res-denominators, the corollary applied to $y^2 - 2y + 6$ and
+$y - 1$, with $c = 2$, $d = 1$ and $n = 1$, gives back
+$\operatorname{Res}(\tfrac12 y^2 - y + 3, y - 1) = 5/2^1$ from
+$\operatorname{Res}(y^2 - 2y + 6, y - 1) = 5$.
+
+```{python}
+#| include: false
+check(res(y**2 - 2 * y + 6, y - 1, y) / 2**1 == sp.Rational(5, 2), "cor-res-rational on the example")
+# cor-res-rational and lem-res-scalar on further data
+for ch5_c, ch5_d in [(sp.Integer(3), sp.Integer(5)), (sp.Integer(-2), sp.Integer(7)),
+                     (sp.Rational(1, 3), sp.Integer(-4))]:
+    ch5_p, ch5_q = 2 * y**3 - y + 4, 3 * y**2 + y - 2
+    check(res(sp.expand(ch5_p / ch5_c), sp.expand(ch5_q / ch5_d), y)
+          == res(ch5_p, ch5_q, y) / (ch5_c**2 * ch5_d**3), f"Res(p/{ch5_c}, q/{ch5_d})")
+    check(res(sp.expand(ch5_c * ch5_p), ch5_q, y) == ch5_c**2 * res(ch5_p, ch5_q, y), f"Res({ch5_c} p, q)")
+    check(res(ch5_p, sp.expand(ch5_d * ch5_q), y) == ch5_d**3 * res(ch5_p, ch5_q, y), f"Res(p, {ch5_d} q)")
+check(sp.gcd(ch5_fq, ch5_gq) == 1 and sp.gcd(2 * ch5_fq, ch5_gq) == 1, "the gcd does not change")
+```
+
+The resultant is also multiplicative in each argument, so a
+factorisation of one argument splits its resultant into smaller ones.
+The proof uses the roots, so we state it over $\mathbb{C}$; polynomials
+with rational or real coefficients are complex polynomials with the
+same resultant.
+
+::: {#lem-res-product}
+Let $f, g, h \in \mathbb{C}[y]$ be nonzero. Then
+$$
+\operatorname{Res}(f, gh) = \operatorname{Res}(f, g)\operatorname{Res}(f, h), \qquad
+\operatorname{Res}(fg, h) = \operatorname{Res}(f, h)\operatorname{Res}(g, h).
+$$
+:::
+
+::: {.proof}
+Let $f$ have degree $m$ and leading coefficient $a$, and let $g$ and
+$h$ have degrees $n$ and $l$. By @cor-fta-linear,
+$f = a \prod_{i=1}^m (y - r_i)$ with the roots $r_1, \dots, r_m$ of $f$
+listed with multiplicity (for $m = 0$ the product is empty), and
+by @lem-poly-degree-product, $gh$ is nonzero of degree $n + l$. The
+middle form of @eq-res-roots gives
+$$
+\operatorname{Res}(f, gh) = a^{n+l} \prod_i g(r_i) h(r_i)
+= \Big(a^n \prod_i g(r_i)\Big)\Big(a^l \prod_i h(r_i)\Big)
+= \operatorname{Res}(f, g)\operatorname{Res}(f, h).
+$$
+For the second identity, @lem-res-swap and the first identity give
+$$
+\operatorname{Res}(fg, h) = (-1)^{(m+n)l}\operatorname{Res}(h, f)\operatorname{Res}(h, g)
+= (-1)^{(m+n)l}(-1)^{ml}(-1)^{nl}\operatorname{Res}(f, h)\operatorname{Res}(g, h),
+$$
+and the exponent $2(m+n)l$ is even.
+:::
+
+A factor $y^k$ of one argument splits off with these two lemmas.
+
+::: {#cor-res-monomial}
+Let $f \in \mathbb{C}[y]$ have degree $m$, let $c \ne 0$ and let
+$k \ge 0$ be an integer. Then
+$$
+\operatorname{Res}(f, c y^k) = (-1)^{mk} c^m f(0)^k ,
+$$
+where $f(0)^0 = 1$.
+:::
+
+::: {.proof}
+The polynomial $y$ has leading coefficient $1$ and the single root $0$,
+so the third form of @eq-res-roots gives
+$\operatorname{Res}(f, y) = (-1)^m f(0)$. By @lem-res-product,
+$\operatorname{Res}(f, y^k) = \operatorname{Res}(f, y)^k = (-1)^{mk} f(0)^k$
+for $k \ge 1$ (by induction on $k$), and for $k = 0$ both sides are
+$1$. Then @lem-res-scalar with $d = c$ contributes the factor $c^m$.
+:::
+
+::: {#exm-res-monomial}
+For $f = y^3 + y^2 + 2y - 3$ and $g = y$, the corollary with $m = 3$,
+$k = 1$ and $c = 1$ gives $\operatorname{Res}(f, g) = (-1)^3 f(0) = 3$.
+For $f = y + 1$ and $g = y^3 - y^2 + y = y\,(y^2 - y + 1)$, the
+corollary and @lem-res-product give
+$$
+\operatorname{Res}(f, g) = \operatorname{Res}(y + 1, y)\operatorname{Res}(y + 1, y^2 - y + 1)
+= (-1)^{1} \cdot 1 \cdot 3 = -3,
+$$
+where the middle form of @eq-res-roots evaluates
+$y^2 - y + 1$ at the root $-1$ of $f$ to get $3$. In both cases the sign
+$(-1)^{mk}$ is $-1$, because $mk$ is odd. Leaving it out gives the
+wrong sign whenever $f(0) \ne 0$ and $mk$ is odd.
+:::
+
+```{python}
+#| include: false
+check(res(y**3 + y**2 + 2 * y - 3, y, y) == 3, "Res(y^3 + y^2 + 2y - 3, y) = 3")
+check(res(y + 1, y, y) == -1 and res(y + 1, y**2 - y + 1, y) == 3, "the two factors give -1 and 3")
+check(res(y + 1, y**3 - y**2 + y, y) == -3, "their product is Res(y + 1, y^3 - y^2 + y) = -3")
+# lem-res-product and cor-res-monomial on random integer polynomials
+import random
+ch5_rp = random.Random(11)
+def ch5_rand(d):
+    return sp.expand(ch5_rp.choice([1, -1, 2, -3]) * y**d + sum(ch5_rp.randint(-3, 3) * y**i for i in range(d)))
+for _ in range(25):
+    ch5_A, ch5_B, ch5_C = ch5_rand(ch5_rp.randint(1, 3)), ch5_rand(ch5_rp.randint(0, 3)), ch5_rand(ch5_rp.randint(0, 2))
+    check(res(ch5_A, sp.expand(ch5_B * ch5_C), y) == res(ch5_A, ch5_B, y) * res(ch5_A, ch5_C, y), "Res(f, gh)")
+    check(res(sp.expand(ch5_A * ch5_B), ch5_C, y) == res(ch5_A, ch5_C, y) * res(ch5_B, ch5_C, y), "Res(fg, h)")
+    ch5_k, ch5_cc = ch5_rp.randint(0, 3), ch5_rp.choice([1, -2, 3])
+    ch5_mA = degree_in(ch5_A, y)
+    check(res(ch5_A, ch5_cc * y**ch5_k, y)
+          == (-1) ** (ch5_mA * ch5_k) * ch5_cc**ch5_mA * ch5_A.subs(y, 0) ** ch5_k, "Res(f, c y^k)")
+```
+
 ## Parameters and leading coefficients {#sec-res-parameters}
 
 When the coefficients of $f$ and $g$ are polynomials in parameters
@@ -938,6 +1147,792 @@ check(sp.roots((y**2 + x**2 - 1).subs(x, 1), y) == {0: 2}, "a double root at x =
 check(all(not r.is_real for r in sp.solve((y**2 + x**2 - 1).subs(x, 2), y)), "complex roots at x = 2")
 ```
 
+## The Bézout matrix {#sec-res-bezout}
+
+Bézout's identity (@thm-bezout-poly) and @thm-resultant-combination
+write a greatest common divisor or a resultant as $uf + vg$. A
+different construction, also named after Bézout, gives the resultant of
+two polynomials of degree $m$, up to sign, as the determinant of an
+$m \times m$ matrix, half the size of their Sylvester matrix. It starts
+from a polynomial in two new variables $s$ and $t$. For a polynomial $f$
+in $y$, $f(s)$ and $f(t)$ are the polynomials obtained by writing $s$
+and $t$ in place of $y$, and a product such as $f(s) g(t)$ is a
+polynomial in $s$ and $t$ together. If $f$ and $g$ have a common root
+$r$, then $f(r) g(t) - f(t) g(r) = 0$ for every $t$, and the matrix
+built below turns this into a linear dependence among its rows.
+
+::: {#exm-res-bezout-quadratics}
+## Two quadratics
+
+Take $f = y^2 - 3y + 2$ and $g = y^2 + 1$, whose resultant is $10$
+by @exm-res-common-factor. Substitute $s$ and $t$ for $y$ and form
+$$
+f(s) g(t) - f(t) g(s) = 3s^2 t - 3s t^2 - s^2 + t^2 - 3s + 3t .
+$$
+It vanishes when $s = t$, and indeed it factors as
+$(s - t)(3st - s - t - 3)$. The quotient
+$$
+B(s, t) = 3st - s - t - 3
+$$
+has degree $1$ in each variable. Record its coefficients in a
+$2 \times 2$ matrix, with rows for $s^1, s^0$ and columns for
+$t^1, t^0$:
+$$
+\begin{pmatrix} 3 & -1 \\ -1 & -3 \end{pmatrix}, \qquad
+\det = -9 - 1 = -10 .
+$$
+The determinant is the resultant with the opposite sign, from a
+$2 \times 2$ determinant in place of a $4 \times 4$ one.
+:::
+
+```{python}
+#| include: false
+ch5_fb, ch5_gb = y**2 - 3 * y + 2, y**2 + 1
+ch5_s, ch5_t = sp.symbols("s t")
+sym_equal(ch5_fb.subs(y, ch5_s) * ch5_gb.subs(y, ch5_t) - ch5_fb.subs(y, ch5_t) * ch5_gb.subs(y, ch5_s),
+          3 * ch5_s**2 * ch5_t - 3 * ch5_s * ch5_t**2 - ch5_s**2 + ch5_t**2 - 3 * ch5_s + 3 * ch5_t,
+          "f(s) g(t) - f(t) g(s)")
+sym_equal((ch5_s - ch5_t) * (3 * ch5_s * ch5_t - ch5_s - ch5_t - 3),
+          3 * ch5_s**2 * ch5_t - 3 * ch5_s * ch5_t**2 - ch5_s**2 + ch5_t**2 - 3 * ch5_s + 3 * ch5_t,
+          "the factorisation")
+check(bezoutian(ch5_fb, ch5_gb, y, ch5_s, ch5_t) == 3 * ch5_s * ch5_t - ch5_s - ch5_t - 3, "B(s, t)")
+check(bezout_matrix(ch5_fb, ch5_gb, y) == sp.Matrix([[3, -1], [-1, -3]]), "the 2x2 matrix")
+check(bezout_matrix(ch5_fb, ch5_gb, y).det() == -10 == -res(ch5_fb, ch5_gb, y), "det = -10 = -Res")
+```
+
+To describe the quotient in general, write a polynomial of degree at most
+$m$ as $f = \sum_{k=0}^{m} a_k y^k$, and for $0 \le p \le m - 1$ let
+$$
+f_{>p} = \sum_{k=p+1}^{m} a_k y^{k-p-1} = a_m y^{m-p-1} + a_{m-1} y^{m-p-2} + \dots + a_{p+1},
+$$
+the terms of $f$ of degree above $p$, divided by $y^{p+1}$. Then
+$f = y^{p+1} f_{>p} + f_{\le p}$, where $f_{\le p}$ collects the terms
+of degree at most $p$. The same notation applies to $g$ when it has
+degree at most $m$, with the coefficients of $g$ in place of those of
+$f$. For $f = y^2 - 3y + 2$, $f_{>0} = y - 3$ and $f_{>1} = 1$.
+
+::: {#lem-res-bezoutian}
+Let $R$ be a commutative ring, $f \in R[y]$ of degree $m \ge 1$, and
+$g \in R[y]$ either zero or of degree at most $m$. For
+$0 \le p \le m - 1$ let
+$$
+\beta_p = f_{>p}\, g - g_{>p}\, f .
+$$
+Then each $\beta_p$ is zero or has degree at most $m - 1$, and, as
+polynomials in $s$ and $t$ with coefficients in $R$,
+$$
+f(s) g(t) - f(t) g(s) = (s - t) \sum_{p=0}^{m-1} s^p \beta_p(t).
+$$ {#eq-res-bezoutian}
+:::
+
+::: {.proof}
+For $k \ge 1$, multiplying out shows
+$s^k - t^k = (s - t) \sum_{p=0}^{k-1} s^p t^{k-1-p}$. Hence
+$$
+f(s) - f(t) = \sum_{k=1}^{m} a_k (s^k - t^k)
+= (s - t) \sum_{k=1}^{m} \sum_{p=0}^{k-1} a_k s^p t^{k-1-p}
+= (s - t) \sum_{p=0}^{m-1} s^p f_{>p}(t),
+$$
+collecting the terms with the same power of $s$. The same holds for $g$.
+Since
+$f(s) g(t) - f(t) g(s) = \big(f(s) - f(t)\big) g(t) - \big(g(s) - g(t)\big) f(t)$,
+substituting these two expressions gives @eq-res-bezoutian. For the
+degree, write $f = y^{p+1} f_{>p} + f_{\le p}$ and
+$g = y^{p+1} g_{>p} + g_{\le p}$; the terms with $y^{p+1}$ cancel and
+leave $\beta_p = f_{>p}\, g_{\le p} - g_{>p}\, f_{\le p}$, whose
+two products have degree at most $(m - p - 1) + p = m - 1$.
+:::
+
+::: {#def-bezout-matrix}
+## Bézout matrix
+
+Let $R$ be a commutative ring, $f \in R[y]$ of degree $m \ge 1$, and
+$g \in R[y]$ either zero or of degree at most $m$, and let $\beta_p$ be
+as in @lem-res-bezoutian. The *Bézoutian* of $f$ and $g$ is the
+polynomial
+$$
+B_{f,g}(s, t) = \sum_{p=0}^{m-1} s^p \beta_p(t),
+$$
+and the *Bézout matrix* $\operatorname{Bez}(f, g)$ is the $m \times m$
+matrix whose entry in row $i$ and column $j$ is the coefficient of
+$s^{m-i} t^{m-j}$ in $B_{f,g}$.
+:::
+
+Rows of $\operatorname{Bez}(f, g)$ correspond to the powers
+$s^{m-1}, \dots, s, 1$ and columns to $t^{m-1}, \dots, t, 1$. The
+coefficient of $s^{m-i}$ in $B_{f,g}$ is $\beta_{m-i}(t)$, so row $i$ is
+the coefficient vector of $\beta_{m-i}$ with respect to
+$y^{m-1}, \dots, y, 1$. By @eq-res-bezoutian, $B_{f,g}$ is the quotient
+of $f(s) g(t) - f(t) g(s)$ by $s - t$, as in @exm-res-bezout-quadratics.
+
+The Bézout matrix is *symmetric*: it equals its transpose, so the entry
+in row $i$ and column $j$ equals the entry in row $j$ and column $i$.
+Exchanging $s$ and $t$ changes the sign of both
+$f(s) g(t) - f(t) g(s)$ and $s - t$, so
+$(s - t) B_{f,g}(t, s) = (s - t) B_{f,g}(s, t)$. The factor $s - t$
+cancels: if $P$ is a nonzero polynomial in $s$ and $t$ whose terms of
+highest degree in $s$ are $s^e h(t)$, then $(s - t)P$ has the nonzero
+terms $s^{e+1} h(t)$, so $(s - t)P \ne 0$. So $B_{f,g}(s, t) = B_{f,g}(t, s)$, which says
+that the coefficients of $s^{m-i} t^{m-j}$ and of $s^{m-j} t^{m-i}$
+agree.
+
+A common root of $f$ and $g$ gives a dependence among the rows. Suppose
+$R$ is a field and $f(r) = g(r) = 0$. Then
+$(r - t) B_{f,g}(r, t) = f(r) g(t) - f(t) g(r) = 0$, and cancelling the
+nonzero polynomial $r - t$ (@lem-poly-degree-product) leaves
+$B_{f,g}(r, t) = 0$. The coefficient of $t^{m-j}$ in $B_{f,g}(r, t)$ is
+$\sum_i r^{m-i} c_{ij}$, where $c_{ij}$ is the entry of
+$\operatorname{Bez}(f, g)$ in row $i$ and column $j$. So the nonzero
+row vector $(r^{m-1}, \dots, r, 1)$ times $\operatorname{Bez}(f, g)$ is
+zero, and $\det \operatorname{Bez}(f, g) = 0$
+by @thm-det-zero-dependent. For $f = y^2 - 3y + 2$ and $g = y^2 - 4$,
+which share the root $2$,
+$$
+B_{f,g} = 3st - 6s - 6t + 12 = 3(s - 2)(t - 2), \qquad
+(2, 1)\begin{pmatrix} 3 & -6 \\ -6 & 12 \end{pmatrix} = (0, 0).
+$$
+The theorem below computes the determinant exactly, and a converse
+follows from it.
+
+```{python}
+#| include: false
+ch5_gc = y**2 - 4
+check(bezoutian(ch5_fb, ch5_gc, y, ch5_s, ch5_t) == 3 * ch5_s * ch5_t - 6 * ch5_s - 6 * ch5_t + 12,
+      "B = 3st - 6s - 6t + 12 for g = y^2 - 4")
+sym_equal(3 * ch5_s * ch5_t - 6 * ch5_s - 6 * ch5_t + 12, 3 * (ch5_s - 2) * (ch5_t - 2), "= 3(s - 2)(t - 2)")
+check(bezout_matrix(ch5_fb, ch5_gc, y) == sp.Matrix([[3, -6], [-6, 12]]), "Bez(f, y^2 - 4)")
+check(sp.Matrix([[2, 1]]) * bezout_matrix(ch5_fb, ch5_gc, y) == sp.zeros(1, 2), "(2, 1) Bez = 0")
+check(ch5_fb.subs(y, 2) == 0 and ch5_gc.subs(y, 2) == 0, "2 is a common root")
+```
+
+The Maxima function below computes the Bézout matrix from this
+description. The list at the start of `block` makes $m$, $s$, $t$ and
+$B$ local names, and `hipow` and `genmatrix` work as in `syl`. Maxima's
+`subst(s, y, f)` substitutes $s$ for $y$ in $f$, `ratsimp` cancels the
+factor $s - t$ and leaves $B_{f,g}$, and the nested `coeff` picks out
+the coefficient of $s^{m-i} t^{m-j}$ for the entry in row $i$ and
+column $j$. We apply it to the quadratics
+of @exm-res-bezout-quadratics and to $f = 2y^3 + y - 1$ and
+$g = y^2 + y + 1$ of @sec-res-sylvester, whose resultant is $1$, with
+`res` for comparison.
+
+```{python}
+#| echo: false
+maxima_show_with(CH5_CODE, BEZ_CODE,
+                 "[bez(y^2 - 3*y + 2, y^2 + 1, y),\n bez(2*y^3 + y - 1, y^2 + y + 1, y),\n"
+                 " res(2*y^3 + y - 1, y^2 + y + 1, y)]")
+```
+
+```{python}
+#| include: false
+check(maxima("bez(y^2 - 3*y + 2, y^2 + 1, y)", setup=CH5_CODE + "\n" + BEZ_CODE) == "matrix([3,-1],[-1,-3])",
+      "Maxima's bez on the quadratics")
+ch5_f1b = bezout_matrix(ch5_f1, ch5_g1, y)
+check(ch5_f1b == sp.Matrix([[2, 2, 2], [2, 1, 1], [2, 1, 2]]), "Bez(2y^3 + y - 1, y^2 + y + 1)")
+check(maxima("bez(2*y^3 + y - 1, y^2 + y + 1, y)", setup=CH5_CODE + "\n" + BEZ_CODE)
+      == "matrix([2,2,2],[2,1,1],[2,1,2])", "Maxima's bez on the cubic")
+check(ch5_f1b.det() == -2, "its determinant is -2")
+for ch5_p in range(3):
+    check(sp.expand(bezout_row(ch5_f1, ch5_g1, y, ch5_p)
+                    - (upper_part(ch5_f1, y, ch5_p) * ch5_g1 - upper_part(ch5_g1, y, ch5_p) * ch5_f1)) == 0,
+          f"beta_{ch5_p} = f_>p g - g_>p f")
+check(upper_part(ch5_fb, y, 0) == y - 3 and upper_part(ch5_fb, y, 1) == 1, "f_>0 = y - 3, f_>1 = 1")
+```
+
+For the cubic, $m = 3$ and $n = 2$, and the determinant is $-2$, which
+is $(-1)^{3} \cdot 2^{1}$ times the resultant $1$. The factor $2$ is the
+leading coefficient of $f$, and it appears because $g$ has lower degree.
+The first row of $\operatorname{Bez}(f, g)$ is $\beta_2 = f_{>2}\, g$,
+since $g_{>2} = 0$, and $f_{>2} = 2$: the row is $2g$. The theorem below
+gives the sign and the power of the leading coefficient in general.
+
+Its proof cancels a power of $\operatorname{lc}(f)$ from both sides of
+an equation. Over a field we could divide instead, but the coefficients
+may be polynomials in parameters, and in some commutative rings
+cancelling fails: in the integers modulo $6$, $2 \cdot 3 = 0 = 2 \cdot 0$
+although $3 \ne 0$. The rings in which it works have a name.
+
+::: {#def-integral-domain}
+## Integral domain
+
+An *integral domain* is a commutative ring (@def-commutative-ring) in
+which a product of nonzero elements is never zero.
+:::
+
+In an integral domain, $ab = ac$ with $a \ne 0$ gives $a(b - c) = 0$ and
+so $b = c$. Every field is an integral domain, and so is $\mathbb{Z}$.
+So is $K[x_1, \dots, x_k]$ for a field $K$: the proof
+of @lem-poly-degree-product uses only that the product of the two
+leading coefficients is nonzero, so it holds for coefficients in any
+integral domain, and $K[x_1, \dots, x_k] = K[x_1, \dots, x_{k-1}][x_k]$
+is an integral domain by induction on $k$.
+
+```{python}
+#| include: false
+check((2 * 3) % 6 == 0 and (2 * 0) % 6 == 0 and 3 % 6 != 0, "2 * 3 = 2 * 0 modulo 6")
+```
+
+::: {#thm-bezout-det}
+## The Bézout matrix and the resultant
+
+Let $R$ be an integral domain, $f \in R[y]$ of degree $m \ge 1$ with
+leading coefficient $a_m$, and $g \in R[y]$ of degree $n$ with
+$0 \le n \le m$. Then
+$$
+\det \operatorname{Bez}(f, g) = (-1)^{m(m-1)/2}\, a_m^{m-n} \operatorname{Res}(f, g).
+$$
+:::
+
+::: {.proof}
+Write $f = \sum_k a_k y^k$ and $g = \sum_k b_k y^k$, with $b_k = 0$ for
+$k > n$. Let $T$ be the $2m \times 2m$ matrix whose rows are the
+coefficient vectors of
+$$
+y^{m-1} f,\ \dots,\ y f,\ f,\ y^{m-1} g,\ \dots,\ y g,\ g
+$$
+with respect to $y^{2m-1}, \dots, 1$. We compute $\det T$ in two ways.
+
+First, $\det T = a_m^{m-n} \operatorname{Res}(f, g)$. If $n = m$, then
+$T = \operatorname{Syl}(f, g)$. If $n < m$, the row $y^{m-i} g$ has
+degree $m - i + n$, so the $m$ rows of $g$ vanish in the first $m - n$
+columns, while in those columns the rows of $f$ form a triangle with
+$a_m$ on the diagonal. Expanding $m - n$ times along the first
+column (@thm-laplace), as in the proof of part 2
+of @thm-resultant-specialisation, leaves the rows
+$y^{n-1} f, \dots, f, y^{m-1} g, \dots, g$ with respect to
+$y^{m+n-1}, \dots, 1$, which form $\operatorname{Syl}(f, g)$.
+
+Second, replace the row $y^{m-1-p} g$ of $T$ by $\beta_p$, for
+$p = 0, \dots, m - 1$, and call the result $T'$. Since
+$\beta_p = f_{>p}\, g - g_{>p}\, f$ and $g_{>p} f$ is a combination of
+the rows $y^j f$ with $j \le m - 1$, subtracting multiples of rows of
+$f$ (@lem-det-rows) shows that $\det T'$ equals the determinant
+$\det T''$ of the matrix $T''$ in which row $y^{m-1-p} g$ is replaced by
+$$
+f_{>p}\, g = a_m\, y^{m-1-p} g + a_{m-1}\, y^{m-2-p} g + \dots + a_{p+1}\, g .
+$$
+Each replaced row is a combination of the rows $y^j g$ of $T$, and
+linearity in each row expands $\det T''$ as a sum of terms, one for
+each choice of one $y^{j_p} g$ in each replaced row, each term a
+product of coefficients times the determinant of a matrix whose rows
+are the rows of $f$ and the chosen $y^{j_p} g$. A matrix with two equal
+rows has determinant $0$ (@lem-det-rows), so only choices with all
+$j_p$ different contribute. The row for $p = m - 1$ is $a_m g$, so
+$j_{m-1} = 0$; the row for $p = m - 2$ then has to take $j_{m-2} = 1$;
+and so on, giving $j_p = m - 1 - p$ for every $p$, each with coefficient
+$a_m$. That single choice gives the matrix $T$ back, so
+$$
+\det T' = \det T'' = a_m^m \det T = a_m^{2m-n} \operatorname{Res}(f, g).
+$$
+On the other hand, by @lem-res-bezoutian each $\beta_p$ has degree at
+most $m - 1$, so the rows $\beta_p$ of $T'$ vanish in the first $m$
+columns. There the rows of $f$ form a triangle with $a_m$ on the
+diagonal, and expanding $m$ times along the first column gives
+$\det T' = a_m^m \det N$, where $N$ is the $m \times m$ matrix with rows
+$\beta_0, \beta_1, \dots, \beta_{m-1}$ with respect to
+$y^{m-1}, \dots, 1$. Comparing,
+$a_m^m \det N = a_m^m \, a_m^{m-n} \operatorname{Res}(f, g)$, and since
+$a_m^m \ne 0$ in the integral domain $R$,
+$\det N = a_m^{m-n}\operatorname{Res}(f, g)$.
+
+Finally, $\operatorname{Bez}(f, g)$ has rows
+$\beta_{m-1}, \dots, \beta_0$, the rows of $N$ in reverse order.
+Reversing $m$ rows takes $(m-1) + (m-2) + \dots + 1 = m(m-1)/2$
+exchanges of adjacent rows: move the last row to the top past the
+$m - 1$ rows above it, then the new last row to the second place past
+$m - 2$ rows, and so on. Each exchange changes the sign (@lem-det-rows),
+so
+$\det \operatorname{Bez}(f, g) = (-1)^{m(m-1)/2} \det N$.
+:::
+
+With @thm-common-factor, the theorem shows that over a field
+$\det \operatorname{Bez}(f, g) = 0$ exactly when $f$ and $g$ have a
+common factor of positive degree, since $a_m \ne 0$. For $g = f'$, of
+degree $m - 1$ in characteristic zero, it gives
+$\det \operatorname{Bez}(f, f') = (-1)^{m(m-1)/2} a_m \operatorname{Res}(f, f') = a_m^2 \operatorname{disc}(f)$
+by @def-discriminant.
+
+When $n < m$, the factor $a_m^{m-n}$ comes from the first $m - n$ rows of
+the Bézout matrix. For $p \ge n$, $g_{>p} = 0$, so row $i = m - p$ is
+$$
+\beta_{m-i} = f_{>m-i}\, g = a_m\, y^{i-1} g + a_{m-1}\, y^{i-2} g + \dots + a_{m-i+1}\, g ,
+$$
+a combination of shifts of $g$ with $a_m$ in front of the highest one.
+Replacing these rows by the plain shifts removes the factor. This
+matters when the coefficients depend on parameters: at a point where
+$a_m$ vanishes, $\det \operatorname{Bez}(f, g)$ vanishes too, while the
+resultant need not.
+
+::: {#cor-bezout-hybrid}
+## Hybrid Bézout matrix
+
+Let $R$ be an integral domain, $f \in R[y]$ of degree $m \ge 1$ with
+leading coefficient $a_m$, and $g \in R[y]$ of degree $n$ with
+$0 \le n < m$. Let $H(f, g)$ be the matrix $\operatorname{Bez}(f, g)$
+with row $i$ replaced by the coefficient vector of $y^{i-1} g$ with respect to
+$y^{m-1}, \dots, 1$, for $i = 1, \dots, m - n$. Then
+$$
+\det H(f, g) = (-1)^{m(m-1)/2} \operatorname{Res}(f, g).
+$$
+:::
+
+::: {.proof}
+Start from $H(f, g)$ and work through the rows $i = m - n, \dots, 2, 1$
+in that order. Multiply row $i$ by $a_m$, which multiplies the
+determinant by $a_m$, and add the multiples
+$a_{m-1}, \dots, a_{m-i+1}$ of the rows $i - 1, \dots, 1$, which at that
+point still hold $y^{i-2} g, \dots, g$; this does not change the
+determinant (@lem-det-rows). By the display above, row $i$ becomes row
+$i$ of $\operatorname{Bez}(f, g)$. After all $m - n$ steps the matrix is
+$\operatorname{Bez}(f, g)$, so
+$\det \operatorname{Bez}(f, g) = a_m^{m-n} \det H(f, g)$. By @thm-bezout-det this equals
+$(-1)^{m(m-1)/2} a_m^{m-n}\operatorname{Res}(f, g)$, and cancelling
+$a_m^{m-n} \ne 0$ gives the result.
+:::
+
+For $f = 2y^3 + y - 1$ and $g = y^2 + y + 1$, the first row $2g$ of the
+Bézout matrix above becomes $g$:
+$$
+H(f, g) = \begin{pmatrix} 1 & 1 & 1 \\ 2 & 1 & 1 \\ 2 & 1 & 2 \end{pmatrix}, \qquad
+\det H(f, g) = -1 = (-1)^{3} \operatorname{Res}(f, g).
+$$
+
+```{python}
+#| include: false
+check(hybrid_bezout_matrix(ch5_f1, ch5_g1, y) == sp.Matrix([[1, 1, 1], [2, 1, 1], [2, 1, 2]]), "H(f, g)")
+check(hybrid_bezout_matrix(ch5_f1, ch5_g1, y).det() == -1, "det H = -1")
+# thm-bezout-det and cor-bezout-hybrid on random integer polynomials, and with a parameter
+ch5_rb = random.Random(13)
+for _ in range(40):
+    ch5_m = ch5_rb.randint(1, 5)
+    ch5_n = ch5_rb.randint(0, ch5_m)
+    ch5_F = sp.expand(ch5_rb.choice([1, 2, -3]) * y**ch5_m + sum(ch5_rb.randint(-3, 3) * y**i for i in range(ch5_m)))
+    ch5_G = sp.expand(ch5_rb.choice([1, -1, 2]) * y**ch5_n + sum(ch5_rb.randint(-3, 3) * y**i for i in range(ch5_n)))
+    ch5_am = sp.Poly(ch5_F, y).LC()
+    check(bezout_matrix(ch5_F, ch5_G, y).det()
+          == (-1) ** (ch5_m * (ch5_m - 1) // 2) * ch5_am ** (ch5_m - ch5_n) * res(ch5_F, ch5_G, y), "thm-bezout-det")
+    check(bezout_matrix(ch5_F, ch5_G, y).is_symmetric(), "the Bezout matrix is symmetric")
+    if ch5_n < ch5_m:
+        check(hybrid_bezout_matrix(ch5_F, ch5_G, y).det()
+              == (-1) ** (ch5_m * (ch5_m - 1) // 2) * res(ch5_F, ch5_G, y), "cor-bezout-hybrid")
+ch5_FP, ch5_GP = (x - 1) * y**3 + x * y - 2, (x + 2) * y**2 + y + x
+check(sp.expand(bezout_matrix(ch5_FP, ch5_GP, y).det() + (x - 1) * res(ch5_FP, ch5_GP, y)) == 0,
+      "thm-bezout-det with a parameter")
+check(sp.expand(hybrid_bezout_matrix(ch5_FP, ch5_GP, y).det() + res(ch5_FP, ch5_GP, y)) == 0,
+      "cor-bezout-hybrid with a parameter")
+check(bezout_matrix(ch5_FP, ch5_GP, y).det().subs(x, 1) == 0 and res(ch5_FP, ch5_GP, y).subs(x, 1) != 0
+      and hybrid_bezout_matrix(ch5_FP, ch5_GP, y).det().subs(x, 1) != 0,
+      "where a_m vanishes, det Bez vanishes while the resultant and det H need not")
+# det Bez(f, f') = lc(f)^2 disc(f)
+for ch5_F in [2 * y**3 + y - 1, y**4 - 3 * y**2 + y + 5, -3 * y**2 + y + 2]:
+    check(sp.expand(bezout_matrix(ch5_F, sp.diff(ch5_F, y), y).det()
+                    - sp.Poly(ch5_F, y).LC()**2 * disc(ch5_F, y)) == 0, "det Bez(f, f') = lc(f)^2 disc(f)")
+```
+
+## The Bézout matrix and real roots {#sec-res-hermite}
+
+The Bézout matrix of two real polynomials is a real symmetric matrix,
+and such a matrix carries more information than its determinant. For
+$f = y^2 - 2$ and its derivative $f' = 2y$,
+$$
+f(s) f'(t) - f(t) f'(s) = 2s^2 t - 4t - 2st^2 + 4s = (s - t)(2st + 4),
+$$
+so $B_{f,f'} = 2st + 4$. For $f = y^2 + 2$ the same computation gives
+$B_{f,f'} = 2st - 4$. The two Bézout matrices are
+$$
+\begin{pmatrix} 2 & 0 \\ 0 & 4 \end{pmatrix} \quad\text{and}\quad
+\begin{pmatrix} 2 & 0 \\ 0 & -4 \end{pmatrix}.
+$$
+The first polynomial has the two real roots $\pm\sqrt 2$, and its matrix
+has two positive diagonal entries. The second has no real roots, and its
+matrix has one entry of each sign. Hermite's theorem below says that
+this is no accident: the signs that appear when $\operatorname{Bez}(f, f')$
+is brought to diagonal form count the real roots of $f$. Making
+"brought to diagonal form" precise needs quadratic forms.
+
+```{python}
+#| include: false
+sym_equal(((ch5_s**2 - 2) * 2 * ch5_t - (ch5_t**2 - 2) * 2 * ch5_s),
+          (ch5_s - ch5_t) * (2 * ch5_s * ch5_t + 4), "the factorisation for y^2 - 2")
+check(bezoutian(y**2 - 2, 2 * y, y, ch5_s, ch5_t) == 2 * ch5_s * ch5_t + 4, "B = 2st + 4")
+check(bezoutian(y**2 + 2, 2 * y, y, ch5_s, ch5_t) == 2 * ch5_s * ch5_t - 4, "B = 2st - 4")
+check(bezout_matrix(y**2 - 2, 2 * y, y) == sp.diag(2, 4) and bezout_matrix(y**2 + 2, 2 * y, y) == sp.diag(2, -4),
+      "the two diagonal matrices")
+check(len(sp.real_roots(y**2 - 2)) == 2 and sp.real_roots(y**2 + 2) == [], "two real roots and none")
+```
+
+A real symmetric $m \times m$ matrix $C = (c_{ij})$ defines the
+*quadratic form*
+$$
+q(\mathbf z) = \sum_{i=1}^{m} \sum_{j=1}^{m} c_{ij} z_i z_j ,
+$$
+a function of the real variables $\mathbf z = (z_1, \dots, z_m)$. In
+matrix notation $q(\mathbf z) = \mathbf z^T C \mathbf z$, with
+$\mathbf z$ written as a column. Each diagonal entry $c_{ii}$
+contributes $c_{ii} z_i^2$, and each pair of equal entries
+$c_{ij} = c_{ji}$ with $i < j$ contributes $2 c_{ij} z_i z_j$. A *real
+quadratic form* is a function of this kind. The two matrices above give
+$2z_1^2 + 4z_2^2$ and $2z_1^2 - 4z_2^2$, and the matrix with rows
+$(3, 0, -1)$, $(0, 2, 0)$ and $(-1, 0, 1)$ gives
+$3z_1^2 - 2z_1 z_3 + 2z_2^2 + z_3^2$.
+
+A *linear form* is an expression
+$L(\mathbf z) = \lambda_1 z_1 + \dots + \lambda_m z_m$, which we
+identify with its row of coefficients $(\lambda_1, \dots, \lambda_m)$.
+Linear forms are *linearly independent* when their rows are, that is,
+when the only combination of them with real coefficients that gives the
+zero row is the one with all coefficients zero. For $m$ forms in $m$
+variables, @thm-det-zero-dependent says that this happens exactly when
+the $m \times m$ matrix of their rows has nonzero determinant. The same
+words apply to complex coefficients.
+
+```{python}
+#| include: false
+ch5_z1, ch5_z2, ch5_z3 = sp.symbols("z1 z2 z3")
+ch5_zv = sp.Matrix([ch5_z1, ch5_z2, ch5_z3])
+sym_equal((sp.Matrix([ch5_z1, ch5_z2]).T * sp.diag(2, 4) * sp.Matrix([ch5_z1, ch5_z2]))[0],
+          2 * ch5_z1**2 + 4 * ch5_z2**2, "the form of diag(2, 4)")
+sym_equal((sp.Matrix([ch5_z1, ch5_z2]).T * sp.diag(2, -4) * sp.Matrix([ch5_z1, ch5_z2]))[0],
+          2 * ch5_z1**2 - 4 * ch5_z2**2, "the form of diag(2, -4)")
+sym_equal((ch5_zv.T * sp.Matrix([[3, 0, -1], [0, 2, 0], [-1, 0, 1]]) * ch5_zv)[0],
+          3 * ch5_z1**2 - 2 * ch5_z1 * ch5_z3 + 2 * ch5_z2**2 + ch5_z3**2, "the form of the 3x3 matrix")
+```
+
+::: {#def-diagonal-expression}
+## Diagonal expression
+
+A *diagonal expression* of a real quadratic form $q$ is an identity
+$$
+q(\mathbf z) = \sum_{k=1}^{r} w_k L_k(\mathbf z)^2 \qquad \text{for all } \mathbf z \in \mathbb{R}^m,
+$$
+with nonzero real numbers $w_1, \dots, w_r$ and linearly independent
+real linear forms $L_1, \dots, L_r$.
+:::
+
+Completing the square produces diagonal expressions. For example
+$$
+3z_1^2 - 2z_1 z_3 + 2z_2^2 + z_3^2
+= 3\Big(z_1 - \frac{z_3}{3}\Big)^2 + 2z_2^2 + \frac23 z_3^2 ,
+$$
+and the three linear forms $z_1 - z_3/3$, $z_2$ and $z_3$ are linearly
+independent, since their rows $(1, 0, -\tfrac13)$, $(0, 1, 0)$ and
+$(0, 0, 1)$ form a triangular matrix with determinant
+$1$ (@lem-det-triangular). Completing the square in $z_3$ first gives a
+different diagonal expression of the same form,
+$$
+3z_1^2 - 2z_1 z_3 + 2z_2^2 + z_3^2 = (z_3 - z_1)^2 + 2z_1^2 + 2z_2^2 ,
+$$
+whose forms $z_3 - z_1$, $z_1$ and $z_2$ are again linearly independent.
+The coefficients $3, 2, \tfrac23$ have become $1, 2, 2$, so they depend
+on the choice. Two numbers do not: both expressions have three terms,
+all three with positive coefficients.
+
+```{python}
+#| include: false
+sym_equal(3 * ch5_z1**2 - 2 * ch5_z1 * ch5_z3 + 2 * ch5_z2**2 + ch5_z3**2,
+          (ch5_z3 - ch5_z1)**2 + 2 * ch5_z1**2 + 2 * ch5_z2**2, "the second diagonal expression")
+check(sp.Matrix([[-1, 0, 1], [1, 0, 0], [0, 1, 0]]).det() != 0, "z3 - z1, z1, z2 are independent")
+check(sp.Matrix([[1, 0, -sp.Rational(1, 3)], [0, 1, 0], [0, 0, 1]]).det() == 1, "the triangular matrix has det 1")
+```
+
+::: {#thm-sylvester-inertia}
+## Sylvester's law of inertia
+
+Every real quadratic form has a diagonal expression. Any two diagonal
+expressions of the same form have the same number $r$ of terms and the
+same number of positive coefficients $w_k$.
+:::
+
+The book does not prove this theorem; it quotes it
+from @basu2006algorithms [Theorem 4.38 and the remark before it].
+
+::: {#def-signature}
+## Rank and signature
+
+The *rank* of a real quadratic form is the number $r$ of terms in a
+diagonal expression of it, and its *signature* is the number of
+positive coefficients minus the number of negative coefficients.
+By @thm-sylvester-inertia neither depends on the diagonal expression.
+The rank and signature of a real symmetric matrix are those of its
+quadratic form.
+:::
+
+A reader who has met the rank of a matrix as the largest number of
+linearly independent rows will find the same number here: the remark
+before Theorem 4.38 of @basu2006algorithms notes that the number of
+terms in a diagonal expression is the rank of the matrix in that sense.
+The book does not use this.
+
+The forms $2z_1^2 + 4z_2^2$ and $2z_1^2 - 4z_2^2$ of the opening
+matrices are already diagonal expressions, with $L_1 = z_1$ and
+$L_2 = z_2$. So both matrices have rank $2$, and their signatures are
+$2$ and $0$, the numbers of real roots of $y^2 - 2$ and of $y^2 + 2$.
+The squares completed above show that the form
+$3z_1^2 - 2z_1 z_3 + 2z_2^2 + z_3^2$ has rank $3$ and signature $3$.
+
+The proof of Hermite's theorem finds a diagonal expression of the
+quadratic form of $\operatorname{Bez}(f, h)$, for a second polynomial
+$h$, from the roots of $f$. Recall that a polynomial $f$ of
+degree $m$ with distinct roots $r_1, \dots, r_m$ is divisible by each
+$y - r_k$ (@cor-poly-factor).
+
+::: {#lem-res-bezout-lagrange}
+Let $f \in \mathbb{C}[y]$ have degree $m \ge 1$ and $m$ distinct roots
+$r_1, \dots, r_m$, and let $h \in \mathbb{C}[y]$ be zero or of degree at
+most $m$. Let $\ell_k$ be the polynomial with $f = (y - r_k)\, \ell_k$.
+Then $f'(r_k) \ne 0$ for each $k$,
+$$
+B_{f,h}(s, t) = \sum_{k=1}^{m} \frac{h(r_k)}{f'(r_k)}\, \ell_k(s)\, \ell_k(t),
+$$ {#eq-res-bezout-lagrange}
+and the polynomials $\ell_1, \dots, \ell_m$ are linearly independent:
+the only complex numbers $\lambda_k$ with
+$\lambda_1 \ell_1 + \dots + \lambda_m \ell_m = 0$ are
+$\lambda_1 = \dots = \lambda_m = 0$.
+:::
+
+::: {.proof}
+Differentiating $f = (y - r_k)\, \ell_k$ gives
+$f' = \ell_k + (y - r_k)\, \ell_k'$, so $f'(r_k) = \ell_k(r_k)$. By @cor-fta-linear, $f = \operatorname{lc}(f)\prod_j (y - r_j)$, so
+$\ell_k = \operatorname{lc}(f)\prod_{j \ne k}(y - r_j)$. Hence
+$\ell_k(r_j) = 0$ for $j \ne k$, and
+$\ell_k(r_k) = \operatorname{lc}(f)\prod_{j \ne k}(r_k - r_j) \ne 0$
+because the roots are distinct. If $\sum_k \lambda_k \ell_k = 0$,
+evaluating at $r_j$ leaves $\lambda_j f'(r_j) = 0$, so $\lambda_j = 0$.
+
+Let $w_k = h(r_k)/f'(r_k)$ and
+$D(s, t) = B_{f,h}(s, t) - \sum_k w_k \ell_k(s) \ell_k(t)$. Fix $j$.
+By @eq-res-bezoutian,
+$(r_j - t) B_{f,h}(r_j, t) = f(r_j) h(t) - f(t) h(r_j) = -(t - r_j)\ell_j(t)\, h(r_j)$,
+and cancelling the nonzero polynomial $r_j - t$ (@lem-poly-degree-product)
+gives $B_{f,h}(r_j, t) = h(r_j)\, \ell_j(t)$. Only the term $k = j$ of
+the sum survives at $s = r_j$, and it is
+$w_j f'(r_j)\, \ell_j(t) = h(r_j)\, \ell_j(t)$. So $D(r_j, t) = 0$ for
+every $j$. Now fix any complex number $t_0$. The polynomial $D(s, t_0)$
+in $s$ is zero or has degree at most $m - 1$, and it has the $m$
+distinct roots $r_1, \dots, r_m$, so it is zero (@cor-poly-factor).
+Each coefficient of $D$, as a polynomial in $s$, is a polynomial in $t$
+that vanishes at every complex number $t_0$, and so it is zero. Hence
+$D = 0$.
+:::
+
+For $f = y^2 - 2$ and $h = f' = 2y$, take $r_1 = \sqrt 2$ and
+$r_2 = -\sqrt 2$. Then $\ell_1 = y + \sqrt 2$, $\ell_2 = y - \sqrt 2$,
+and both quotients $h(r_k)/f'(r_k)$ are $1$, so @eq-res-bezout-lagrange
+reads
+$$
+(s + \sqrt 2)(t + \sqrt 2) + (s - \sqrt 2)(t - \sqrt 2) = 2st + 4 ,
+$$
+the Bézoutian found at the start of this section. Its coefficients give
+the quadratic form
+$2z_1^2 + 4z_2^2 = (z_1 + \sqrt 2 z_2)^2 + (z_1 - \sqrt 2 z_2)^2$, a
+second diagonal expression with two positive coefficients, one for each
+real root.
+
+```{python}
+#| include: false
+ch5_r2 = sp.sqrt(2)
+check(sp.expand((y**2 - 2) - (y - ch5_r2) * (y + ch5_r2)) == 0, "l_1 = y + sqrt 2, l_2 = y - sqrt 2")
+check(all(sp.simplify((2 * y).subs(y, r) / sp.diff(y**2 - 2, y).subs(y, r)) == 1 for r in (ch5_r2, -ch5_r2)),
+      "both weights are 1")
+sym_equal((ch5_s + ch5_r2) * (ch5_t + ch5_r2) + (ch5_s - ch5_r2) * (ch5_t - ch5_r2),
+          bezoutian(y**2 - 2, 2 * y, y, ch5_s, ch5_t), "eq-res-bezout-lagrange for y^2 - 2")
+sym_equal((ch5_z1 + ch5_r2 * ch5_z2)**2 + (ch5_z1 - ch5_r2 * ch5_z2)**2, 2 * ch5_z1**2 + 4 * ch5_z2**2,
+          "the second diagonal expression of 2 z1^2 + 4 z2^2")
+check(sp.Matrix([[1, ch5_r2], [1, -ch5_r2]]).det() != 0, "the two forms are independent")
+```
+
+::: {#thm-hermite}
+## Hermite's theorem
+
+Let $f$ be a real polynomial of degree $m \ge 1$ with no repeated
+complex root, and let $h$ be a real polynomial, zero or of degree at
+most $m$. Then the rank of $\operatorname{Bez}(f, h)$ is the number of
+complex roots $r$ of $f$ with $h(r) \ne 0$, and its signature is
+$$
+\sum_{c} \operatorname{sgn}\big(f'(c)\, h(c)\big),
+$$
+the sum over the real roots $c$ of $f$.
+:::
+
+::: {.proof}
+By @thm-fta, $f$ has $m$ complex roots, distinct by hypothesis.
+Take the notation of @lem-res-bezout-lagrange, and for a polynomial $u$
+of degree at most $m - 1$ write $L_u$ for the linear form whose
+coefficients are those of $u$ with respect to $y^{m-1}, \dots, 1$. The
+entry of $\operatorname{Bez}(f, h)$ in row $i$ and column $j$ is the
+coefficient of $s^{m-i} t^{m-j}$ in @eq-res-bezout-lagrange, namely
+$\sum_k w_k \ell_{k,i}\, \ell_{k,j}$, where $\ell_{k,i}$ is the
+coefficient of $y^{m-i}$ in $\ell_k$. Multiplying by $z_i z_j$ and
+summing gives, for all real $\mathbf z$,
+$$
+q(\mathbf z) = \sum_{k=1}^{m} w_k\, L_{\ell_k}(\mathbf z)^2 ,
+$$
+where $q$ is the quadratic form of $\operatorname{Bez}(f, h)$. The
+terms with $h(r_k) = 0$ vanish. We turn the rest into a diagonal
+expression with real coefficients.
+
+Index $\ell_k$ and $w_k$ by the roots themselves, writing $\ell_r$ and
+$w_r$ when $r = r_k$. For a real root $c$, the polynomial
+$\ell_c = f/(y - c)$ is real (@thm-division over $\mathbb{R}$), and
+$w_c$ is real. The non-real roots come in pairs $r, \bar r$ by @lem-poly-conjugate-roots, and conjugating
+$f = (y - r)\,\ell_r$ shows that $\ell_{\bar r}$ is $\ell_r$ with every
+coefficient conjugated; also $f'(\bar r) = \overline{f'(r)}$ and
+$h(\bar r) = \overline{h(r)}$, so $w_{\bar r} = \overline{w_r}$. For
+such a pair with $h(r) \ne 0$, choose a complex number $\omega$ with
+$\omega^2 = w_r$, and let $u_r$ and $v_r$ be the real linear forms whose
+coefficients are the real and imaginary parts of those of
+$\omega L_{\ell_r}$. For real $\mathbf z$,
+$\omega L_{\ell_r}(\mathbf z) = u_r(\mathbf z) + i v_r(\mathbf z)$ and
+$\bar\omega L_{\ell_{\bar r}}(\mathbf z) = u_r(\mathbf z) - i v_r(\mathbf z)$,
+so the two terms of the pair give
+$$
+w_r L_{\ell_r}^2 + w_{\bar r} L_{\ell_{\bar r}}^2
+= (u_r + i v_r)^2 + (u_r - i v_r)^2 = 2u_r^2 - 2v_r^2 .
+$$
+Hence
+$$
+q = \sum_{c \text{ real},\ h(c) \ne 0} w_c L_{\ell_c}^2
++ \sum_{\{r, \bar r\},\ h(r) \ne 0} \big(2u_r^2 - 2v_r^2\big).
+$$
+
+These real linear forms are linearly independent. Suppose a combination
+with real coefficients $\alpha_c$, $\beta_r$, $\gamma_r$ is zero. Since
+$u_r = (\omega L_{\ell_r} + \bar\omega L_{\ell_{\bar r}})/2$ and
+$v_r = (\omega L_{\ell_r} - \bar\omega L_{\ell_{\bar r}})/(2i)$,
+$$
+\beta_r u_r + \gamma_r v_r = \frac{\beta_r - i\gamma_r}{2}\,\omega L_{\ell_r}
++ \frac{\beta_r + i\gamma_r}{2}\,\bar\omega L_{\ell_{\bar r}} ,
+$$
+so the combination is a combination of distinct forms $L_{\ell_k}$ with
+complex coefficients. By @lem-res-bezout-lagrange all these coefficients
+vanish: $\alpha_c = 0$, and $(\beta_r - i\gamma_r)\omega = 0$ with
+$\omega \ne 0$, so $\beta_r = \gamma_r = 0$ because they are real.
+
+So the display is a diagonal expression of $q$. Its number of terms is
+the number of real roots $c$ with $h(c) \ne 0$ plus twice the number of
+pairs with $h(r) \ne 0$, which is the number of complex roots at which
+$h$ does not vanish. Each pair contributes one positive and one
+negative coefficient, and each real root $c$ with $h(c) \ne 0$
+contributes the sign of $w_c = h(c)/f'(c)$, which is the sign of
+$f'(c) h(c)$. The real roots with $h(c) = 0$ contribute
+$\operatorname{sgn} 0 = 0$ to the sum in the statement and nothing to
+the diagonal expression.
+:::
+
+Taking $h = f'$ gives Hermite's count of real roots.
+
+::: {#cor-hermite-count}
+## Counting real roots with the Bézout matrix
+
+Let $f$ be a real polynomial of degree $m \ge 1$ with no repeated
+complex root. Then $\operatorname{Bez}(f, f')$ has rank $m$, and its
+signature is the number of real roots of $f$.
+:::
+
+::: {.proof}
+By @thm-repeated-root-derivative, $f'(r) \ne 0$ at every root $r$ of
+$f$, so the rank in @thm-hermite is $m$, and each real root contributes
+$\operatorname{sgn}\big(f'(c)^2\big) = 1$ to the signature.
+:::
+
+::: {#exm-res-hermite-cubic}
+## Two cubics
+
+For $f = y^3 - y$, with the three real roots $-1, 0, 1$, and
+$f' = 3y^2 - 1$, @lem-res-bezoutian gives
+$B_{f,f'} = 3s^2t^2 - s^2 + 2st - t^2 + 1$, and
+$$
+\operatorname{Bez}(f, f') = \begin{pmatrix} 3 & 0 & -1 \\ 0 & 2 & 0 \\ -1 & 0 & 1 \end{pmatrix}.
+$$
+Its quadratic form is the one whose square we completed above,
+$3(z_1 - z_3/3)^2 + 2z_2^2 + \tfrac23 z_3^2$, with signature $3$. For
+$f = y^3 + y$, whose only real root is $0$, the matrix is
+$$
+\operatorname{Bez}(f, f') = \begin{pmatrix} 3 & 0 & 1 \\ 0 & -2 & 0 \\ 1 & 0 & 1 \end{pmatrix},
+\qquad
+q = 3\Big(z_1 + \frac{z_3}{3}\Big)^2 - 2z_2^2 + \frac23 z_3^2 ,
+$$
+with signature $1$. The determinants are $4$ and $-4$. The formula for
+the discriminant of a cubic $y^3 + py + q$ in @exm-res-disc-formulas
+gives $\operatorname{disc}(y^3 - y) = -4(-1)^3 = 4$ and
+$\operatorname{disc}(y^3 + y) = -4$, as
+$\det \operatorname{Bez}(f, f') = \operatorname{lc}(f)^2\operatorname{disc}(f)$
+predicts.
+:::
+
+```{python}
+#| include: false
+check(bezoutian(y**3 - y, 3 * y**2 - 1, y, ch5_s, ch5_t)
+      == sp.expand(3 * ch5_s**2 * ch5_t**2 - ch5_s**2 + 2 * ch5_s * ch5_t - ch5_t**2 + 1), "B for y^3 - y")
+check(bezout_matrix(y**3 - y, 3 * y**2 - 1, y) == sp.Matrix([[3, 0, -1], [0, 2, 0], [-1, 0, 1]]), "Bez(y^3 - y, f')")
+check(bezout_matrix(y**3 + y, 3 * y**2 + 1, y) == sp.Matrix([[3, 0, 1], [0, -2, 0], [1, 0, 1]]), "Bez(y^3 + y, f')")
+ch5_z1, ch5_z2, ch5_z3 = sp.symbols("z1 z2 z3")
+ch5_zv = sp.Matrix([ch5_z1, ch5_z2, ch5_z3])
+sym_equal((ch5_zv.T * bezout_matrix(y**3 - y, 3 * y**2 - 1, y) * ch5_zv)[0],
+          3 * (ch5_z1 - ch5_z3 / 3)**2 + 2 * ch5_z2**2 + sp.Rational(2, 3) * ch5_z3**2, "completed square, y^3 - y")
+sym_equal(3 * ch5_z1**2 - 2 * ch5_z1 * ch5_z3 + 2 * ch5_z2**2 + ch5_z3**2,
+          3 * (ch5_z1 - ch5_z3 / 3)**2 + 2 * ch5_z2**2 + sp.Rational(2, 3) * ch5_z3**2, "the square completed in the text")
+sym_equal((ch5_zv.T * bezout_matrix(y**3 + y, 3 * y**2 + 1, y) * ch5_zv)[0],
+          3 * (ch5_z1 + ch5_z3 / 3)**2 - 2 * ch5_z2**2 + sp.Rational(2, 3) * ch5_z3**2, "completed square, y^3 + y")
+check(signature(bezout_matrix(y**3 - y, 3 * y**2 - 1, y)) == (3, 3), "rank 3, signature 3")
+check(signature(bezout_matrix(y**3 + y, 3 * y**2 + 1, y)) == (3, 1), "rank 3, signature 1")
+check(bezout_matrix(y**3 - y, 3 * y**2 - 1, y).det() == 4 == disc(y**3 - y, y), "det = disc = 4")
+check(bezout_matrix(y**3 + y, 3 * y**2 + 1, y).det() == -4 == disc(y**3 + y, y), "det = disc = -4")
+check([(-4 * p**3 - 27 * q**2).subs({p: pv, q: 0}) for pv in (-1, 1)] == [4, -4], "-4p^3 - 27q^2 at p = -1, 1")
+# Hermite's theorem on random squarefree real polynomials, with h = f' and with other h
+ch5_rh = random.Random(17)
+for _ in range(30):
+    ch5_m = ch5_rh.randint(1, 5)
+    ch5_F = sp.expand(ch5_rh.choice([1, -1, 2]) * y**ch5_m + sum(ch5_rh.randint(-4, 4) * y**i for i in range(ch5_m)))
+    if disc(ch5_F, y) == 0:
+        continue
+    ch5_nr = len(sp.real_roots(ch5_F))
+    check(signature(bezout_matrix(ch5_F, sp.diff(ch5_F, y), y)) == (ch5_m, ch5_nr), "cor-hermite-count")
+    ch5_h = sp.expand(sum(ch5_rh.randint(-3, 3) * y**i for i in range(ch5_m + 1)))
+    ch5_rts = sp.Poly(ch5_F, y).all_roots()
+    ch5_rank = sum(1 for r in ch5_rts if sp.simplify(ch5_h.subs(y, r)) != 0)
+    ch5_sig = sum(sp.sign(sp.simplify(sp.diff(ch5_F, y).subs(y, r) * ch5_h.subs(y, r))) for r in sp.real_roots(ch5_F))
+    check(signature(bezout_matrix(ch5_F, ch5_h, y)) == (ch5_rank, ch5_sig), "thm-hermite with another h")
+```
+
+Recall the Tarski query of @def-tarski-query: for real polynomials
+$f \ne 0$ and $g$ and an interval $(a, b)$, $\operatorname{TaQ}(g, f; a, b)$
+is the sum of $\operatorname{sgn} g(c)$ over the distinct real roots $c$
+of $f$ in $(a, b)$, and @thm-sturm-tarski computes it from sign
+variations. Taking $h$ to be the remainder of $f' g$ on division by $f$
+computes it from a Bézout matrix instead.
+
+::: {#cor-hermite-taq}
+Let $f, g$ be real polynomials, with $f$ of degree $m \ge 1$ and no
+repeated complex root, and let $h = \operatorname{rem}(f' g, f)$. If
+$a < b$ and every real root of $f$ lies in $(a, b)$, then the signature
+of $\operatorname{Bez}(f, h)$ is $\operatorname{TaQ}(g, f; a, b)$.
+:::
+
+::: {.proof}
+The remainder $h$ is zero or has degree less than $m$, and
+$f' g = q f + h$ for a polynomial $q$, so $h(c) = f'(c) g(c)$ at every
+root $c$ of $f$. By @thm-hermite the signature is
+$\sum_c \operatorname{sgn}\big(f'(c)^2 g(c)\big) = \sum_c \operatorname{sgn} g(c)$,
+summed over the real roots of $f$, all of which lie in $(a, b)$, and
+$f'(c) \ne 0$ by @thm-repeated-root-derivative.
+:::
+
+```{python}
+#| include: false
+from checks.ch03 import taq, x as ch3_x
+ch5_rt = random.Random(19)
+for _ in range(15):
+    ch5_m = ch5_rt.randint(1, 4)
+    ch5_F = sp.expand(ch5_rt.choice([1, -1, 2]) * y**ch5_m + sum(ch5_rt.randint(-4, 4) * y**i for i in range(ch5_m)))
+    if disc(ch5_F, y) == 0:
+        continue
+    ch5_g = sp.expand(sum(ch5_rt.randint(-3, 3) * y**i for i in range(ch5_rt.randint(0, 3) + 1)))
+    ch5_h = sp.rem(sp.expand(sp.diff(ch5_F, y) * ch5_g), ch5_F, y)
+    check(signature(bezout_matrix(ch5_F, ch5_h, y))[1] == taq(ch5_g.subs(y, ch3_x), ch5_F.subs(y, ch3_x), -100, 100),
+          "cor-hermite-taq")
+```
+
 ## Where plane curves meet {#sec-res-elimination}
 
 A *plane curve* here is the set of points $(x, y)$ where a polynomial
@@ -1041,26 +2036,49 @@ projective variety, the set of common zeros of homogeneous polynomials,
 is again such a set (Theorem 3.5, p. 35, and Theorem 3.12, p. 38). Over
 the real numbers projections need inequalities as well, as @sec-projection explains.
 
+Bézout matrices and Hermite's theorem appear in two places
+in @basu2006algorithms. Their section 4.3 proves Sylvester's law of
+inertia (Theorem 4.38) and studies the *Hermite quadratic form*, a
+different symmetric matrix whose entries are sums over the roots
+of $f$. Their Theorem 4.57 computes its rank and signature, and Theorem 4.58 is
+the case that counts real roots; their proof, like that
+of @thm-hermite, writes the form as a combination of squares of linear
+forms attached to the roots. Their Notation 9.3 defines the Bézoutian,
+and their Theorem 9.4 proves that its rank is
+$\deg f - \deg \gcd(f, g)$ and that its signature is the Cauchy index of
+$g/f$ (@sec-count-notes), with no hypothesis on repeated roots. Their
+Corollary 9.8 is @cor-hermite-taq in that generality. The book
+proves @thm-bezout-det and @cor-bezout-hybrid directly from the
+Sylvester matrix.
+
 Maxima has a built-in command `resultant`, and SymPy a function of the
-same name. They agree with @def-resultant on the worked examples of
-this chapter, but in the versions used to build this book, Maxima 5.50
-and SymPy 1.14, each returns the wrong sign for some inputs. For
+same name. In the versions used to build this book, Maxima 5.50 and
+SymPy 1.14, each returns the wrong sign for some inputs, among them the
+pairs of @exm-res-monomial. Maxima's command also clears denominators
+without saying so: for the polynomials of @exm-res-denominators it
+returns $5 = \operatorname{Res}(2f, g)$ in place of
+$\operatorname{Res}(f, g) = 5/2$, the slip that @lem-res-scalar
+measures. Both agree with @def-resultant on the other worked examples
+of this chapter. For
 $f = y^3 + y^2 + 2y - 3$ and $g = y$, Maxima's `resultant` gives $-3$,
 while the Sylvester determinant and @eq-res-roots give
 $\operatorname{Res}(f, g) = (-1)^{3} f(0) = 3$. For $f = y + 1$ and
 $g = y^3 - y^2 + y$, both Maxima and SymPy give $3$, while
-$\operatorname{Res}(f, g) = g(-1) = -3$. Where a sign matters, this book
-computes resultants as determinants of Sylvester matrices, with the
+$\operatorname{Res}(f, g) = g(-1) = -3$. Where a sign or a constant factor
+matters, this book computes resultants as determinants of Sylvester matrices, with the
 function `res` of @sec-res-sylvester. Maxima's `poly_discriminant`
 agrees with @def-discriminant on the examples of this book, and the
 book uses it for discriminants.
 
 The file `lean/RealAlgebraBook/Ch05.lean`
-checks @thm-common-factor, @thm-resultant-combination, @thm-resultant-roots, part 1
-of @thm-resultant-specialisation and the theorem @thm-discriminant-repeated
-against the resultants and discriminants of Mathlib, whose Sylvester
+checks @thm-common-factor, @thm-resultant-combination, @thm-resultant-roots,
+part 1 of @thm-resultant-specialisation, @lem-res-scalar, @lem-res-product
+and @cor-res-monomial, and @thm-discriminant-repeated, against the
+resultants and discriminants of Mathlib, whose Sylvester
 matrix is the transpose of ours with the rows and the columns both
 listed in reverse order, which leaves the determinant unchanged.
+Mathlib has no Bézout matrix, so @thm-bezout-det and @thm-hermite are
+checked only by the hidden computations.
 
 ```{python}
 #| include: false
@@ -1074,6 +2092,12 @@ known_wrong_value(sp.resultant(y + 1, y**3 - y**2 + y, y), 3, "SymPy 1.14",
                   "resultant(y + 1, y^3 - y^2 + y)")
 known_wrong_value(maxima("resultant(y + 1, y^3 - y^2 + y, y)"), "3", "Maxima 5.50",
                   "resultant(y + 1, y^3 - y^2 + y)")
+check(res(sp.Rational(1, 2) * y**2 - y + 3, y - 1, y) == sp.Rational(5, 2)
+      and res(y**2 - 2 * y + 6, y - 1, y) == 5, "Res(f, g) = 5/2 and Res(2f, g) = 5")
+known_wrong_value(maxima("resultant(y^2/2 - y + 3, y - 1, y)"), "5", "Maxima 5.50",
+                  "resultant(y^2/2 - y + 3, y - 1), which clears the denominator")
+check(sp.resultant(sp.Rational(1, 2) * y**2 - y + 3, y - 1, y) == sp.Rational(5, 2),
+      "SymPy keeps the denominator")
 check(sp.__version__.startswith("1.14"),
       f"the text names SymPy 1.14 as the version with the wrong signs, but SymPy {sp.__version__} is installed")
 ch5_mv = maxima("?\\*autoconf\\-version\\*")
@@ -1082,7 +2106,8 @@ check(ch5_mv == "5.50.0", f"the text names Maxima 5.50 as the version with the w
 for ch5_pf, ch5_pg in [(x**2 + y**2 - 1, y - x), (2 * y**3 + y - 1, y**2 + y + 1), (y**2 - 3 * y + 2, y**2 + 1),
                        (y**2 - 3 * y + 2, y**2 - 4), (y**3 + 2 * y**2 - y + 3, y**2 + 1), (y**2 + 1, 1 - 2 * y),
                        (y**2 + 1, y - 1), (x * y**2 + y + 1, y**2 + 2), (y + 1, y**2 + 2), (x * y + 1, x * y + 2),
-                       (y**2 - x, y - 1), (y**2 + x, y**2 + 2 * x - 1), (y**2 + 1, x * y + x)]:
+                       (y**2 - x, y - 1), (y**2 + x, y**2 + 2 * x - 1), (y**2 + 1, x * y + x),
+                       (y**2 - 2 * y + 6, y - 1), (y**2 - 1, 2 * y), (y**2 - 2 * y + 1, 2 * y - 2)]:
     ch5_ms = [sp.sstr(h).replace("**", "^") for h in (ch5_pf, ch5_pg)]
     check(sp.expand(sp.resultant(ch5_pf, ch5_pg, y) - res(ch5_pf, ch5_pg, y)) == 0
           and sp.expand(sp.sympify(maxima(f"expand(resultant({ch5_ms[0]}, {ch5_ms[1]}, y))"))
@@ -1135,9 +2160,12 @@ whether $f_a$ and $g_a$ have a common root. Which part
 of @thm-resultant-specialisation applies at $x = 1$?
 :::
 
-::: {#exr-ch5-multiplicative}
-Let $f, g, h \in \mathbb{C}[y]$ be nonzero. Prove that
-$\operatorname{Res}(f, gh) = \operatorname{Res}(f, g)\operatorname{Res}(f, h)$.
+::: {#exr-ch5-scaled-disc}
+Let $K$ be a field of characteristic zero, $f \in K[y]$ of degree
+$m \ge 1$ and $c \in K$ nonzero. Prove that
+$\operatorname{disc}(cf) = c^{2m-2}\operatorname{disc}(f)$, first
+from @lem-res-scalar and then, for $K = \mathbb{C}$,
+from @eq-res-disc-roots.
 :::
 
 ::: {#exr-ch5-disc-sign}
@@ -1146,4 +2174,19 @@ complex root, and let $2s$ be the number of its non-real roots. Prove
 that the sign of $\operatorname{disc}(f)$ is $(-1)^s$. Deduce that a
 real cubic with nonzero discriminant has three real roots when the
 discriminant is positive and one when it is negative.
+:::
+
+::: {#exr-ch5-bezout}
+Let $f = 2y^3 - 1$ and $g = y^2 + y$. Compute $f_{>p}$, $g_{>p}$ and
+$\beta_p$ for $p = 0, 1, 2$, write down $\operatorname{Bez}(f, g)$ and
+the hybrid matrix $H(f, g)$, and check @thm-bezout-det
+and @cor-bezout-hybrid against the value of $\operatorname{Res}(f, g)$
+given by @lem-res-product and @cor-res-monomial.
+:::
+
+::: {#exr-ch5-hermite}
+Show that $f = y^3 - 3y + 1$ has no repeated complex root, compute
+$\operatorname{Bez}(f, f')$, find a diagonal expression of its quadratic
+form by completing squares, and deduce from @cor-hermite-count how many
+real roots $f$ has.
 :::

@@ -1,4 +1,4 @@
-"""Helpers for the hidden checks of chapter 6: subresultants built from the
+"""Helpers for the hidden checks of chapter 7: subresultants built from the
 book's definitions (def-subresultant, def-psc)."""
 
 import sympy as sp
@@ -95,9 +95,9 @@ def chain_relations_hold(f, g, y):
     return checked
 
 
-# The Maxima functions shown in chapter 6 (cf, smat, psc and sres), kept
+# The Maxima functions shown in chapter 7 (cf, smat, psc and sres), kept
 # here so that later chapters can compare their own code with them.
-CH6_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
+CH7_CODE = r"""/* coefficient of y^k in h, zero for k < 0 */
 cf(h, y, k) := if k < 0 then 0 else coeff(expand(h), y, k)$
 /* rows y^(n-j-1) f, ..., f, y^(m-j-1) g, ..., g;
    column c holds the coefficients of y^ps[c] */

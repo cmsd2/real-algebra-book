@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Chapter 8: Continuity of roots and delineability
+# Chapter 8: Projection and semi-algebraic sets
 
 Machine-checked versions of results chapter 8 proves by hand, each named
 by its label in the chapter's .qmd file.
@@ -9,65 +9,84 @@ by its label in the chapter's .qmd file.
 
 namespace RealAlgebraBook.Ch08
 
-open Set Filter Topology
+open Polynomial Set
 
-/-- `exm-del-parabola`: over `x > 0` the real roots of `y² - x` are
-exactly `-√x` and `√x`, in that order. -/
-theorem parabola_roots {x : ℝ} (hx : 0 < x) :
-    {y : ℝ | y ^ 2 - x = 0} = {-Real.sqrt x, Real.sqrt x} ∧
-      -Real.sqrt x < Real.sqrt x := by
-  have hs : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx
-  have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
-  refine ⟨?_, by linarith⟩
-  ext y
-  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+/-- `thm-proj-circle-shadow`: the shadow of the unit circle on the
+`x`-axis is the closed interval `[-1, 1]`. -/
+theorem circle_shadow :
+    {x : ℝ | ∃ y : ℝ, x ^ 2 + y ^ 2 = 1} = Icc (-1) 1 := by
+  ext x
+  simp only [mem_ofPred_eq, mem_Icc]
+  constructor
+  · rintro ⟨y, hy⟩
+    have hx : x ^ 2 ≤ 1 := by nlinarith [sq_nonneg y]
+    constructor <;> nlinarith [sq_nonneg (x + 1), sq_nonneg (x - 1)]
+  · rintro ⟨h1, h2⟩
+    have h : 0 ≤ 1 - x ^ 2 := by nlinarith
+    exact ⟨Real.sqrt (1 - x ^ 2), by rw [Real.sq_sqrt h]; ring⟩
+
+/-- `thm-proj-shadow-not-algebraic`: no finite set of real polynomials in
+one variable has `[-1, 1]` as its set of common zeros. If one of them is
+nonzero its zero set is finite; if all are zero, they vanish everywhere. -/
+theorem shadow_not_algebraic (F : Finset ℝ[X]) :
+    {x : ℝ | ∀ f ∈ F, f.eval x = 0} ≠ Icc (-1) 1 := by
+  intro hF
+  by_cases h : ∃ f ∈ F, f ≠ 0
+  · obtain ⟨f, hf, hf0⟩ := h
+    have hsub : Icc (-1 : ℝ) 1 ⊆ (f.rootSet ℝ : Set ℝ) := by
+      intro x hx
+      rw [← hF] at hx
+      rw [mem_rootSet]
+      exact ⟨hf0, by simpa using hx f hf⟩
+    have hfin : (Icc (-1 : ℝ) 1).Finite := (f.rootSet_finite ℝ).subset hsub
+    exact (Icc_infinite (by norm_num : (-1 : ℝ) < 1)) hfin
+  · simp only [not_exists, not_and, not_not] at h
+    have h2 : (2 : ℝ) ∈ {x : ℝ | ∀ f ∈ F, f.eval x = 0} := by
+      intro f hf
+      simp [h f hf]
+    rw [hF] at h2
+    norm_num at h2
+
+/-- `thm-proj-intervals-connected`: a nonempty set of real numbers is
+path-connected (`def-connected`) if and only if it is an interval, that
+is, it contains every number between two of its members. -/
+theorem isPathConnected_iff_interval {s : Set ℝ} (hs : s.Nonempty) :
+    IsPathConnected s ↔ s.OrdConnected := by
   constructor
   · intro h
-    have : (y - Real.sqrt x) * (y + Real.sqrt x) = 0 := by nlinarith
-    rcases mul_eq_zero.mp this with h1 | h1
-    · right; linarith
-    · left; linarith
-  · rintro (rfl | rfl) <;> nlinarith
+    exact isPreconnected_iff_ordConnected.mp h.isConnected.isPreconnected
+  · intro h
+    exact (convex_iff_ordConnected.mpr h).isPathConnected hs
 
-/-- `exm-del-parabola`: the root `√x` of `y² - x` is a continuous
-function of `x`, so its graph over `(0, ∞)` is a section
-(`def-section-sector`). -/
-theorem sqrt_branch_continuous : Continuous Real.sqrt := Real.continuous_sqrt
+/-- `lem-proj-locally-constant`: a locally constant function on a
+connected set is constant. Mathlib states it for preconnected sets, and a
+path-connected set is preconnected. -/
+theorem locally_constant_const {X : Type*} [TopologicalSpace X] {s : Set X}
+    (hs : IsPathConnected s) (k : s → ℤ) (hk : IsLocallyConstant k)
+    (a b : s) : k a = k b := by
+  have : PreconnectedSpace s :=
+    Subtype.preconnectedSpace hs.isConnected.isPreconnected
+  exact hk.apply_eq_of_preconnectedSpace a b
 
-/-- `exr-ch8-order`: two continuous functions on a connected set that
-never meet keep their order. This is why sections over a connected set
-never cross (`thm-delineable-root-count`). -/
-theorem order_preserved {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsPreconnected s) {f g : X → ℝ} (hf : ContinuousOn f s)
-    (hg : ContinuousOn g s) (hne : ∀ x ∈ s, f x ≠ g x)
-    {a b : X} (ha : a ∈ s) (hb : b ∈ s) (hab : f a < g a) : f b < g b := by
-  by_contra h
-  have h' : g b ≤ f b := not_lt.mp h
-  have hcont : ContinuousOn (fun x => g x - f x) s := hg.sub hf
-  obtain ⟨c, hc, hc0⟩ :=
-    hs.intermediate_value₂ ha hb (continuousOn_const (c := (0 : ℝ))) hcont
-      (by linarith) (by linarith)
-  exact hne c hc (by linarith)
+/-- `lem-proj-ivt-connected`: a continuous real function on a connected
+set takes every value between two of its values. -/
+theorem ivt_connected {X : Type*} [TopologicalSpace X] {s : Set X}
+    (hs : IsPathConnected s) {g : X → ℝ} (hg : ContinuousOn g s)
+    {a b : X} (ha : a ∈ s) (hb : b ∈ s) {L : ℝ} (h1 : g a ≤ L) (h2 : L ≤ g b) :
+    ∃ c ∈ s, g c = L :=
+  hs.isConnected.isPreconnected.intermediate_value₂ ha hb hg continuousOn_const h1 h2
+    |>.imp fun _ h => ⟨h.1, h.2⟩
 
-/-- `thm-del-simple-root`, existence part: if `F (a, ·)` changes sign
-across `[r - ε, r + ε]` and `F` is jointly continuous, then for every
-`b` near `a` the function `F (b, ·)` has a root in `(r - ε, r + ε)`.
-This is the intermediate value argument of the chapter's proof. -/
-theorem root_persists {X : Type*} [TopologicalSpace X] {F : X × ℝ → ℝ}
-    (hF : Continuous F) {a : X} {r ε : ℝ} (hε : 0 < ε)
-    (hneg : F (a, r - ε) < 0) (hpos : 0 < F (a, r + ε)) :
-    ∀ᶠ b in 𝓝 a, ∃ y ∈ Ioo (r - ε) (r + ε), F (b, y) = 0 := by
-  have h1 : ∀ᶠ b in 𝓝 a, F (b, r - ε) < 0 :=
-    ((hF.comp (continuous_id.prodMk continuous_const)).tendsto a).eventually
-      (gt_mem_nhds hneg)
-  have h2 : ∀ᶠ b in 𝓝 a, 0 < F (b, r + ε) :=
-    ((hF.comp (continuous_id.prodMk continuous_const)).tendsto a).eventually
-      (lt_mem_nhds hpos)
-  filter_upwards [h1, h2] with b hb1 hb2
-  have hle : r - ε ≤ r + ε := by linarith
-  have hc : ContinuousOn (fun y => F (b, y)) (Icc (r - ε) (r + ε)) :=
-    (hF.comp (continuous_const.prodMk continuous_id)).continuousOn
-  obtain ⟨y, hy, hy0⟩ := intermediate_value_Ioo hle hc ⟨hb1, hb2⟩
-  exact ⟨y, hy, hy0⟩
+/-- `exm-proj-quadratic-qe`: the formula `∃ y, y² + b y + c = 0` is
+equivalent to the quantifier-free formula `b² - 4c ≥ 0`. -/
+theorem exists_root_quadratic_iff (b c : ℝ) :
+    (∃ y : ℝ, y ^ 2 + b * y + c = 0) ↔ 0 ≤ b ^ 2 - 4 * c := by
+  constructor
+  · rintro ⟨y, hy⟩
+    nlinarith [sq_nonneg (2 * y + b)]
+  · intro h
+    refine ⟨(-b + Real.sqrt (b ^ 2 - 4 * c)) / 2, ?_⟩
+    have hs := Real.sq_sqrt h
+    nlinarith [hs]
 
 end RealAlgebraBook.Ch08
